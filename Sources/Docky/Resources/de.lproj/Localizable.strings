@@ -1,0 +1,22 @@
+"app.name" = "Docky";
+
+"menu.dockEnabled" = "Dock ein/aus";
+"menu.settings" = "Einstellungen…";
+"menu.quit" = "Beenden";
+
+"settings.title" = "Docky – Einstellungen";
+"tab.general" = "Allgemein";
+"tab.dock" = "Dock";
+"tab.info" = "Info";
+
+"dock.position" = "Position";
+"dock.position.bottom" = "Unten";
+"dock.position.left" = "Links";
+"dock.position.right" = "Rechts";
+"dock.iconSize" = "Symbolgröße";
+
+"info.version" = "Version";
+"info.dataFile" = "Datendatei";
+"info.status.recovered %@" = "Die Datendatei war beschädigt. Sie wurde als „%@“ aufgehoben, Docky ist mit den Standardwerten gestartet.";
+"info.status.newerVersion" = "Die Datendatei stammt von einer neueren Docky-Version. Sie bleibt unverändert, Änderungen werden nicht gespeichert.";
+"info.status.inaccessible" = "Auf die Datendatei kann nicht zugegriffen werden. Sie bleibt unverändert, Änderungen werden nicht gespeichert.";

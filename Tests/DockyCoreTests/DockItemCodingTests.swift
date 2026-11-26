@@ -1,0 +1,38 @@
+import Foundation
+import Testing
+@testable import DockyCore
+
+private let allKinds: [DockItemKind] = [
+    .app(bundleID: "com.example.app", path: "/Applications/Example.app"),
+    .folder(path: "/Users/test/Documents"),
+    .separator,
+] + SystemItemKind.allCases.map { .system($0) }
+    + WidgetKind.allCases.map { .widget($0) }
+
+@Suite struct DockItemCodingTests {
+    @Test(arguments: allKinds)
+    func roundTrip(kind: DockItemKind) throws {
+        let item = DockItem(kind: kind)
+        let data = try JSONEncoder().encode(item)
+        #expect(try JSONDecoder().decode(DockItem.self, from: data) == item)
+    }
+
+    @Test func usesTypeDiscriminator() throws {
+        let data = try JSONEncoder().encode(DockItem(kind: .widget(.clock)))
+        let json = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(json["type"] as? String == "widget")
+        #expect(json["widget"] as? String == "clock")
+    }
+
+    @Test func iconSizeIsClamped() throws {
+        #expect(DockySettings(iconSize: 1).iconSize == 24)
+        #expect(DockySettings(iconSize: 500).iconSize == 128)
+
+        var settings = DockySettings()
+        settings.iconSize = 1000
+        #expect(settings.iconSize == 128)
+
+        let data = Data(#"{"iconSize": 3}"#.utf8)
+        #expect(try JSONDecoder().decode(DockySettings.self, from: data).iconSize == 24)
+    }
+}
