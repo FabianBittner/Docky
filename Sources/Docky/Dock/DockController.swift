@@ -1,0 +1,230 @@
+import AppKit
+import DockyCore
+import SwiftUI
+
+/// Verbindet Zeiger, Tastenkürzel und Systemereignisse mit dem Dock-Fenster.
+@MainActor
+final class DockController {
+    private let model: AppModel
+    private let panel = DockPanel()
+    private let content: NSHostingView<DockView>
+    private let hotKeys = HotKeyCenter()
+
+    private var visibility = DockVisibility()
+    private var screen: NSScreen?
+    private var isShown = false
+    /// Offene Menüs und Popovers.
+    private var holds: Set<ObjectIdentifier> = []
+    private var timer: Timer?
+    private var eventMonitors: [Any] = []
+    private var fullScreenCache: (screen: CGRect, time: TimeInterval, value: Bool)?
+
+    init(model: AppModel) {
+        self.model = model
+        content = NSHostingView(rootView: DockView(model: model))
+        panel.contentView = content
+
+        hotKeys.onPress = { [weak self] in self?.toggle() }
+        model.onChange = { [weak self] in
+            // Erst im nächsten Durchlauf hat SwiftUI die neue Größe.
+            DispatchQueue.main.async { self?.apply() }
+        }
+        observeMouse()
+        observeSystem()
+        apply()
+    }
+
+    // MARK: - Einstellungen
+
+    private func apply() {
+        let settings = model.document.settings
+        let wanted = settings.dockEnabled && !model.isRecordingHotKey ? settings.hotKey : nil
+        let unavailable = !hotKeys.register(wanted)
+        if model.hotKeyUnavailable != unavailable, !model.isRecordingHotKey {
+            model.hotKeyUnavailable = unavailable
+        }
+        evaluate()
+        if isShown { layoutPanel() }
+    }
+
+    // MARK: - Beobachten
+
+    private func observeMouse() {
+        let mask: NSEvent.EventTypeMask = [
+            .mouseMoved, .leftMouseDragged, .rightMouseDragged, .leftMouseUp,
+        ]
+        // Für Mausereignisse braucht der globale Monitor keine Berechtigung.
+        if let monitor = NSEvent.addGlobalMonitorForEvents(matching: mask, handler: { [weak self] _ in
+            MainActor.assumeIsolated { self?.evaluate() }
+        }) {
+            eventMonitors.append(monitor)
+        }
+        if let monitor = NSEvent.addLocalMonitorForEvents(matching: mask, handler: { [weak self] event in
+            MainActor.assumeIsolated { self?.evaluate() }
+            return event
+        }) {
+            eventMonitors.append(monitor)
+        }
+    }
+
+    private func observeSystem() {
+        observe(NSMenu.didBeginTrackingNotification) { $0.hold($1) }
+        observe(NSMenu.didEndTrackingNotification) { $0.release($1) }
+        observe(NSPopover.willShowNotification) { $0.hold($1) }
+        observe(NSPopover.didCloseNotification) { $0.release($1) }
+        observe(NSApplication.didChangeScreenParametersNotification) { controller, _ in
+            controller.screensChanged()
+        }
+        let workspace = NSWorkspace.shared.notificationCenter
+        for name in [
+            NSWorkspace.activeSpaceDidChangeNotification,
+            NSWorkspace.didActivateApplicationNotification,
+        ] {
+            observe(name, center: workspace) { controller, _ in controller.spaceChanged() }
+        }
+    }
+
+    private func observe(
+        _ name: Notification.Name,
+        center: NotificationCenter = .default,
+        handler: @escaping @MainActor (DockController, ObjectIdentifier?) -> Void
+    ) {
+        // Der Controller lebt so lange wie die App, deshalb wird nie abgemeldet.
+        _ = center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+            let id = (note.object as AnyObject?).map(ObjectIdentifier.init)
+            MainActor.assumeIsolated {
+                if let self { handler(self, id) }
+            }
+        }
+    }
+
+    private func hold(_ id: ObjectIdentifier?) {
+        guard let id else { return }
+        holds.insert(id)
+        evaluate()
+    }
+
+    private func release(_ id: ObjectIdentifier?) {
+        guard let id else { return }
+        holds.remove(id)
+        evaluate()
+    }
+
+    private func screensChanged() {
+        fullScreenCache = nil
+        if let screen, !NSScreen.screens.contains(screen) { self.screen = nil }
+        evaluate()
+        if isShown { layoutPanel() }
+    }
+
+    private func spaceChanged() {
+        fullScreenCache = nil
+        evaluate()
+        // Die Übergangsanimation in den Vollbildmodus dauert etwas.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
+            self?.fullScreenCache = nil
+            self?.evaluate()
+        }
+    }
+
+    // MARK: - Sichtbarkeit
+
+    private func toggle() {
+        if !visibility.isVisible { screen = screenUnderPointer() }
+        visibility.toggle(input())
+        render()
+    }
+
+    private func evaluate() {
+        if !visibility.isVisible {
+            let pointer = NSEvent.mouseLocation
+            screen = NSScreen.screens.first {
+                DockGeometry.isAtBottomEdge(pointer, screen: $0.frame)
+            } ?? screen
+        }
+        visibility.update(input(), now: now)
+        render()
+    }
+
+    private var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
+
+    private func input() -> DockVisibility.Input {
+        guard model.document.settings.dockEnabled, let screen = screen ?? NSScreen.main else {
+            return .init(isBlocked: true)
+        }
+        self.screen = screen
+        let pointer = NSEvent.mouseLocation
+        let atEdge = DockGeometry.isAtBottomEdge(pointer, screen: screen.frame)
+        let inKeepArea = visibility.isVisible
+            && DockGeometry.isInKeepArea(pointer, panel: panelFrame(on: screen), screen: screen.frame)
+        // Die Fensterliste nur abfragen, wenn es darauf ankommt.
+        let needsCheck = atEdge || visibility.isVisible
+        return .init(
+            atEdge: atEdge,
+            inKeepArea: inKeepArea,
+            isHeld: !holds.isEmpty,
+            isBlocked: needsCheck && isFullScreen(screen)
+        )
+    }
+
+    private func isFullScreen(_ screen: NSScreen) -> Bool {
+        if let cache = fullScreenCache, cache.screen == screen.frame, now - cache.time < 0.5 {
+            return cache.value
+        }
+        let value = FullScreenMonitor.isFullScreen(screen)
+        fullScreenCache = (screen.frame, now, value)
+        return value
+    }
+
+    private func screenUnderPointer() -> NSScreen? {
+        let pointer = NSEvent.mouseLocation
+        return NSScreen.screens.first { NSMouseInRect(pointer, $0.frame, false) } ?? NSScreen.main
+    }
+
+    // MARK: - Anzeige
+
+    private func render() {
+        timer?.invalidate()
+        timer = nil
+        if let deadline = visibility.nextDeadline {
+            let timer = Timer(timeInterval: max(deadline - now, 0) + 0.01, repeats: false) { [weak self] _ in
+                MainActor.assumeIsolated { self?.evaluate() }
+            }
+            // `.common`, damit der Timer auch während eines Menüs läuft.
+            RunLoop.main.add(timer, forMode: .common)
+            self.timer = timer
+        }
+
+        guard visibility.isVisible != isShown else { return }
+        isShown = visibility.isVisible
+        if isShown {
+            layoutPanel()
+            panel.alphaValue = 0
+            panel.orderFrontRegardless()
+            fade(to: 1)
+        } else {
+            fade(to: 0) { [weak self] in
+                guard let self, !isShown else { return }
+                panel.orderOut(nil)
+            }
+        }
+    }
+
+    private func fade(to alpha: CGFloat, completion: (@MainActor () -> Void)? = nil) {
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.15
+            panel.animator().alphaValue = alpha
+        } completionHandler: {
+            MainActor.assumeIsolated { completion?() }
+        }
+    }
+
+    private func panelFrame(on screen: NSScreen) -> CGRect {
+        DockGeometry.panelFrame(size: content.fittingSize, screen: screen.frame, bottomMargin: 8)
+    }
+
+    private func layoutPanel() {
+        guard let screen else { return }
+        panel.setFrame(panelFrame(on: screen), display: true)
+    }
+}

@@ -29,6 +29,8 @@ open build/Docky.app
 
 Einen Linter oder Formatter gibt es nicht.
 
+Gebaut wird nur mit den Command Line Tools: Das SwiftUI-Makro `@State` ist dort nicht verfügbar. View-Zustand gehört in ein `@Observable`-Objekt.
+
 ## Architektur
 
 **Datenfluss.** `DockyDocument` (Dock-Einträge und Einstellungen) ist der gesamte persistente Zustand. `AppDelegate` besitzt das eine `AppModel`; die Views ändern per Binding direkt `model.document`. Dessen `didSet` speichert entprellt (500 ms) über `DocumentStore`, beim Beenden schreibt `flush()` synchron. Ziel ist `~/Library/Application Support/Docky/docky.json`.

@@ -21,7 +21,8 @@ scripts/build-app.sh     # erzeugt build/Docky.app (Release, ad-hoc signiert)
 open build/Docky.app
 ```
 
-Docky erscheint nur in der Menüleiste.
+Docky erscheint nur in der Menüleiste. Das Dock blendet sich ein, wenn der Zeiger den unteren
+Bildschirmrand berührt, oder mit ⌃⌥⌘D (änderbar unter Einstellungen → Allgemein).
 
 Die Daten (Dock-Einträge und Einstellungen) liegen in `~/Library/Application Support/Docky/docky.json`.
 Eine beschädigte Datei wird als `docky.corrupt-<Zeitstempel>.json` daneben aufgehoben.
