@@ -1,5 +1,6 @@
 import AppKit
 import DockyCore
+import SwiftUI
 
 /// Verbindet Zeiger, Tastenkürzel und Systemereignisse mit dem Dock-Fenster.
 @MainActor
@@ -12,6 +13,7 @@ final class DockController {
     private let hotKeys = HotKeyCenter()
     private let runningApps = RunningAppsMonitor()
     private let folders: FolderPanelController
+    private let hover = HoverPanelController()
 
     private var visibility = DockVisibility()
     private var screen: NSScreen?
@@ -43,6 +45,7 @@ final class DockController {
         content.onEditWidget = { widgets?.edit($0) }
         content.onDragging = { [weak self] dragging in self?.setDragging(dragging) }
         content.onFolder = { [weak self] id, toggle in self?.showFolder(id, toggle: toggle) }
+        content.onHover = { [weak self] entry in self?.showDetails(for: entry) }
         content.onMoving = { [weak self] moving in self?.setMoving(moving) }
         content.onOtherClick = { [folders] in folders.close() }
         folders.dockWindow = panel
@@ -94,6 +97,8 @@ final class DockController {
         let appearance = DockStyle.appearance(for: settings.theme)
         panel.appearance = appearance
         folders.appearance = appearance
+        hover.appearance = appearance
+        hover.hide()
         let wanted = settings.dockEnabled && !model.isRecordingHotKey ? settings.hotKey : nil
         let unavailable = !hotKeys.register(wanted)
         if model.hotKeyUnavailable != unavailable, !model.isRecordingHotKey {
@@ -111,7 +116,7 @@ final class DockController {
         evaluate()
         if isShown {
             layoutPanel()
-            state.refreshTiles()
+            state.refresh()
         }
         folders.reload()
     }
@@ -126,6 +131,38 @@ final class DockController {
             folders.toggle(id, anchor: anchor, screen: screen)
         } else if folders.folderID != id {
             folders.open(id, anchor: anchor, screen: screen)
+        }
+    }
+
+    /// Einzelheiten über dem Eintrag unter dem Zeiger; `nil` blendet sie aus.
+    private func showDetails(for entry: DockEntry?) {
+        guard isShown, holds.isEmpty, let screen, let entry, let widget = entry.widget,
+              hasDetails(widget), let frame = state.frame(of: entry.id)
+        else {
+            hover.hide()
+            return
+        }
+        let anchor = CGRect(
+            x: panel.frame.minX + frame.minX, y: panel.frame.minY,
+            width: frame.width, height: panel.frame.height
+        )
+        let widgets = model.widgets
+        hover.schedule(
+            entry.id, anchor: anchor, visible: screen.visibleFrame, theme: model.document.settings.theme
+        ) {
+            switch widget {
+            case let .weather(options):
+                AnyView(WeatherDetails(options: options, service: widgets.weather))
+            case .clock:
+                nil
+            }
+        }
+    }
+
+    private func hasDetails(_ widget: DockWidget) -> Bool {
+        switch widget {
+        case let .weather(options): options.place.flatMap { model.widgets.weather.report(for: $0) } != nil
+        case .clock: false
         }
     }
 
@@ -182,6 +219,7 @@ final class DockController {
 
     private func hold(_ id: ObjectIdentifier?) {
         guard let id else { return }
+        hover.hide()
         holds.insert(id)
         evaluate()
     }
@@ -382,6 +420,7 @@ final class DockController {
         } else {
             content.cancelDrag()
             folders.close()
+            hover.hide()
             fade(to: 0) { [weak self] in
                 guard let self, !isShown else { return }
                 panel.orderOut(nil)

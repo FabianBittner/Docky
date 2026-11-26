@@ -6,6 +6,7 @@ struct WidgetView: View {
     let widget: DockWidget
     /// Symbolgröße des Docks, also die Höhe der Kachel.
     let size: CGFloat
+    /// `nil` in der Vorschau, dort zeigen die Widgets Beispieldaten.
     let state: DockState?
 
     /// In der Vorschau immer lebendig, im Dock nur, solange es zu sehen ist.
@@ -27,12 +28,15 @@ struct WidgetView: View {
         switch widget {
         case let .clock(options):
             ClockWidgetView(options: options, size: size, isActive: isActive)
+        case let .weather(options):
+            WeatherWidgetView(options: options, size: size, service: state?.widgets.weather)
         }
     }
 
     static func name(_ kind: WidgetKind) -> String {
         switch kind {
         case .clock: String(localized: "widget.clock", bundle: .docky)
+        case .weather: String(localized: "widget.weather", bundle: .docky)
         }
     }
 }

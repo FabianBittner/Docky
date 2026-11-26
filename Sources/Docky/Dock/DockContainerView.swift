@@ -21,6 +21,8 @@ final class DockContainerView: NSView {
     /// Galerie öffnen; neue Widgets landen an dieser Stelle.
     var onGallery: ((Int) -> Void)?
     var onEditWidget: ((DockItem.ID) -> Void)?
+    /// Der Zeiger steht über einem Eintrag, `nil` beim Verlassen.
+    var onHover: ((DockEntry?) -> Void)?
     /// Klick auf etwas anderes als einen Ordner.
     var onOtherClick: (() -> Void)?
     /// Das Fenster wurde am Griff verschoben: `true` beim Beginn, `false` beim Loslassen.
@@ -47,6 +49,25 @@ final class DockContainerView: NSView {
         super.hitTest(point) == nil ? nil : self
     }
 
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        trackingAreas.forEach(removeTrackingArea)
+        // `.activeAlways`, weil das Fenster nie aktiv wird.
+        addTrackingArea(NSTrackingArea(
+            rect: .zero,
+            options: [.mouseMoved, .mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+            owner: self
+        ))
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        onHover?(state.entry(at: x(of: event)))
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        onHover?(nil)
+    }
+
     /// Das Fenster wird nie aktiv, deshalb muss schon der erste Klick zählen.
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
@@ -56,6 +77,7 @@ final class DockContainerView: NSView {
 
     override func mouseDown(with event: NSEvent) {
         cancelDrag()
+        onHover?(nil)
         if event.modifierFlags.contains(.control) {
             rightMouseDown(with: event)
             return
@@ -111,6 +133,8 @@ final class DockContainerView: NSView {
             AppActions.open(bundleID: app.bundleID, path: app.path)
         } else if let folderID = entry.folderID {
             onFolder?(folderID, true)
+        } else if let widget = entry.widget, case let .item(item) = entry.content {
+            if widget.needsSetup { onEditWidget?(item.id) }
         } else if entry.id == .runningFolder, let frame = state.frame(of: entry.id) {
             let menu = NSMenu()
             addRunningAppItems(to: menu)

@@ -5,6 +5,7 @@ import SwiftUI
 struct WidgetEditorView: View {
     let model: AppModel
     let itemID: DockItem.ID
+    let search: PlaceSearch
 
     var body: some View {
         Group {
@@ -17,6 +18,12 @@ struct WidgetEditorView: View {
                     switch widget {
                     case let .clock(options):
                         ClockEditor(options: binding(options) { .clock($0) })
+                    case let .weather(options):
+                        WeatherEditor(
+                            options: binding(options) { .weather($0) },
+                            service: model.widgets.weather,
+                            search: search
+                        )
                     }
                 }
                 .formStyle(.grouped)

@@ -28,6 +28,11 @@ final class AppModel {
         IconStore(directory: store.fileURL.deletingLastPathComponent().appending(path: "Icons"))
     }
 
+    /// Datenquellen der Widgets.
+    @ObservationIgnored private(set) lazy var widgets = WidgetHub(
+        directory: store.fileURL.deletingLastPathComponent()
+    )
+
     /// Letzter Fehler beim Ändern oder Wiederherstellen des Apple-Docks.
     var appleDockError: String?
     /// Vom `AppDelegate` gesetzt, damit die Einstellungen darauf zugreifen können.
