@@ -8,8 +8,10 @@ final class DockContainerView: NSView {
     private static let dragThreshold: CGFloat = 4
     private static let autoScrollZone: CGFloat = 28
 
-    private let state: DockState
-    private var pressed: (id: DockItem.ID, x: CGFloat)?
+    let state: DockState
+    /// Die laufenden Apps für den Ordner „Aktive Apps“.
+    var runningApps: () -> [RunningApp] = { [] }
+    private var pressed: (id: DockEntry.ID, x: CGFloat)?
     private var autoScrollTimer: Timer?
     /// Beginn und Ende eines Ziehvorgangs.
     var onDragging: ((Bool) -> Void)?
@@ -22,6 +24,7 @@ final class DockContainerView: NSView {
         hosting.sizingOptions = []
         hosting.autoresizingMask = [.width, .height]
         addSubview(hosting)
+        registerForDraggedTypes([.fileURL])
     }
 
     @available(*, unavailable)
@@ -34,7 +37,7 @@ final class DockContainerView: NSView {
     /// Das Fenster wird nie aktiv, deshalb muss schon der erste Klick zählen.
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
-    private func x(of event: NSEvent) -> CGFloat {
+    func x(of event: NSEvent) -> CGFloat {
         convert(event.locationInWindow, from: nil).x
     }
 
@@ -45,7 +48,7 @@ final class DockContainerView: NSView {
             return
         }
         let x = x(of: event)
-        pressed = state.item(at: x).map { ($0.id, x) }
+        pressed = state.entry(at: x).map { ($0.id, x) }
     }
 
     override func mouseDragged(with event: NSEvent) {
@@ -53,7 +56,9 @@ final class DockContainerView: NSView {
         if state.drag != nil {
             state.moveDrag(to: x)
         } else if let pressed, abs(x - pressed.x) >= Self.dragThreshold {
-            state.beginDrag(pressed.id, at: pressed.x)
+            // Auch wenn sich der Eintrag nicht verschieben lässt, ist es kein Klick mehr.
+            self.pressed = nil
+            guard state.beginDrag(pressed.id, at: pressed.x) else { return }
             state.moveDrag(to: x)
             onDragging?(true)
             startAutoScroll()
@@ -62,7 +67,22 @@ final class DockContainerView: NSView {
 
     override func mouseUp(with event: NSEvent) {
         finishDrag(commit: true)
+        if let pressed, let entry = state.entry(at: x(of: event)), entry.id == pressed.id {
+            click(entry)
+        }
         pressed = nil
+    }
+
+    private func click(_ entry: DockEntry) {
+        if let app = entry.app {
+            AppActions.open(bundleID: app.bundleID, path: app.path)
+        } else if entry.id == .runningFolder, let frame = state.frame(of: entry.id) {
+            let menu = NSMenu()
+            addRunningAppItems(to: menu)
+            // Über dem Symbol aufklappen: Die Position gilt für die linke obere Ecke.
+            let origin = NSPoint(x: frame.minX, y: bounds.height + menu.size.height + 4)
+            menu.popUp(positioning: nil, at: origin, in: self)
+        }
     }
 
     func cancelDrag() {
@@ -102,20 +122,72 @@ final class DockContainerView: NSView {
         state.scroll(by: -delta)
     }
 
-    // MARK: - Kontextmenü
+    // MARK: - Dateien von außen
 
-    override func menu(for event: NSEvent) -> NSMenu? {
-        let x = x(of: event)
-        let menu = NSMenu()
-        if let item = state.item(at: x), item.kind == .separator {
-            menu.addItem(ActionMenuItem("menu.removeSeparator") { [state] in
-                state.model.document.removeItem(item.id)
-            })
+    private func fileURLs(_ info: any NSDraggingInfo) -> [URL] {
+        info.draggingPasteboard.readObjects(
+            forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]
+        ) as? [URL] ?? []
+    }
+
+    private func drop(for info: any NSDraggingInfo) -> (action: DockDrop?, x: CGFloat) {
+        let x = convert(info.draggingLocation, from: nil).x
+        return (DockDrop.action(for: fileURLs(info), target: state.entry(at: x)), x)
+    }
+
+    override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
+        onDragging?(true)
+        return draggingUpdated(sender)
+    }
+
+    override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation {
+        let (action, x) = drop(for: sender)
+        if x < Self.autoScrollZone {
+            state.scroll(by: -6)
+        } else if x > bounds.width - Self.autoScrollZone {
+            state.scroll(by: 6)
         }
-        let index = state.insertionIndex(at: x)
-        menu.addItem(ActionMenuItem("menu.addSeparator") { [state] in
-            state.model.document.insert([DockItem(kind: .separator)], at: index)
-        })
-        return menu
+        if case let .open(_, target) = action {
+            state.dropTarget = target
+        } else {
+            state.dropTarget = nil
+        }
+        let allowed = sender.draggingSourceOperationMask
+        // Die Quelle darf nie glauben, die Datei sei verschoben worden.
+        for operation: NSDragOperation in [.generic, .copy, .link] where allowed.contains(operation) {
+            return action == nil ? [] : operation
+        }
+        return []
+    }
+
+    override func draggingExited(_ sender: (any NSDraggingInfo)?) {
+        state.dropTarget = nil
+        onDragging?(false)
+    }
+
+    override func draggingEnded(_ sender: any NSDraggingInfo) {
+        state.dropTarget = nil
+        onDragging?(false)
+    }
+
+    override func concludeDragOperation(_ sender: (any NSDraggingInfo)?) {
+        state.dropTarget = nil
+        onDragging?(false)
+    }
+
+    override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
+        let (action, x) = drop(for: sender)
+        switch action {
+        case let .addApps(urls):
+            state.model.document.addApps(
+                urls.compactMap(DockItem.app(at:)), at: state.insertionIndex(at: x)
+            )
+        case let .open(urls, target):
+            guard let app = state.entries.first(where: { $0.id == target })?.app else { return false }
+            AppActions.open(bundleID: app.bundleID, path: app.path, files: urls)
+        case nil:
+            return false
+        }
+        return true
     }
 }

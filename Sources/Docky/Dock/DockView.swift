@@ -10,20 +10,36 @@ struct DockView: View {
         let layout = state.layout
         ZStack(alignment: .topLeading) {
             Color.clear
-            ForEach(Array(zip(state.items, layout.frames)), id: \.0.id) { item, frame in
-                let isDragged = state.drag?.id == item.id
+            ForEach(Array(zip(state.entries, layout.frames)), id: \.0.id) { entry, frame in
+                let drag = state.drag.flatMap { entry.id == .item($0.id) ? $0 : nil }
                 // Der gezogene Eintrag folgt dem Zeiger.
-                let x = if isDragged, let drag = state.drag {
-                    drag.x - drag.grabOffset
-                } else {
-                    frame.minX - state.scrollOffset
+                let x = drag.map { $0.x - $0.grabOffset } ?? frame.minX - state.scrollOffset
+                DockEntryView(
+                    entry: entry,
+                    size: layout.iconSize,
+                    showLabel: state.model.document.settings.showLabels,
+                    icons: state.model.icons
+                )
+                .frame(width: frame.width, height: frame.height)
+                .overlay(alignment: .bottom) {
+                    if entry.isRunning {
+                        Circle()
+                            .fill(.primary.opacity(0.7))
+                            .frame(width: 4, height: 4)
+                            .offset(y: 7)
+                    }
                 }
-                DockItemView(item: item, size: layout.iconSize)
-                    .frame(width: frame.width, height: frame.height)
-                    .scaleEffect(isDragged ? 1.08 : 1)
-                    .offset(x: x, y: frame.minY)
-                    .zIndex(isDragged ? 1 : 0)
-                    .animation(isDragged ? nil : .snappy(duration: 0.18), value: frame)
+                .background {
+                    if state.dropTarget == entry.id {
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(.tint.opacity(0.35))
+                            .padding(-4)
+                    }
+                }
+                .scaleEffect(drag == nil ? 1 : 1.08)
+                .offset(x: x, y: frame.minY)
+                .zIndex(drag == nil ? 0 : 1)
+                .animation(drag == nil ? .snappy(duration: 0.18) : nil, value: frame)
             }
         }
         .frame(width: layout.size.width, height: layout.size.height, alignment: .topLeading)
@@ -32,39 +48,104 @@ struct DockView: View {
     }
 }
 
-private struct DockItemView: View {
-    let item: DockItem
-    let size: Double
+private struct DockEntryView: View {
+    let entry: DockEntry
+    let size: CGFloat
+    let showLabel: Bool
+    let icons: IconStore
 
     var body: some View {
-        switch item.kind {
-        case let .app(_, path), let .folder(path):
-            Image(nsImage: NSWorkspace.shared.icon(forFile: path))
-                .resizable()
-                .frame(width: size, height: size)
-        case .separator:
+        if entry.isSeparator {
             Capsule()
                 .fill(.secondary.opacity(0.5))
                 .frame(width: 1, height: size * 0.8)
-        case let .system(system):
-            switch system {
-            case .trash: symbol("trash", label: "dock.item.trash")
-            case .downloads: symbol("arrow.down.circle", label: "dock.item.downloads")
-            case .applications: symbol("square.grid.2x2", label: "dock.item.applications")
+                .frame(maxHeight: .infinity, alignment: .top)
+                .padding(.top, size * 0.1)
+        } else {
+            VStack(spacing: 0) {
+                icon.frame(width: size, height: size)
+                if showLabel {
+                    Text(verbatim: name)
+                        .font(.system(size: 11))
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .frame(maxWidth: .infinity, minHeight: DockLayout.labelHeight)
+                }
             }
-        case .widget:
-            symbol("square.dashed", label: "dock.item.widget")
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: name))
         }
     }
 
-    private func symbol(_ name: String, label: LocalizedStringKey) -> some View {
+    @ViewBuilder private var icon: some View {
+        if let custom = customIcon {
+            Image(nsImage: custom).resizable().scaledToFit()
+        } else if let app = entry.app {
+            if let url = AppActions.url(bundleID: app.bundleID, path: app.path) {
+                fileIcon(url.path(percentEncoded: false))
+            } else {
+                // Die App ist verschwunden.
+                symbol("questionmark.app")
+            }
+        } else {
+            switch entry.content {
+            case let .item(item):
+                switch item.kind {
+                case let .folder(path): fileIcon(path)
+                case .system(.trash): symbol("trash")
+                case .system(.downloads): symbol("arrow.down.circle")
+                case .system(.applications): symbol("square.grid.2x2")
+                case .widget: symbol("square.dashed")
+                case .app, .separator: EmptyView()
+                }
+            case .runningFolder: symbol("square.stack.3d.up")
+            case .running, .runningSeparator: EmptyView()
+            }
+        }
+    }
+
+    private var customIcon: NSImage? {
+        guard case let .item(item) = entry.content,
+              let name = item.customIcon,
+              let url = icons.url(for: name)
+        else { return nil }
+        return NSImage(contentsOf: url)
+    }
+
+    private var name: String {
+        if let app = entry.app {
+            return AppActions.name(path: app.path)
+        }
+        switch entry.content {
+        case let .item(item):
+            switch item.kind {
+            case let .folder(path): return FileManager.default.displayName(atPath: path)
+            case .system(.trash): return localized("dock.item.trash")
+            case .system(.downloads): return localized("dock.item.downloads")
+            case .system(.applications): return localized("dock.item.applications")
+            case .widget: return localized("dock.item.widget")
+            case .app, .separator: return ""
+            }
+        case .runningFolder: return localized("dock.item.runningApps")
+        case .running, .runningSeparator: return ""
+        }
+    }
+
+    private func localized(_ key: String.LocalizationValue) -> String {
+        String(localized: key, bundle: .docky)
+    }
+
+    private func fileIcon(_ path: String) -> some View {
+        Image(nsImage: NSWorkspace.shared.icon(forFile: path)).resizable()
+    }
+
+    private func symbol(_ name: String) -> some View {
         Image(systemName: name)
             .resizable()
             .scaledToFit()
             .padding(size * 0.18)
             .frame(width: size, height: size)
             .background(.quaternary, in: RoundedRectangle(cornerRadius: size * 0.22))
-            .accessibilityLabel(Text(label, bundle: .docky))
     }
 }
 

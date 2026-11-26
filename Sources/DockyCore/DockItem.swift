@@ -1,17 +1,38 @@
 import Foundation
 
+extension String {
+    fileprivate func trimmingSuffix(_ suffix: String) -> Substring {
+        hasSuffix(suffix) ? dropLast(suffix.count) : self[...]
+    }
+}
+
 /// Ein Eintrag im Dock.
 public struct DockItem: Codable, Equatable, Identifiable, Sendable {
     public var id: UUID
     public var kind: DockItemKind
+    /// Dateiname eines selbst gewählten Symbols im Symbolordner von Docky.
+    public var customIcon: String?
 
-    public init(id: UUID = UUID(), kind: DockItemKind) {
+    public init(id: UUID = UUID(), kind: DockItemKind, customIcon: String? = nil) {
         self.id = id
         self.kind = kind
+        self.customIcon = customIcon
+    }
+
+    /// Eintrag für ein App-Bundle, `nil` für alles andere.
+    public static func app(at url: URL) -> DockItem? {
+        var isDirectory: ObjCBool = false
+        guard url.pathExtension.lowercased() == "app",
+              FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory),
+              isDirectory.boolValue
+        else { return nil }
+        let bundleID = Bundle(url: url)?.bundleIdentifier ?? ""
+        let path = url.standardizedFileURL.path(percentEncoded: false)
+        return DockItem(kind: .app(bundleID: bundleID, path: String(path.trimmingSuffix("/"))))
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, type, bundleID, path, system, widget
+        case id, type, bundleID, path, system, widget, customIcon
     }
 
     private enum TypeName: String, Codable {
@@ -21,6 +42,7 @@ public struct DockItem: Codable, Equatable, Identifiable, Sendable {
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(UUID.self, forKey: .id)
+        customIcon = try? container.decodeIfPresent(String.self, forKey: .customIcon)
         switch try container.decode(TypeName.self, forKey: .type) {
         case .app:
             kind = .app(
@@ -41,6 +63,7 @@ public struct DockItem: Codable, Equatable, Identifiable, Sendable {
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(id, forKey: .id)
+        try container.encodeIfPresent(customIcon, forKey: .customIcon)
         switch kind {
         case let .app(bundleID, path):
             try container.encode(TypeName.app, forKey: .type)

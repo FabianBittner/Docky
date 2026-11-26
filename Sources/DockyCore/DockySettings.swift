@@ -4,6 +4,15 @@ public enum DockPosition: String, Codable, CaseIterable, Sendable {
     case bottom, left, right
 }
 
+/// Wo laufende Apps erscheinen.
+public enum RunningAppsDisplay: String, Codable, CaseIterable, Sendable {
+    /// Als eigene Symbole im Dock, angeheftete bekommen einen Punkt.
+    case inDock
+    /// Gesammelt im Ordner „Aktive Apps“.
+    case folder
+    case off
+}
+
 public struct DockySettings: Codable, Equatable, Sendable {
     public static let iconSizeRange: ClosedRange<Double> = 24...128
     public static let defaultIconSize: Double = 48
@@ -26,6 +35,9 @@ public struct DockySettings: Codable, Equatable, Sendable {
     }
     /// Symbole verkleinern, bis alles passt, statt zu scrollen.
     public var autoFit: Bool
+    public var runningApps: RunningAppsDisplay
+    /// Namen unter den Symbolen.
+    public var showLabels: Bool
     /// Blendet das Dock ein und aus.
     public var hotKey: HotKey
 
@@ -36,7 +48,9 @@ public struct DockySettings: Codable, Equatable, Sendable {
         maxLength: Double = 0.9,
         bottomMargin: Double = 8,
         autoFit: Bool = true,
-        hotKey: HotKey = .defaultToggleDock
+        hotKey: HotKey = .defaultToggleDock,
+        runningApps: RunningAppsDisplay = .inDock,
+        showLabels: Bool = false
     ) {
         self.dockEnabled = dockEnabled
         self.position = position
@@ -45,6 +59,8 @@ public struct DockySettings: Codable, Equatable, Sendable {
         self.bottomMargin = Self.clamp(bottomMargin, to: Self.bottomMarginRange)
         self.autoFit = autoFit
         self.hotKey = hotKey
+        self.runningApps = runningApps
+        self.showLabels = showLabels
     }
 
     /// Fehlende oder unbrauchbare Felder (z. B. eine unbekannte Position) fallen auf die Defaults zurück.
@@ -62,7 +78,9 @@ public struct DockySettings: Codable, Equatable, Sendable {
             maxLength: value(.maxLength, defaults.maxLength),
             bottomMargin: value(.bottomMargin, defaults.bottomMargin),
             autoFit: value(.autoFit, defaults.autoFit),
-            hotKey: hotKey.isValid ? hotKey : defaults.hotKey
+            hotKey: hotKey.isValid ? hotKey : defaults.hotKey,
+            runningApps: value(.runningApps, defaults.runningApps),
+            showLabels: value(.showLabels, defaults.showLabels)
         )
     }
 

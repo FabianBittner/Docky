@@ -9,6 +9,7 @@ final class DockController {
     private let state: DockState
     private let content: DockContainerView
     private let hotKeys = HotKeyCenter()
+    private let runningApps = RunningAppsMonitor()
 
     private var visibility = DockVisibility()
     private var screen: NSScreen?
@@ -25,6 +26,14 @@ final class DockController {
         content = DockContainerView(state: state)
         panel.contentView = content
         content.onDragging = { [weak self] dragging in self?.setDragging(dragging) }
+
+        content.runningApps = { [runningApps] in runningApps.apps }
+        runningApps.onChange = { [weak self] apps in
+            guard let self else { return }
+            state.update(runningApps: apps)
+            if isShown { layoutPanel() }
+        }
+        runningApps.start()
 
         hotKeys.onPress = { [weak self] in self?.toggle() }
         model.onChange = { [weak self] in
@@ -130,6 +139,7 @@ final class DockController {
     }
 
     private func spaceChanged() {
+        runningApps.refresh()
         fullScreenCache = nil
         evaluate()
         // Die Übergangsanimation in den Vollbildmodus dauert etwas.

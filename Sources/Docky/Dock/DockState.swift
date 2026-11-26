@@ -2,7 +2,7 @@ import DockyCore
 import Foundation
 import Observation
 
-/// Was das Dock gerade zeigt: Maße, Scrollstand und laufendes Verschieben.
+/// Was das Dock gerade zeigt: Einträge, Maße, Scrollstand und laufende Ziehvorgänge.
 @MainActor @Observable
 final class DockState {
     struct Drag: Equatable {
@@ -11,15 +11,18 @@ final class DockState {
         let grabOffset: CGFloat
         /// Zeiger in Fensterkoordinaten.
         var x: CGFloat
-        /// Zielposition in der Liste.
+        /// Zielposition unter den gespeicherten Einträgen.
         var index: Int
     }
 
     let model: AppModel
-    private(set) var items: [DockItem] = []
+    private(set) var entries: [DockEntry] = []
     private(set) var layout = DockLayout(isSeparator: [], iconSize: 48, maxWidth: 0, autoFit: false)
     private(set) var scrollOffset: CGFloat = 0
     private(set) var drag: Drag?
+    /// Eintrag, mit dem gerade herangezogene Dateien geöffnet würden.
+    var dropTarget: DockEntry.ID?
+    @ObservationIgnored private var runningApps: [RunningApp] = []
     @ObservationIgnored private var screenWidth: CGFloat = 0
 
     init(model: AppModel) {
@@ -31,6 +34,11 @@ final class DockState {
         relayout()
     }
 
+    func update(runningApps: [RunningApp]) {
+        self.runningApps = runningApps
+        relayout()
+    }
+
     private func relayout() {
         let settings = model.document.settings
         var items = model.document.items
@@ -39,12 +47,13 @@ final class DockState {
             let item = items.remove(at: from)
             items.insert(item, at: min(drag.index, items.count))
         }
-        self.items = items
+        entries = DockEntry.entries(items: items, running: runningApps, display: settings.runningApps)
         layout = DockLayout(
-            isSeparator: items.map { $0.kind == .separator },
+            isSeparator: entries.map(\.isSeparator),
             iconSize: settings.iconSize,
             maxWidth: screenWidth * settings.maxLength,
-            autoFit: settings.autoFit
+            autoFit: settings.autoFit,
+            showLabels: settings.showLabels
         )
         scrollOffset = layout.clampedScrollOffset(scrollOffset)
     }
@@ -55,28 +64,38 @@ final class DockState {
     }
 
     /// Eintrag an der Fensterkoordinate `x`.
-    func item(at x: CGFloat) -> DockItem? {
-        layout.index(at: x + scrollOffset).map { items[$0] }
+    func entry(at x: CGFloat) -> DockEntry? {
+        layout.index(at: x + scrollOffset).map { entries[$0] }
     }
 
+    /// Linke Kante und Breite eines Eintrags in Fensterkoordinaten.
+    func frame(of id: DockEntry.ID) -> CGRect? {
+        entries.firstIndex { $0.id == id }.map { layout.frames[$0].offsetBy(dx: -scrollOffset, dy: 0) }
+    }
+
+    /// Stelle unter den gespeicherten Einträgen, an der etwas bei `x` eingefügt würde.
     func insertionIndex(at x: CGFloat) -> Int {
-        layout.insertionIndex(at: x + scrollOffset)
+        min(layout.insertionIndex(at: x + scrollOffset), model.document.items.count)
     }
 
     // MARK: - Verschieben
 
-    func beginDrag(_ id: DockItem.ID, at x: CGFloat) {
-        guard let index = items.firstIndex(where: { $0.id == id }) else { return }
+    /// Nur gespeicherte Einträge lassen sich verschieben.
+    func beginDrag(_ id: DockEntry.ID, at x: CGFloat) -> Bool {
+        guard case let .item(itemID) = id, let index = entries.firstIndex(where: { $0.id == id })
+        else { return false }
         let grabOffset = x + scrollOffset - layout.frames[index].minX
-        drag = Drag(id: id, grabOffset: grabOffset, x: x, index: index)
+        drag = Drag(id: itemID, grabOffset: grabOffset, x: x, index: index)
+        return true
     }
 
     func moveDrag(to x: CGFloat) {
-        guard var drag, let current = items.firstIndex(where: { $0.id == drag.id }) else { return }
+        guard var drag, let current = entries.firstIndex(where: { $0.id == .item(drag.id) })
+        else { return }
         drag.x = x
-        // Mit der Mitte des gezogenen Eintrags an den übrigen messen.
+        // Mit der Mitte des gezogenen Eintrags an den übrigen gespeicherten messen.
         let center = x + scrollOffset - drag.grabOffset + layout.frames[current].width / 2
-        let others = layout.frames.indices.filter { $0 != current }
+        let others = layout.frames.indices.prefix(model.document.items.count).filter { $0 != current }
         drag.index = others.count { layout.frames[$0].midX < center }
         self.drag = drag
         relayout()

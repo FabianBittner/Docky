@@ -24,6 +24,9 @@ final class AppModel {
     var hotKeyUnavailable = false
     let status: DocumentStatus
     var fileURL: URL { store.fileURL }
+    var icons: IconStore {
+        IconStore(directory: store.fileURL.deletingLastPathComponent().appending(path: "Icons"))
+    }
 
     /// Für die AppKit-Teile, die auf Änderungen reagieren müssen.
     @ObservationIgnored var onChange: (() -> Void)?

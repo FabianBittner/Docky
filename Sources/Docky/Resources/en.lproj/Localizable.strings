@@ -36,3 +36,25 @@
 "dock.bottomMargin" = "Distance to bottom edge";
 "menu.addSeparator" = "Add separator";
 "menu.removeSeparator" = "Remove separator";
+
+"tab.apps" = "Apps";
+"apps.running" = "Running apps";
+"apps.running.inDock" = "In the dock";
+"apps.running.folder" = "In the “Active Apps” folder";
+"apps.running.off" = "Don’t show";
+"apps.showLabels" = "Names below icons";
+"dock.item.runningApps" = "Active Apps";
+"menu.addApp" = "Add App…";
+"menu.open" = "Open";
+"menu.showInFinder" = "Show in Finder";
+"menu.chooseIcon" = "Choose Custom Icon…";
+"menu.resetIcon" = "Reset Icon";
+"menu.quitApp" = "Quit";
+"menu.quitAll" = "Quit All";
+"menu.remove" = "Remove from Dock";
+"menu.keepInDock" = "Keep in Dock";
+"panel.add" = "Add";
+"panel.choose" = "Choose";
+"error.appMissing" = "The app could not be found.";
+"error.openFailed" = "Opening failed.";
+"error.iconFailed" = "The icon could not be used.";
