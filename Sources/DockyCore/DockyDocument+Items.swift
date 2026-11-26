@@ -13,6 +13,28 @@ extension DockyDocument {
         items.insert(contentsOf: newItems, at: min(max(index, 0), items.count))
     }
 
+    /// Heftet Apps vor dem Eintrag an `index` an. Schon vorhandene werden dorthin verschoben,
+    /// statt doppelt zu erscheinen.
+    public mutating func addApps(_ newItems: [DockItem], at index: Int) {
+        var index = min(max(index, 0), items.count)
+        for item in newItems {
+            guard case let .app(bundleID, path) = item.kind else { continue }
+            let existing = items.firstIndex {
+                guard case let .app(otherID, otherPath) = $0.kind else { return false }
+                return RunningApp(bundleID: otherID, path: otherPath)
+                    .matches(bundleID: bundleID, path: path)
+            }
+            if let existing {
+                let old = items.remove(at: existing)
+                if existing < index { index -= 1 }
+                items.insert(old, at: index)
+            } else {
+                items.insert(item, at: index)
+            }
+            index += 1
+        }
+    }
+
     public mutating func removeItem(_ id: DockItem.ID) {
         items.removeAll { $0.id == id }
     }

@@ -24,5 +24,9 @@ open build/Docky.app
 Docky erscheint nur in der Menüleiste. Das Dock blendet sich ein, wenn der Zeiger den unteren
 Bildschirmrand berührt, oder mit ⌃⌥⌘D (änderbar unter Einstellungen → Allgemein).
 
+Einträge lassen sich durch Ziehen sortieren. Apps zieht man aus dem Finder ins Dock oder fügt sie
+über das Kontextmenü hinzu; eine Datei, auf eine App gezogen, wird mit ihr geöffnet.
+
 Die Daten (Dock-Einträge und Einstellungen) liegen in `~/Library/Application Support/Docky/docky.json`.
+Selbst gewählte Symbole werden nach `Icons/` daneben kopiert.
 Eine beschädigte Datei wird als `docky.corrupt-<Zeitstempel>.json` daneben aufgehoben.

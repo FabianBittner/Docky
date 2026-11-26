@@ -15,6 +15,10 @@ struct SettingsView: View {
                 .tabItem {
                     Label { Text("tab.dock", bundle: .docky) } icon: { Image(systemName: "dock.rectangle") }
                 }
+            AppsTab(model: model)
+                .tabItem {
+                    Label { Text("tab.apps", bundle: .docky) } icon: { Image(systemName: "square.grid.2x2") }
+                }
             InfoTab(model: model)
                 .tabItem {
                     Label { Text("tab.info", bundle: .docky) } icon: { Image(systemName: "info.circle") }

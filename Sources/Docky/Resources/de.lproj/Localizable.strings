@@ -36,3 +36,25 @@
 "dock.bottomMargin" = "Abstand zum unteren Rand";
 "menu.addSeparator" = "Trennstrich hinzufügen";
 "menu.removeSeparator" = "Trennstrich entfernen";
+
+"tab.apps" = "Apps";
+"apps.running" = "Laufende Apps";
+"apps.running.inDock" = "Im Dock";
+"apps.running.folder" = "Im Ordner „Aktive Apps“";
+"apps.running.off" = "Nicht anzeigen";
+"apps.showLabels" = "Namen unter den Symbolen";
+"dock.item.runningApps" = "Aktive Apps";
+"menu.addApp" = "App hinzufügen…";
+"menu.open" = "Öffnen";
+"menu.showInFinder" = "Im Finder zeigen";
+"menu.chooseIcon" = "Eigenes Symbol wählen…";
+"menu.resetIcon" = "Symbol zurücksetzen";
+"menu.quitApp" = "Beenden";
+"menu.quitAll" = "Alle beenden";
+"menu.remove" = "Aus Dock entfernen";
+"menu.keepInDock" = "Im Dock behalten";
+"panel.add" = "Hinzufügen";
+"panel.choose" = "Wählen";
+"error.appMissing" = "Die App wurde nicht gefunden.";
+"error.openFailed" = "Öffnen fehlgeschlagen.";
+"error.iconFailed" = "Das Symbol konnte nicht übernommen werden.";

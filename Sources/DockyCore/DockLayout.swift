@@ -7,6 +7,9 @@ public struct DockLayout: Equatable, Sendable {
     public static let spacing: CGFloat = 8
     /// Breiter als der sichtbare Strich, damit man ihn greifen kann.
     public static let separatorWidth: CGFloat = 12
+    public static let labelHeight: CGFloat = 16
+    /// So viel breiter als das Symbol ist ein Eintrag mit Namen.
+    public static let labelExtraWidth: CGFloat = 20
 
     /// Tatsächliche Symbolgröße, bei automatischer Höhe eventuell kleiner als eingestellt.
     public let iconSize: CGFloat
@@ -24,12 +27,21 @@ public struct DockLayout: Equatable, Sendable {
     ///   - maxWidth: Größte erlaubte Breite des Docks.
     ///   - autoFit: Symbole verkleinern, bis alles passt. Reicht auch die kleinste Größe
     ///     nicht, wird gescrollt.
-    public init(isSeparator: [Bool], iconSize requested: CGFloat, maxWidth: CGFloat, autoFit: Bool) {
+    ///   - showLabels: Platz für Namen unter den Symbolen vorsehen.
+    public init(
+        isSeparator: [Bool],
+        iconSize requested: CGFloat,
+        maxWidth: CGFloat,
+        autoFit: Bool,
+        showLabels: Bool = false
+    ) {
+        let extraWidth = showLabels ? Self.labelExtraWidth : 0
         let separators = isSeparator.count { $0 }
         let icons = isSeparator.count - separators
         let fixed = 2 * Self.padding
             + Self.spacing * CGFloat(max(isSeparator.count - 1, 0))
             + Self.separatorWidth * CGFloat(separators)
+            + extraWidth * CGFloat(icons)
 
         var iconSize = requested
         if autoFit, icons > 0 {
@@ -37,10 +49,11 @@ public struct DockLayout: Equatable, Sendable {
             iconSize = min(requested, max(fitting, CGFloat(DockySettings.iconSizeRange.lowerBound)))
         }
 
+        let itemHeight = iconSize + (showLabels ? Self.labelHeight : 0)
         var x = Self.padding
         frames = isSeparator.map { separator in
-            let width = separator ? Self.separatorWidth : iconSize
-            let frame = CGRect(x: x, y: Self.padding, width: width, height: iconSize)
+            let width = separator ? Self.separatorWidth : iconSize + extraWidth
+            let frame = CGRect(x: x, y: Self.padding, width: width, height: itemHeight)
             x += width + Self.spacing
             return frame
         }
@@ -51,7 +64,7 @@ public struct DockLayout: Equatable, Sendable {
             : fixed + iconSize * CGFloat(icons)
         size = CGSize(
             width: min(contentWidth, maxWidth.rounded(.down)),
-            height: iconSize + 2 * Self.padding
+            height: itemHeight + 2 * Self.padding
         )
     }
 
