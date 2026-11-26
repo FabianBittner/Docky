@@ -3,10 +3,16 @@ import SwiftUI
 struct MenuBarContent: View {
     @Bindable var model: AppModel
     let showSettings: () -> Void
+    let resetPosition: () -> Void
 
     var body: some View {
         Toggle(isOn: $model.document.settings.dockEnabled) {
             Text("menu.dockEnabled", bundle: .docky)
+        }
+        Button {
+            resetPosition()
+        } label: {
+            Text("menu.resetPosition", bundle: .docky)
         }
         Divider()
         Button {

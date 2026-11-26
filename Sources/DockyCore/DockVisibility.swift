@@ -11,17 +11,21 @@ public struct DockVisibility: Sendable {
         public var isHeld: Bool
         /// Das Dock darf nicht erscheinen (ausgeschaltet oder Vollbild-App).
         public var isBlocked: Bool
+        /// Schwebender Modus: Das Dock bleibt stehen, bis es per Kürzel ausgeblendet wird.
+        public var isPersistent: Bool
 
         public init(
             atEdge: Bool = false,
             inKeepArea: Bool = false,
             isHeld: Bool = false,
-            isBlocked: Bool = false
+            isBlocked: Bool = false,
+            isPersistent: Bool = false
         ) {
             self.atEdge = atEdge
             self.inKeepArea = inKeepArea
             self.isHeld = isHeld
             self.isBlocked = isBlocked
+            self.isPersistent = isPersistent
         }
     }
 
@@ -37,12 +41,18 @@ public struct DockVisibility: Sendable {
     private var isPinned = false
     /// Per Kürzel am Rand geschlossen: erst nach Verlassen des Rands wieder einblenden.
     private var isEdgeSuppressed = false
+    /// Im schwebenden Modus per Kürzel ausgeblendet.
+    private var isUserHidden = false
 
     public init() {}
 
     public mutating func update(_ input: Input, now: TimeInterval) {
         if input.isBlocked {
             hide()
+            return
+        }
+        if input.isPersistent {
+            isUserHidden ? hide() : show()
             return
         }
         if !input.atEdge { isEdgeSuppressed = false }
@@ -74,10 +84,19 @@ public struct DockVisibility: Sendable {
         } else if isVisible {
             hide()
             isEdgeSuppressed = input.atEdge
+            isUserHidden = input.isPersistent
         } else {
-            show()
-            isPinned = !input.atEdge && !input.inKeepArea
+            reveal(input)
         }
+    }
+
+    /// Zeigt das Dock, auch wenn es vorher ausgeblendet wurde.
+    public mutating func reveal(_ input: Input) {
+        isUserHidden = false
+        isEdgeSuppressed = false
+        guard !input.isBlocked else { return }
+        show()
+        isPinned = !input.atEdge && !input.inKeepArea
     }
 
     private mutating func show() {

@@ -6,6 +6,13 @@ struct DockTab: View {
 
     var body: some View {
         Form {
+            Picker(selection: $model.document.settings.mode) {
+                Text("dock.mode.edge", bundle: .docky).tag(DockMode.edge)
+                Text("dock.mode.floating", bundle: .docky).tag(DockMode.floating)
+            } label: {
+                Text("dock.mode", bundle: .docky)
+            }
+
             Picker(selection: $model.document.settings.position) {
                 ForEach(DockPosition.allCases, id: \.self) { position in
                     title(for: position).tag(position)
@@ -61,6 +68,7 @@ struct DockTab: View {
             } label: {
                 Text("dock.bottomMargin", bundle: .docky)
             }
+            .disabled(model.document.settings.mode == .floating)
 
             Button {
                 model.document.items.append(DockItem(kind: .separator))

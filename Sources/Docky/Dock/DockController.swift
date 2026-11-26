@@ -15,6 +15,9 @@ final class DockController {
     private var visibility = DockVisibility()
     private var screen: NSScreen?
     private var isShown = false
+    /// Während am Griff gezogen wird, bleibt die Fensterposition unangetastet.
+    private var isMoving = false
+    private var mode: DockMode
     /// Offene Menüs und Popovers.
     private var holds: Set<ObjectIdentifier> = []
     private var timer: Timer?
@@ -25,10 +28,12 @@ final class DockController {
         self.model = model
         state = DockState(model: model)
         content = DockContainerView(state: state)
+        mode = model.document.settings.mode
         folders = FolderPanelController(model: model)
         panel.contentView = content
         content.onDragging = { [weak self] dragging in self?.setDragging(dragging) }
         content.onFolder = { [weak self] id, toggle in self?.showFolder(id, toggle: toggle) }
+        content.onMoving = { [weak self] moving in self?.setMoving(moving) }
         content.onOtherClick = { [folders] in folders.close() }
         folders.dockWindow = panel
         folders.onOpenChange = { [weak self] open in
@@ -58,6 +63,20 @@ final class DockController {
         apply()
     }
 
+    /// Vergisst gemerkte Positionen und zeigt das Dock auf dem Bildschirm unter dem Zeiger.
+    func resetPositionAndShow() {
+        let target = screenUnderPointer()
+        model.document.settings.dockEnabled = true
+        model.document.settings.floatingPositions = [:]
+        model.document.settings.floatingScreen = target?.identifier
+        screen = target
+        apply()
+        fullScreenCache = nil
+        visibility.reveal(input())
+        render()
+        if isShown { layoutPanel() }
+    }
+
     // MARK: - Einstellungen
 
     private func apply() {
@@ -67,6 +86,12 @@ final class DockController {
         if model.hotKeyUnavailable != unavailable, !model.isRecordingHotKey {
             model.hotKeyUnavailable = unavailable
         }
+        if settings.mode != mode {
+            mode = settings.mode
+            visibility = DockVisibility()
+            folders.close()
+        }
+        if mode == .floating { screen = floatingScreen() }
         // Vor `evaluate`, das die Fenstergröße braucht.
         updateLayout()
         evaluate()
@@ -157,6 +182,37 @@ final class DockController {
         if !dragging, isShown { layoutPanel() }
     }
 
+    private func setMoving(_ moving: Bool) {
+        isMoving = moving
+        if moving {
+            folders.close()
+            hold(ObjectIdentifier(panel))
+            return
+        }
+        release(ObjectIdentifier(panel))
+        guard mode == .floating else { return }
+        let screens = NSScreen.screens
+        guard let index = FloatingPlacement.screenIndex(
+            for: panel.frame, screens: screens.map(\.frame)
+        ) else { return }
+        let target = screens[index]
+        screen = target
+        var settings = model.document.settings
+        settings.floatingScreen = target.identifier
+        settings.floatingPositions[target.identifier] = FloatingPlacement.anchor(
+            for: panel.frame, visible: target.visibleFrame
+        )
+        model.document.settings = settings
+        layoutPanel()
+    }
+
+    /// Der zuletzt gewählte Bildschirm, solange er angeschlossen ist.
+    private func floatingScreen() -> NSScreen? {
+        let preferred = model.document.settings.floatingScreen
+        return NSScreen.screens.first { $0.identifier == preferred }
+            ?? NSScreen.screens.first
+    }
+
     private func setFolderDragging(_ dragging: Bool) {
         let id = ObjectIdentifier(FolderGridView.self)
         dragging ? hold(id) : release(id)
@@ -165,6 +221,8 @@ final class DockController {
     private func screensChanged() {
         fullScreenCache = nil
         if let screen, !NSScreen.screens.contains(screen) { self.screen = nil }
+        if mode == .floating { screen = floatingScreen() }
+        folders.close()
         updateLayout()
         evaluate()
         if isShown { layoutPanel() }
@@ -184,7 +242,7 @@ final class DockController {
     // MARK: - Sichtbarkeit
 
     private func toggle() {
-        if !visibility.isVisible {
+        if mode == .edge, !visibility.isVisible {
             screen = screenUnderPointer()
             updateLayout()
         }
@@ -193,7 +251,7 @@ final class DockController {
     }
 
     private func evaluate() {
-        if !visibility.isVisible {
+        if mode == .edge, !visibility.isVisible {
             let pointer = NSEvent.mouseLocation
             if let touched = NSScreen.screens.first(where: {
                 DockGeometry.isAtBottomEdge(pointer, screen: $0.frame)
@@ -213,6 +271,13 @@ final class DockController {
             return .init(isBlocked: true)
         }
         self.screen = screen
+        if mode == .floating {
+            return .init(
+                isHeld: !holds.isEmpty,
+                isBlocked: isFullScreen(screen),
+                isPersistent: true
+            )
+        }
         let pointer = NSEvent.mouseLocation
         let atEdge = DockGeometry.isAtBottomEdge(pointer, screen: screen.frame)
         let inKeepArea = visibility.isVisible
@@ -228,7 +293,9 @@ final class DockController {
     }
 
     private func isFullScreen(_ screen: NSScreen) -> Bool {
-        if let cache = fullScreenCache, cache.screen == screen.frame, now - cache.time < 0.5 {
+        // Schwebend wird bei jeder Mausbewegung gefragt; Space-Wechsel leeren den Speicher.
+        let lifetime = mode == .floating ? 2 : 0.5
+        if let cache = fullScreenCache, cache.screen == screen.frame, now - cache.time < lifetime {
             return cache.value
         }
         let value = FullScreenMonitor.isFullScreen(screen)
@@ -287,15 +354,23 @@ final class DockController {
     }
 
     private func panelFrame(on screen: NSScreen) -> CGRect {
-        DockGeometry.panelFrame(
-            size: state.layout.size,
-            screen: screen.frame,
-            bottomMargin: model.document.settings.bottomMargin
-        )
+        let settings = model.document.settings
+        switch mode {
+        case .edge:
+            return DockGeometry.panelFrame(
+                size: state.size, screen: screen.frame, bottomMargin: settings.bottomMargin
+            )
+        case .floating:
+            return FloatingPlacement.frame(
+                size: state.size,
+                anchor: settings.floatingPositions[screen.identifier],
+                visible: screen.visibleFrame
+            )
+        }
     }
 
     private func layoutPanel() {
-        guard let screen else { return }
+        guard let screen, !isMoving else { return }
         updateLayout()
         panel.setFrame(panelFrame(on: screen), display: true)
         panel.invalidateShadow()

@@ -82,3 +82,9 @@
 "menu.copyPath" = "Pfad kopieren";
 "menu.moveToTrash" = "In den Papierkorb legen";
 "error.trashFailed" = "Die Datei konnte nicht in den Papierkorb gelegt werden.";
+
+"menu.resetPosition" = "Position zurücksetzen und Dock anzeigen";
+"dock.mode" = "Modus";
+"dock.mode.edge" = "Am unteren Rand einblenden";
+"dock.mode.floating" = "Frei schwebend";
+"dock.handle" = "Dock verschieben";

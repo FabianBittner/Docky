@@ -13,7 +13,8 @@ struct DockView: View {
             ForEach(Array(zip(state.entries, layout.frames)), id: \.0.id) { entry, frame in
                 let drag = state.drag.flatMap { entry.id == .item($0.id) ? $0 : nil }
                 // Der gezogene Eintrag folgt dem Zeiger.
-                let x = drag.map { $0.x - $0.grabOffset } ?? frame.minX - state.scrollOffset
+                let x = drag.map { $0.x - state.handleWidth - $0.grabOffset }
+                    ?? frame.minX - state.scrollOffset
                 DockEntryView(
                     entry: entry,
                     size: layout.iconSize,
@@ -45,6 +46,17 @@ struct DockView: View {
         }
         .frame(width: layout.size.width, height: layout.size.height, alignment: .topLeading)
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .padding(.leading, state.handleWidth)
+        .overlay(alignment: .leading) {
+            if state.handleWidth > 0 {
+                Capsule()
+                    .fill(.secondary.opacity(0.6))
+                    .frame(width: 5, height: layout.size.height * 0.45)
+                    .frame(width: state.handleWidth)
+                    .padding(.leading, 3)
+                    .accessibilityLabel(Text("dock.handle", bundle: .docky))
+            }
+        }
         .dockBackground()
     }
 }

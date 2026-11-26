@@ -21,6 +21,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return false
     }
 
+    func resetDockPosition() {
+        dockController?.resetPositionAndShow()
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         false
     }
