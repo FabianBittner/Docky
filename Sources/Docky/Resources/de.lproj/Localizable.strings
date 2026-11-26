@@ -58,3 +58,27 @@
 "error.appMissing" = "Die App wurde nicht gefunden.";
 "error.openFailed" = "Öffnen fehlgeschlagen.";
 "error.iconFailed" = "Das Symbol konnte nicht übernommen werden.";
+
+"folder.defaultName" = "Ordner";
+"folder.empty" = "Dieser Ordner ist leer.";
+"folder.loading" = "Wird geladen …";
+"folder.noAccess" = "Docky darf diesen Ordner nicht lesen. Erlaube den Zugriff in den Systemeinstellungen unter Datenschutz & Sicherheit.";
+"folder.unreadable" = "Der Ordner ist nicht verfügbar.";
+"folder.openPrivacy" = "Systemeinstellungen öffnen";
+"folder.more %lld" = "%lld weitere im Finder";
+"folder.rename.title" = "Ordner umbenennen";
+"folder.rename.confirm" = "Umbenennen";
+"button.cancel" = "Abbrechen";
+"menu.addFolder" = "Ordner hinzufügen…";
+"menu.newAppFolder" = "Neuer App-Ordner";
+"menu.renameFolder" = "Umbenennen…";
+"menu.addAppToFolder" = "App hinzufügen…";
+"menu.dissolveFolder" = "Ordner auflösen";
+"menu.moveToDock" = "Ins Dock legen";
+"menu.removeFromFolder" = "Aus Ordner entfernen";
+"menu.quickLook" = "Übersicht (Quick Look)";
+"menu.copyFile" = "Datei kopieren";
+"menu.copyName" = "Name kopieren";
+"menu.copyPath" = "Pfad kopieren";
+"menu.moveToTrash" = "In den Papierkorb legen";
+"error.trashFailed" = "Die Datei konnte nicht in den Papierkorb gelegt werden.";

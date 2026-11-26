@@ -18,6 +18,28 @@ public enum DockGeometry {
         )
     }
 
+    /// Ein Fenster über dem Eintrag `anchor`, oder darunter, wenn oben kein Platz ist.
+    /// Bleibt vollständig in `visible`.
+    public static func popupFrame(
+        size: CGSize, anchor: CGRect, visible: CGRect, gap: CGFloat = 10
+    ) -> CGRect {
+        let above = anchor.maxY + gap
+        let below = anchor.minY - gap - size.height
+        let y = above + size.height <= visible.maxY || below < visible.minY ? above : below
+        return clamp(
+            CGRect(x: (anchor.midX - size.width / 2).rounded(), y: y, width: size.width, height: size.height),
+            to: visible
+        )
+    }
+
+    /// Schiebt `frame` in `bounds`. Ist er größer, bleibt die linke untere Ecke sichtbar.
+    public static func clamp(_ frame: CGRect, to bounds: CGRect) -> CGRect {
+        var result = frame
+        result.origin.x = max(min(frame.minX, bounds.maxX - frame.width), bounds.minX)
+        result.origin.y = max(min(frame.minY, bounds.maxY - frame.height), bounds.minY)
+        return result
+    }
+
     public static func isAtBottomEdge(_ point: CGPoint, screen: CGRect) -> Bool {
         point.x >= screen.minX && point.x <= screen.maxX
             && point.y >= screen.minY - 1 && point.y <= screen.minY + edgeTolerance

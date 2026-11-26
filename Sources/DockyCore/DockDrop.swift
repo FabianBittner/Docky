@@ -2,17 +2,48 @@ import Foundation
 
 /// Was passiert, wenn Dateien auf dem Dock losgelassen werden.
 public enum DockDrop: Equatable, Sendable {
-    /// Apps anheften.
-    case addApps([URL])
+    /// Apps und Ordner anheften.
+    case add([URL])
+    /// Apps auf eine App oder in einen App-Ordner legen.
+    case merge([URL], into: UUID)
     /// Dateien mit der App unter dem Zeiger öffnen.
     case open([URL], with: DockEntry.ID)
 
-    /// - Parameter target: Der App-Eintrag unter dem Zeiger, falls dort einer ist.
-    public static func action(for urls: [URL], target: DockEntry?) -> DockDrop? {
+    public enum Kind: Sendable {
+        case app, folder, file
+    }
+
+    /// - Parameters:
+    ///   - target: Der Eintrag unter dem Zeiger.
+    ///   - onCenter: Der Zeiger ist in dessen Mitte.
+    ///   - kind: Art einer Datei, sonst per Blick ins Dateisystem.
+    public static func action(
+        for urls: [URL],
+        target: DockEntry?,
+        onCenter: Bool = false,
+        kind: (URL) -> Kind = kind(of:)
+    ) -> DockDrop? {
         guard !urls.isEmpty else { return nil }
-        let apps = urls.filter { $0.pathExtension.lowercased() == "app" }
-        if apps.count == urls.count { return .addApps(apps) }
-        if let target, target.app != nil { return .open(urls, with: target.id) }
-        return apps.isEmpty ? nil : .addApps(apps)
+        let kinds = urls.map(kind)
+        let onlyApps = kinds.allSatisfy { $0 == .app }
+
+        if onlyApps, onCenter, case let .item(item) = target?.content {
+            switch item.kind {
+            case .app, .appFolder: return .merge(urls, into: item.id)
+            case .folder, .separator, .system, .widget: break
+            }
+        }
+        if !onlyApps, let target, target.app != nil {
+            return .open(urls, with: target.id)
+        }
+        let addable = zip(urls, kinds).filter { $0.1 != .file }.map(\.0)
+        return addable.isEmpty ? nil : .add(addable)
+    }
+
+    /// Pakete wie RTFD-Dokumente gelten als Dateien.
+    public static func kind(of url: URL) -> Kind {
+        if url.pathExtension.lowercased() == "app" { return .app }
+        let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey])
+        return values?.isDirectory == true && values?.isPackage != true ? .folder : .file
     }
 }

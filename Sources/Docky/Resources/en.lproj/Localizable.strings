@@ -58,3 +58,27 @@
 "error.appMissing" = "The app could not be found.";
 "error.openFailed" = "Opening failed.";
 "error.iconFailed" = "The icon could not be used.";
+
+"folder.defaultName" = "Folder";
+"folder.empty" = "This folder is empty.";
+"folder.loading" = "Loading…";
+"folder.noAccess" = "Docky may not read this folder. Allow access in System Settings under Privacy & Security.";
+"folder.unreadable" = "The folder is not available.";
+"folder.openPrivacy" = "Open System Settings";
+"folder.more %lld" = "%lld more in Finder";
+"folder.rename.title" = "Rename Folder";
+"folder.rename.confirm" = "Rename";
+"button.cancel" = "Cancel";
+"menu.addFolder" = "Add Folder…";
+"menu.newAppFolder" = "New App Folder";
+"menu.renameFolder" = "Rename…";
+"menu.addAppToFolder" = "Add App…";
+"menu.dissolveFolder" = "Dissolve Folder";
+"menu.moveToDock" = "Move to Dock";
+"menu.removeFromFolder" = "Remove from Folder";
+"menu.quickLook" = "Quick Look";
+"menu.copyFile" = "Copy File";
+"menu.copyName" = "Copy Name";
+"menu.copyPath" = "Copy Path";
+"menu.moveToTrash" = "Move to Trash";
+"error.trashFailed" = "The file could not be moved to the Trash.";

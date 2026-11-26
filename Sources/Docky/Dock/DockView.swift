@@ -30,7 +30,8 @@ struct DockView: View {
                     }
                 }
                 .background {
-                    if state.dropTarget == entry.id {
+                    if state.dropTarget == entry.id
+                        || state.drag?.mergeTarget.map(DockEntry.ID.item) == entry.id {
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
                             .fill(.tint.opacity(0.35))
                             .padding(-4)
@@ -96,6 +97,7 @@ private struct DockEntryView: View {
                 case .system(.downloads): symbol("arrow.down.circle")
                 case .system(.applications): symbol("square.grid.2x2")
                 case .widget: symbol("square.dashed")
+                case let .appFolder(_, apps): folderIcon(apps)
                 case .app, .separator: EmptyView()
                 }
             case .runningFolder: symbol("square.stack.3d.up")
@@ -124,6 +126,7 @@ private struct DockEntryView: View {
             case .system(.downloads): return localized("dock.item.downloads")
             case .system(.applications): return localized("dock.item.applications")
             case .widget: return localized("dock.item.widget")
+            case let .appFolder(name, _): return name
             case .app, .separator: return ""
             }
         case .runningFolder: return localized("dock.item.runningApps")
@@ -133,6 +136,24 @@ private struct DockEntryView: View {
 
     private func localized(_ key: String.LocalizationValue) -> String {
         String(localized: key, bundle: .docky)
+    }
+
+    /// Die ersten vier Apps als kleines Raster.
+    private func folderIcon(_ apps: [DockItem]) -> some View {
+        let cell = size * 0.34
+        return LazyVGrid(
+            columns: Array(repeating: GridItem(.fixed(cell), spacing: size * 0.04), count: 2),
+            spacing: size * 0.04
+        ) {
+            ForEach(apps.prefix(4)) { app in
+                Image(nsImage: AppActions.icon(for: app, icons: icons))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: cell, height: cell)
+            }
+        }
+        .frame(width: size * 0.86, height: size * 0.86)
+        .background(.quaternary, in: RoundedRectangle(cornerRadius: size * 0.22))
     }
 
     private func fileIcon(_ path: String) -> some View {

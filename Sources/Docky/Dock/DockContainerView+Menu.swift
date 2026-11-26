@@ -16,6 +16,7 @@ extension DockContainerView {
             addRunningAppItems(to: menu)
             menu.addItem(.separator())
         } else if case let .item(item) = entry?.content {
+            addFolderItems(to: menu, item: item)
             let key: String.LocalizationValue = item.kind == .separator
                 ? "menu.removeSeparator" : "menu.remove"
             menu.addItem(ActionMenuItem(key) { model.document.removeItem(item.id) })
@@ -23,6 +24,11 @@ extension DockContainerView {
         }
 
         menu.addItem(ActionMenuItem("menu.addApp") { AppActions.chooseApps(for: model, at: index) })
+        menu.addItem(ActionMenuItem("menu.addFolder") { AppActions.chooseFolders(for: model, at: index) })
+        menu.addItem(ActionMenuItem("menu.newAppFolder") {
+            let name = AppActions.newFolderName
+            model.document.insert([DockItem(kind: .appFolder(name: name, apps: []))], at: index)
+        })
         menu.addItem(ActionMenuItem("menu.addSeparator") {
             model.document.insert([DockItem(kind: .separator)], at: index)
         })
@@ -65,6 +71,34 @@ extension DockContainerView {
                 model.document.addApps([item], at: model.document.items.count)
             })
         case .runningSeparator, .runningFolder:
+            break
+        }
+    }
+
+    private func addFolderItems(to menu: NSMenu, item: DockItem) {
+        let model = state.model
+        switch item.kind {
+        case let .appFolder(name, _):
+            menu.addItem(ActionMenuItem("menu.open") { [weak self] in
+                self?.onFolder?(item.id, true)
+            })
+            menu.addItem(ActionMenuItem("menu.renameFolder") {
+                AppActions.renameFolder(item.id, name: name, model: model)
+            })
+            menu.addItem(ActionMenuItem("menu.addAppToFolder") {
+                AppActions.chooseApps(forFolder: item.id, model: model)
+            })
+            menu.addItem(ActionMenuItem("menu.dissolveFolder") {
+                model.document.dissolveFolder(item.id)
+            })
+        case let .folder(path):
+            menu.addItem(ActionMenuItem("menu.open") { [weak self] in
+                self?.onFolder?(item.id, true)
+            })
+            menu.addItem(ActionMenuItem("menu.showInFinder") {
+                NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: path)])
+            })
+        case .app, .separator, .system, .widget:
             break
         }
     }

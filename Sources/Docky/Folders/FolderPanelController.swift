@@ -1,0 +1,345 @@
+import AppKit
+import DockyCore
+import Quartz
+
+/// Öffnet, füllt und schließt das Ordnerfenster.
+@MainActor
+final class FolderPanelController {
+    private static let maxColumns = 5
+    private static let maxRows = 4
+    private static let headerHeight: CGFloat = 30
+
+    private let model: AppModel
+    private let panel = FolderPanel()
+    private(set) var folderID: DockItem.ID?
+    private var anchor = CGRect.zero
+    private var screen: NSScreen?
+    private var loading: Task<Void, Never>?
+    private var monitors: [Any] = []
+    private var outsidePress: NSPoint?
+
+    /// Offen oder geschlossen.
+    var onOpenChange: ((Bool) -> Void)?
+    /// Dateien werden über das Fenster gezogen.
+    var onDragging: ((Bool) -> Void)?
+    /// Klicks auf dieses Fenster schließen den Ordner nicht.
+    weak var dockWindow: NSWindow?
+
+    init(model: AppModel) {
+        self.model = model
+        panel.onCancel = { [weak self] in self?.close() }
+    }
+
+    func toggle(_ id: DockItem.ID, anchor: CGRect, screen: NSScreen) {
+        folderID == id ? close() : open(id, anchor: anchor, screen: screen)
+    }
+
+    func open(_ id: DockItem.ID, anchor: CGRect, screen: NSScreen) {
+        let wasOpen = folderID != nil
+        // Beim Wechsel nicht kurz den Inhalt des vorigen Ordners zeigen.
+        if folderID != id { panel.contentView = nil }
+        folderID = id
+        self.anchor = anchor
+        self.screen = screen
+        reload()
+        guard folderID != nil else { return }
+        panel.orderFrontRegardless()
+        if !wasOpen {
+            observeClicks()
+            onOpenChange?(true)
+        }
+    }
+
+    func close() {
+        guard folderID != nil else { return }
+        folderID = nil
+        loading?.cancel()
+        monitors.forEach(NSEvent.removeMonitor)
+        monitors = []
+        outsidePress = nil
+        if QLPreviewPanel.sharedPreviewPanelExists(), panel.previewURL != nil {
+            QLPreviewPanel.shared()?.orderOut(nil)
+        }
+        panel.previewURL = nil
+        panel.orderOut(nil)
+        panel.contentView = nil
+        onOpenChange?(false)
+    }
+
+    /// Nach Änderungen am Dokument neu aufbauen.
+    func reload() {
+        guard let folderID else { return }
+        loading?.cancel()
+        switch model.document.items.first(where: { $0.id == folderID })?.kind {
+        case let .appFolder(name, apps):
+            showApps(apps, name: name, folderID: folderID)
+        case let .folder(path):
+            showFiles(in: URL(filePath: path, directoryHint: .isDirectory))
+        default:
+            close()
+        }
+    }
+
+    // MARK: - App-Ordner
+
+    private func showApps(_ apps: [DockItem], name: String, folderID: DockItem.ID) {
+        guard !apps.isEmpty else {
+            show(message: "folder.empty", title: name)
+            return
+        }
+        let cells = apps.map { appCell($0, folderID: folderID) }
+        let grid = FolderGridView(cells: cells, columns: min(apps.count, Self.maxColumns))
+        grid.acceptsFiles = true
+        grid.onDragging = { [weak self] in self?.onDragging?($0) }
+        grid.onDropOnCell = { [weak self] index, files in
+            guard case let .app(bundleID, path) = apps[index].kind else { return }
+            AppActions.open(bundleID: bundleID, path: path, files: files)
+            self?.close()
+        }
+        for (index, cell) in cells.enumerated() {
+            cell.onMove = { [weak self, weak grid] point, done in
+                guard let self, let grid else { return }
+                let target = grid.index(near: point)
+                for (other, cell) in grid.cells.enumerated() {
+                    cell.isHighlighted = !done && other == target && other != index
+                }
+                if done {
+                    model.document.moveInFolder(folderID, app: apps[index].id, to: target)
+                }
+            }
+        }
+        show(grid, title: name)
+    }
+
+    private func appCell(_ app: DockItem, folderID: DockItem.ID) -> FolderCell {
+        guard case let .app(bundleID, path) = app.kind else {
+            return FolderCell(title: "", icon: NSImage())
+        }
+        let cell = FolderCell(
+            title: AppActions.name(path: path),
+            icon: AppActions.icon(for: app, icons: model.icons)
+        )
+        cell.onClick = { [weak self] in
+            self?.close()
+            AppActions.open(bundleID: bundleID, path: path)
+        }
+        cell.makeMenu = { [model] in
+            let menu = NSMenu()
+            menu.addItem(ActionMenuItem("menu.open") {
+                AppActions.open(bundleID: bundleID, path: path)
+            })
+            menu.addItem(ActionMenuItem("menu.showInFinder") {
+                AppActions.showInFinder(bundleID: bundleID, path: path)
+            })
+            menu.addItem(.separator())
+            menu.addItem(ActionMenuItem("menu.moveToDock") {
+                model.document.removeFromFolder(folderID, app: app.id, toDock: true)
+            })
+            menu.addItem(ActionMenuItem("menu.removeFromFolder") {
+                model.document.removeFromFolder(folderID, app: app.id, toDock: false)
+            })
+            return menu
+        }
+        return cell
+    }
+
+    // MARK: - Finder-Ordner
+
+    private func showFiles(in folder: URL) {
+        let title = FileManager.default.displayName(atPath: folder.path(percentEncoded: false))
+        // Beim Neuladen den alten Inhalt stehen lassen, bis der neue da ist.
+        if panel.contentView == nil { show(message: "folder.loading", title: title) }
+        // Nicht auf dem Haupt-Thread: macOS fragt dabei unter Umständen nach der Berechtigung
+        // und hält den Zugriff so lange an.
+        loading = Task { [weak self] in
+            let result = await Task.detached { Result { try FolderListing.load(folder) } }.value
+            guard let self, !Task.isCancelled else { return }
+            switch result {
+            case let .success(listing): show(listing, folder: folder, title: title)
+            case let .failure(error): show(error, title: title)
+            }
+        }
+    }
+
+    private func show(_ listing: FolderListing, folder: URL, title: String) {
+        guard !listing.files.isEmpty else {
+            show(message: "folder.empty", title: title)
+            return
+        }
+        var cells = listing.files.map(fileCell)
+        if listing.omitted > 0 {
+            let more = FolderCell(
+                title: String(localized: "folder.more \(listing.omitted)", bundle: .docky),
+                icon: NSWorkspace.shared.icon(forFile: folder.path(percentEncoded: false))
+            )
+            more.onClick = { [weak self] in
+                self?.close()
+                NSWorkspace.shared.open(folder)
+            }
+            cells.append(more)
+        }
+        show(FolderGridView(cells: cells, columns: min(cells.count, Self.maxColumns)), title: title)
+    }
+
+    private func fileCell(_ url: URL) -> FolderCell {
+        let path = url.path(percentEncoded: false)
+        let cell = FolderCell(
+            title: FileManager.default.displayName(atPath: path),
+            icon: NSWorkspace.shared.icon(forFile: path)
+        )
+        cell.draggableFile = url
+        cell.loadThumbnail(for: url)
+        cell.onClick = { [weak self] in
+            self?.close()
+            AppActions.openFile(url)
+        }
+        cell.makeMenu = { [weak self] in
+            let menu = NSMenu()
+            menu.addItem(ActionMenuItem("menu.open") {
+                self?.close()
+                AppActions.openFile(url)
+            })
+            menu.addItem(ActionMenuItem("menu.showInFinder") {
+                self?.close()
+                NSWorkspace.shared.activateFileViewerSelecting([url])
+            })
+            menu.addItem(ActionMenuItem("menu.quickLook") { self?.panel.showPreview(of: url) })
+            menu.addItem(.separator())
+            menu.addItem(ActionMenuItem("menu.copyFile") { AppActions.copy(file: url) })
+            menu.addItem(ActionMenuItem("menu.copyName") { AppActions.copy(url.lastPathComponent) })
+            menu.addItem(ActionMenuItem("menu.copyPath") { AppActions.copy(path) })
+            menu.addItem(.separator())
+            menu.addItem(ActionMenuItem("menu.moveToTrash") {
+                AppActions.moveToTrash(url)
+                self?.reload()
+            })
+            return menu
+        }
+        return cell
+    }
+
+    private func show(_ error: any Error, title: String) {
+        let denied = (error as? CocoaError)?.code == .fileReadNoPermission
+        show(
+            message: denied ? "folder.noAccess" : "folder.unreadable",
+            title: title,
+            button: denied ? ("folder.openPrivacy", { AppActions.openFilePrivacySettings() }) : nil
+        )
+    }
+
+    // MARK: - Aufbau
+
+    private func show(
+        message: String.LocalizationValue,
+        title: String,
+        button: (String.LocalizationValue, () -> Void)? = nil
+    ) {
+        let view = NSView(frame: NSRect(x: 0, y: 0, width: 280, height: button == nil ? 80 : 120))
+        let label = NSTextField(wrappingLabelWithString: String(localized: message, bundle: .docky))
+        label.alignment = .center
+        label.frame = NSRect(x: 16, y: button == nil ? 20 : 52, width: 248, height: 50)
+        view.addSubview(label)
+        if let (key, action) = button {
+            let control = ActionButton(title: String(localized: key, bundle: .docky), handler: action)
+            control.sizeToFit()
+            control.setFrameOrigin(NSPoint(x: (280 - control.frame.width) / 2, y: 14))
+            view.addSubview(control)
+        }
+        show(view, title: title)
+    }
+
+    private func show(_ content: NSView, title: String) {
+        guard let screen else { return }
+        let maxHeight = CGFloat(Self.maxRows) * FolderCell.size.height + 2 * FolderGridView.padding
+        let width = max(content.frame.width, 220)
+        let height = min(content.frame.height, maxHeight)
+        let size = NSSize(width: width, height: height + Self.headerHeight)
+
+        let background = NSVisualEffectView(frame: NSRect(origin: .zero, size: size))
+        background.material = .popover
+        background.state = .active
+        background.wantsLayer = true
+        background.layer?.cornerRadius = 16
+        background.layer?.masksToBounds = true
+
+        let header = NSTextField(labelWithString: title)
+        header.font = .boldSystemFont(ofSize: 13)
+        header.alignment = .center
+        header.lineBreakMode = .byTruncatingMiddle
+        header.frame = NSRect(x: 12, y: height + 6, width: width - 24, height: 18)
+        background.addSubview(header)
+
+        let scroll = NSScrollView(frame: NSRect(
+            x: (width - content.frame.width) / 2, y: 0,
+            width: content.frame.width, height: height
+        ))
+        scroll.drawsBackground = false
+        scroll.hasVerticalScroller = content.frame.height > height
+        scroll.scrollerStyle = .overlay
+        scroll.documentView = content
+        background.addSubview(scroll)
+
+        panel.contentView = background
+        panel.setFrame(
+            DockGeometry.popupFrame(size: size, anchor: anchor, visible: screen.visibleFrame),
+            display: true
+        )
+        if content.isFlipped { content.scroll(.zero) }
+        panel.invalidateShadow()
+    }
+
+    /// Ein Klick außerhalb schließt den Ordner.
+    private func observeClicks() {
+        let mask: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown]
+        // Klicks in anderen Apps. Erst beim Loslassen schließen und nur, wenn der Zeiger sich
+        // nicht bewegt hat: Beim Ziehen einer Datei aus dem Finder soll der Ordner offen bleiben.
+        let outside: NSEvent.EventTypeMask = mask.union([.leftMouseUp, .rightMouseUp])
+        if let monitor = NSEvent.addGlobalMonitorForEvents(matching: outside, handler: { [weak self] event in
+            let isDown = event.type == .leftMouseDown || event.type == .rightMouseDown
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                let pointer = NSEvent.mouseLocation
+                if isDown {
+                    self.outsidePress = pointer
+                } else if let start = self.outsidePress {
+                    self.outsidePress = nil
+                    if hypot(pointer.x - start.x, pointer.y - start.y) < 4 { self.close() }
+                }
+            }
+        }) {
+            monitors.append(monitor)
+        }
+        if let monitor = NSEvent.addLocalMonitorForEvents(matching: mask, handler: { [weak self] event in
+            let window = event.window
+            MainActor.assumeIsolated {
+                guard let self, let window else { return }
+                // Menüs, Vorschau und Dock gehören dazu; alles andere wie die Einstellungen nicht.
+                if window !== self.panel, window !== self.dockWindow, window.styleMask.contains(.titled),
+                   !(window is QLPreviewPanel) {
+                    self.close()
+                }
+            }
+            return event
+        }) {
+            monitors.append(monitor)
+        }
+    }
+}
+
+/// Knopf, der eine Closure ausführt.
+private final class ActionButton: NSButton {
+    private var handler: () -> Void = {}
+
+    convenience init(title: String, handler: @escaping () -> Void) {
+        self.init(frame: .zero)
+        self.title = title
+        bezelStyle = .rounded
+        self.handler = handler
+        target = self
+        action = #selector(run)
+    }
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    @objc private func run() { handler() }
+}

@@ -31,12 +31,16 @@ public struct DockItem: Codable, Equatable, Identifiable, Sendable {
         return DockItem(kind: .app(bundleID: bundleID, path: String(path.trimmingSuffix("/"))))
     }
 
+    public var isApp: Bool {
+        if case .app = kind { true } else { false }
+    }
+
     private enum CodingKeys: String, CodingKey {
-        case id, type, bundleID, path, system, widget, customIcon
+        case id, type, bundleID, path, system, widget, customIcon, name, apps
     }
 
     private enum TypeName: String, Codable {
-        case app, folder, separator, system, widget
+        case app, folder, appFolder, separator, system, widget
     }
 
     public init(from decoder: any Decoder) throws {
@@ -51,6 +55,13 @@ public struct DockItem: Codable, Equatable, Identifiable, Sendable {
             )
         case .folder:
             kind = .folder(path: try container.decode(String.self, forKey: .path))
+        case .appFolder:
+            // Wie im Dokument: Ein unlesbarer Eintrag kostet nicht den ganzen Ordner.
+            let apps = try container.decode([TolerantDockItem].self, forKey: .apps)
+            kind = .appFolder(
+                name: try container.decode(String.self, forKey: .name),
+                apps: apps.compactMap(\.item).filter(\.isApp)
+            )
         case .separator:
             kind = .separator
         case .system:
@@ -72,6 +83,10 @@ public struct DockItem: Codable, Equatable, Identifiable, Sendable {
         case let .folder(path):
             try container.encode(TypeName.folder, forKey: .type)
             try container.encode(path, forKey: .path)
+        case let .appFolder(name, apps):
+            try container.encode(TypeName.appFolder, forKey: .type)
+            try container.encode(name, forKey: .name)
+            try container.encode(apps, forKey: .apps)
         case .separator:
             try container.encode(TypeName.separator, forKey: .type)
         case let .system(system):
@@ -87,6 +102,8 @@ public struct DockItem: Codable, Equatable, Identifiable, Sendable {
 public enum DockItemKind: Equatable, Sendable {
     case app(bundleID: String, path: String)
     case folder(path: String)
+    /// Selbst zusammengestellter Ordner; enthält nur Apps.
+    case appFolder(name: String, apps: [DockItem])
     case separator
     case system(SystemItemKind)
     case widget(WidgetKind)

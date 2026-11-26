@@ -35,7 +35,7 @@ Gebaut wird nur mit den Command Line Tools: Das SwiftUI-Makro `@State` ist dort 
 
 **Datenfluss.** `DockyDocument` (Dock-Einträge und Einstellungen) ist der gesamte persistente Zustand. `AppDelegate` besitzt das eine `AppModel`; die Views ändern per Binding direkt `model.document`. Dessen `didSet` speichert entprellt (500 ms) über `DocumentStore`, beim Beenden schreibt `flush()` synchron. Ziel ist `~/Library/Application Support/Docky/docky.json`.
 
-**Dock.** `DockController` entscheidet über das Fenster (Zeiger, Kürzel, Vollbild, offene Menüs) und fragt dafür `DockVisibility`. `DockState` setzt aus gespeicherten Einträgen und laufenden Apps die `DockEntry`-Liste samt `DockLayout` zusammen; `DockView` zeichnet sie nur. Alle Mausereignisse (Klick, Ziehen, Scrollen, Kontextmenü, Dateien von außen) laufen über `DockContainerView`, deshalb haben die SwiftUI-Views darin keine eigenen Gesten. Entscheidungen gehören als reine Typen nach `DockyCore`.
+**Dock.** `DockController` entscheidet über das Fenster (Zeiger, Kürzel, Vollbild, offene Menüs) und fragt dafür `DockVisibility`. `DockState` setzt aus gespeicherten Einträgen und laufenden Apps die `DockEntry`-Liste samt `DockLayout` zusammen; `DockView` zeichnet sie nur. Alle Mausereignisse (Klick, Ziehen, Scrollen, Kontextmenü, Dateien von außen) laufen über `DockContainerView`, deshalb haben die SwiftUI-Views darin keine eigenen Gesten. Entscheidungen gehören als reine Typen nach `DockyCore`. Ordnerfenster (`Folders/`) sind reines AppKit.
 
 Die Vollbild-Erkennung (`FullScreenDetector`) beruht auf gemessenem Fensterverhalten, unter anderem auf dem Fenster des Apple-Docks. Wer das Apple-Dock verändert, muss sie prüfen.
 

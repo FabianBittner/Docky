@@ -27,6 +27,9 @@ Bildschirmrand berührt, oder mit ⌃⌥⌘D (änderbar unter Einstellungen → 
 Einträge lassen sich durch Ziehen sortieren. Apps zieht man aus dem Finder ins Dock oder fügt sie
 über das Kontextmenü hinzu; eine Datei, auf eine App gezogen, wird mit ihr geöffnet.
 
+Zieht man eine App auf eine andere, entsteht ein App-Ordner. Finder-Ordner zeigen ihren Inhalt mit
+Vorschaubildern in einem Fenster über dem Dock.
+
 Die Daten (Dock-Einträge und Einstellungen) liegen in `~/Library/Application Support/Docky/docky.json`.
 Selbst gewählte Symbole werden nach `Icons/` daneben kopiert.
 Eine beschädigte Datei wird als `docky.corrupt-<Zeitstempel>.json` daneben aufgehoben.

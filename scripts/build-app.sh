@@ -42,6 +42,16 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     </array>
     <key>LSMinimumSystemVersion</key>
     <string>15.0</string>
+    <key>NSDesktopFolderUsageDescription</key>
+    <string>Docky zeigt den Inhalt von Ordnern, die du ins Dock legst.</string>
+    <key>NSDocumentsFolderUsageDescription</key>
+    <string>Docky zeigt den Inhalt von Ordnern, die du ins Dock legst.</string>
+    <key>NSDownloadsFolderUsageDescription</key>
+    <string>Docky zeigt den Inhalt von Ordnern, die du ins Dock legst.</string>
+    <key>NSRemovableVolumesUsageDescription</key>
+    <string>Docky zeigt den Inhalt von Ordnern, die du ins Dock legst.</string>
+    <key>NSNetworkVolumesUsageDescription</key>
+    <string>Docky zeigt den Inhalt von Ordnern, die du ins Dock legst.</string>
     <key>LSUIElement</key>
     <true/>
     <key>NSHighResolutionCapable</key>
@@ -49,6 +59,19 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </dict>
 </plist>
 PLIST
+
+# Dieselben Begründungen je Sprache.
+for LANGUAGE in de en; do
+    if [ "$LANGUAGE" = de ]; then
+        REASON="Docky zeigt den Inhalt von Ordnern, die du ins Dock legst."
+    else
+        REASON="Docky shows the contents of folders you add to the dock."
+    fi
+    mkdir -p "$APP/Contents/Resources/$LANGUAGE.lproj"
+    for KEY in NSDesktopFolderUsageDescription NSDocumentsFolderUsageDescription NSDownloadsFolderUsageDescription NSRemovableVolumesUsageDescription NSNetworkVolumesUsageDescription; do
+        printf '"%s" = "%s";\n' "$KEY" "$REASON"
+    done > "$APP/Contents/Resources/$LANGUAGE.lproj/InfoPlist.strings"
+done
 
 codesign --force --sign - "$APP"
 echo "Fertig: $APP"
