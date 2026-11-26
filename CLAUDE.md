@@ -1,3 +1,7 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
 # Docky – Arbeitsregeln
 
 - macOS-App in Swift (SwiftUI, AppKit wo nötig, z. B. NSPanel). Mindestens macOS 15; neuere APIs (Liquid Glass) nur mit `if #available`.
@@ -9,3 +13,39 @@
 - Eigener Name, eigenes Design, eigene Grafiken; keine Assets oder Texte anderer Apps übernehmen.
 - UI-Sprache Deutsch und Englisch.
 - Pro Issue nur dessen Umfang bauen.
+
+Die Aufgaben sind GitHub-Issues (`gh issue view <n>`), abzuarbeiten in der Reihenfolge ihrer Nummern.
+
+## Befehle
+
+```sh
+swift build                                   # Debug-Build
+swift test                                    # alle Tests (Swift Testing, nicht XCTest)
+swift test --filter DocumentStoreTests        # eine Suite
+swift test --filter DocumentStoreTests/unknownItemTypeIsSkipped   # ein Test
+scripts/build-app.sh                          # build/Docky.app (Release, ad-hoc signiert)
+open build/Docky.app
+```
+
+Einen Linter oder Formatter gibt es nicht.
+
+Gebaut wird nur mit den Command Line Tools: Das SwiftUI-Makro `@State` ist dort nicht verfügbar. View-Zustand gehört in ein `@Observable`-Objekt.
+
+## Architektur
+
+**Datenfluss.** `DockyDocument` (Dock-Einträge und Einstellungen) ist der gesamte persistente Zustand. `AppDelegate` besitzt das eine `AppModel`; die Views ändern per Binding direkt `model.document`. Dessen `didSet` speichert entprellt (500 ms) über `DocumentStore`, beim Beenden schreibt `flush()` synchron. Ziel ist `~/Library/Application Support/Docky/docky.json`.
+
+**Schutz der Datendatei.** `DocumentStore.load()` liefert neben dem Dokument einen `DocumentStatus`. Eine kaputte Datei wird umbenannt (`docky.corrupt-<Zeit>.json`), nie gelöscht. Stammt sie von einer neueren Schema-Version oder lässt sie sich nicht sichern, ist der Status read-only und es wird nichts geschrieben. `InfoTab` zeigt den passenden Hinweis.
+
+**Schema erweitern.** Das Decodieren ist bewusst tolerant, und die Codable-Implementierungen sind von Hand geschrieben:
+
+- Neues Feld in `DockySettings`: auch in `init(from:)` mit Default-Fallback lesen, sonst geht es beim Laden verloren.
+- Neue Eintragsart: `DockItemKind` plus `CodingKeys`, `TypeName` und beide Codable-Methoden in `DockItem`.
+- Unlesbare Einträge werden beim Laden übersprungen und beim nächsten Speichern damit verworfen. Das trifft auch eine ältere App, die neue Arten bei gleicher Schema-Version liest.
+- Inkompatible Änderung: `DockyDocument.currentSchemaVersion` erhöhen und einen `Migrator.Step` in den Default von `steps` in `Migrator.init` eintragen (`DocumentStore` nutzt `Migrator()` ohne Argumente).
+
+**Lokalisierung.** Texte immer mit `bundle: .docky` (`L10n.swift`) laden und in `de.lproj` und `en.lproj` pflegen. `Bundle.module` nicht direkt verwenden, das kann im `.app`-Bundle abstürzen.
+
+**Bundle.** Das `Info.plist` (inklusive Versionsnummer) wird in `scripts/build-app.sh` erzeugt. Das Skript kopiert gezielt `Docky_Docky.bundle`; weitere Ressourcen-Bundles oder Plist-Einträge (etwa Berechtigungstexte) müssen dort ergänzt werden.
+
+**Tests.** Testbar ist nur `DockyCore`. Tests arbeiten in eigenen temporären Verzeichnissen, nie im echten Application Support. Das `unsafeFlags`-Konstrukt in `Package.swift` ist nötig, damit Swift Testing auch nur mit den Command Line Tools gefunden wird.

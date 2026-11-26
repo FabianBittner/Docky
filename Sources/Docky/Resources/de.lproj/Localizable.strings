@@ -20,3 +20,13 @@
 "info.status.recovered %@" = "Die Datendatei war beschädigt. Sie wurde als „%@“ aufgehoben, Docky ist mit den Standardwerten gestartet.";
 "info.status.newerVersion" = "Die Datendatei stammt von einer neueren Docky-Version. Sie bleibt unverändert, Änderungen werden nicht gespeichert.";
 "info.status.inaccessible" = "Auf die Datendatei kann nicht zugegriffen werden. Sie bleibt unverändert, Änderungen werden nicht gespeichert.";
+
+"general.hotKey" = "Dock ein-/ausblenden";
+"general.hotKey.record" = "Kürzel drücken …";
+"general.hotKey.reset" = "Standard";
+"general.hotKey.unavailable" = "Dieses Kürzel kann nicht angemeldet werden, vermutlich ist es schon vergeben.";
+"hotKey.space" = "Leertaste";
+"dock.item.trash" = "Papierkorb";
+"dock.item.downloads" = "Downloads";
+"dock.item.applications" = "Programme";
+"dock.item.widget" = "Widget";

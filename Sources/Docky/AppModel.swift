@@ -8,11 +8,25 @@ import os
 final class AppModel {
     var document: DockyDocument {
         didSet {
-            if document != oldValue { scheduleSave() }
+            if document != oldValue {
+                scheduleSave()
+                onChange?()
+            }
         }
     }
+    /// Während der Aufnahme eines Kürzels ist das globale Kürzel abgemeldet.
+    var isRecordingHotKey = false {
+        didSet { onChange?() }
+    }
+    /// Kein `@State` in der View: Dessen Makro fehlt in den Command Line Tools.
+    @ObservationIgnored var hotKeyMonitor: Any?
+    /// macOS hat die Anmeldung abgelehnt, meist weil das Kürzel schon vergeben ist.
+    var hotKeyUnavailable = false
     let status: DocumentStatus
     var fileURL: URL { store.fileURL }
+
+    /// Für die AppKit-Teile, die auf Änderungen reagieren müssen.
+    @ObservationIgnored var onChange: (() -> Void)?
 
     @ObservationIgnored private let store: DocumentStore
     @ObservationIgnored private var pendingSave: Task<Void, Never>?

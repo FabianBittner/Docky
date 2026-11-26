@@ -20,3 +20,13 @@
 "info.status.recovered %@" = "The data file was damaged. It was kept as “%@” and Docky started with default values.";
 "info.status.newerVersion" = "The data file was written by a newer version of Docky. It stays unchanged and changes are not saved.";
 "info.status.inaccessible" = "The data file cannot be accessed. It stays unchanged and changes are not saved.";
+
+"general.hotKey" = "Show/hide dock";
+"general.hotKey.record" = "Press shortcut…";
+"general.hotKey.reset" = "Default";
+"general.hotKey.unavailable" = "This shortcut cannot be registered, it is probably already in use.";
+"hotKey.space" = "Space";
+"dock.item.trash" = "Trash";
+"dock.item.downloads" = "Downloads";
+"dock.item.applications" = "Applications";
+"dock.item.widget" = "Widget";
