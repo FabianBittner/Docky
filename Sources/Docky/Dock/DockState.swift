@@ -55,7 +55,10 @@ final class DockState {
         isVisible = visible
         refreshTimer?.invalidate()
         refreshTimer = nil
-        guard visible else { return }
+        guard visible else {
+            widgets.pause()
+            return
+        }
         refresh()
         let timer = Timer(timeInterval: 5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.refresh() }

@@ -30,6 +30,8 @@ struct WidgetView: View {
             ClockWidgetView(options: options, size: size, isActive: isActive)
         case let .weather(options):
             WeatherWidgetView(options: options, size: size, service: state?.widgets.weather)
+        case let .system(options):
+            SystemWidgetView(options: options, size: size, monitor: state?.widgets.system)
         }
     }
 
@@ -37,6 +39,7 @@ struct WidgetView: View {
         switch kind {
         case .clock: String(localized: "widget.clock", bundle: .docky)
         case .weather: String(localized: "widget.weather", bundle: .docky)
+        case .system: String(localized: "widget.system", bundle: .docky)
         }
     }
 }

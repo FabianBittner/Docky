@@ -5,6 +5,7 @@ import Foundation
 @MainActor
 final class WidgetHub {
     let weather: WeatherService
+    let system = SystemMonitor()
 
     init(directory: URL) {
         weather = WeatherService(cacheURL: directory.appending(path: "weather.json"))
@@ -16,5 +17,11 @@ final class WidgetHub {
         weather.refresh(widgets.compactMap {
             if case let .weather(options) = $0 { options.place } else { nil }
         })
+        widgets.contains { $0.kind == .system } ? system.start() : system.stop()
+    }
+
+    /// Das Dock ist verschwunden.
+    func pause() {
+        system.stop()
     }
 }

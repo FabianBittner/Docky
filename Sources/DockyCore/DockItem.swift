@@ -78,6 +78,8 @@ public struct DockItem: Codable, Equatable, Identifiable, Sendable {
                 kind = .widget(.clock(container.tolerant(.options, ClockOptions())))
             case .weather:
                 kind = .widget(.weather(container.tolerant(.options, WeatherOptions())))
+            case .system:
+                kind = .widget(.system(container.tolerant(.options, SystemOptions())))
             }
         }
     }
@@ -110,6 +112,7 @@ public struct DockItem: Codable, Equatable, Identifiable, Sendable {
             switch widget {
             case let .clock(options): try container.encode(options, forKey: .options)
             case let .weather(options): try container.encode(options, forKey: .options)
+            case let .system(options): try container.encode(options, forKey: .options)
             }
         }
     }

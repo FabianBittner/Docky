@@ -182,3 +182,19 @@
 "weather.showers" = "Schauer";
 "weather.thunderstorm" = "Gewitter";
 "weather.unknown" = "Unbekannt";
+
+"widget.system" = "System";
+"style.value" = "Wert";
+"style.graph" = "Verlauf";
+"system.cpu" = "CPU";
+"system.ram" = "Speicher";
+"system.network" = "Netz";
+"system.disk" = "Festplatte";
+"system.temperature" = "Temperatur";
+"system.metric" = "Messwert";
+"system.free" = "frei";
+"system.thermal.0" = "Normal";
+"system.thermal.1" = "Warm";
+"system.thermal.2" = "Heiß";
+"system.thermal.3" = "Kritisch";
+"system.thermal.hint" = "macOS gibt ohne Administratorrechte keine Grad-Werte heraus. Docky zeigt den Wärmezustand, den macOS meldet.";

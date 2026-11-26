@@ -26,6 +26,23 @@ struct WidgetTemplate: Identifiable {
                     widget: .weather(WeatherOptions(style: $0))
                 )
             }
+        case .system:
+            SystemMetric.allCases.flatMap { metric in
+                SystemStyle.allCases.map { style in
+                    WidgetTemplate(
+                        id: "system.\(metric.rawValue).\(style.rawValue)", kind: kind,
+                        title: "\(SystemWidgetView.title(metric)) · \(title(style))",
+                        widget: .system(SystemOptions(metric: metric, style: style))
+                    )
+                }
+            }
+        }
+    }
+
+    static func title(_ style: SystemStyle) -> String {
+        switch style {
+        case .value: text("style.value")
+        case .graph: text("style.graph")
         }
     }
 
@@ -51,6 +68,7 @@ struct WidgetTemplate: Identifiable {
         switch kind {
         case .clock: "clock"
         case .weather: "cloud.sun"
+        case .system: "cpu"
         }
     }
 
