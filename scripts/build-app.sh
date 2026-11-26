@@ -52,6 +52,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <string>Docky zeigt den Inhalt von Ordnern, die du ins Dock legst.</string>
     <key>NSNetworkVolumesUsageDescription</key>
     <string>Docky zeigt den Inhalt von Ordnern, die du ins Dock legst.</string>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>Docky zeigt den laufenden Titel und steuert die Wiedergabe in Spotify und Apple Music.</string>
     <key>LSUIElement</key>
     <true/>
     <key>NSHighResolutionCapable</key>
@@ -64,13 +66,17 @@ PLIST
 for LANGUAGE in de en; do
     if [ "$LANGUAGE" = de ]; then
         REASON="Docky zeigt den Inhalt von Ordnern, die du ins Dock legst."
+        MUSIC="Docky zeigt den laufenden Titel und steuert die Wiedergabe in Spotify und Apple Music."
     else
         REASON="Docky shows the contents of folders you add to the dock."
+        MUSIC="Docky shows the current track and controls playback in Spotify and Apple Music."
     fi
     mkdir -p "$APP/Contents/Resources/$LANGUAGE.lproj"
     for KEY in NSDesktopFolderUsageDescription NSDocumentsFolderUsageDescription NSDownloadsFolderUsageDescription NSRemovableVolumesUsageDescription NSNetworkVolumesUsageDescription; do
         printf '"%s" = "%s";\n' "$KEY" "$REASON"
     done > "$APP/Contents/Resources/$LANGUAGE.lproj/InfoPlist.strings"
+    printf '"NSAppleEventsUsageDescription" = "%s";\n' "$MUSIC" \
+        >> "$APP/Contents/Resources/$LANGUAGE.lproj/InfoPlist.strings"
 done
 
 codesign --force --sign - "$APP"
