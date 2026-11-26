@@ -19,6 +19,10 @@ final class DockContainerView: NSView {
     var onFolder: ((DockItem.ID, _ toggle: Bool) -> Void)?
     /// Klick auf etwas anderes als einen Ordner.
     var onOtherClick: (() -> Void)?
+    /// Das Fenster wurde am Griff verschoben: `true` beim Beginn, `false` beim Loslassen.
+    var onMoving: ((Bool) -> Void)?
+    /// Abstand des Zeigers zur Fensterecke, während am Griff gezogen wird.
+    private var moveOffset: CGSize?
     private var spring: (id: DockItem.ID, timer: Timer)?
 
     init(state: DockState) {
@@ -53,10 +57,25 @@ final class DockContainerView: NSView {
             return
         }
         let x = x(of: event)
+        if x < state.handleWidth, let window {
+            let pointer = NSEvent.mouseLocation
+            moveOffset = CGSize(
+                width: pointer.x - window.frame.minX, height: pointer.y - window.frame.minY
+            )
+            onMoving?(true)
+            return
+        }
         pressed = state.entry(at: x).map { ($0.id, x) }
     }
 
     override func mouseDragged(with event: NSEvent) {
+        if let moveOffset {
+            let pointer = NSEvent.mouseLocation
+            window?.setFrameOrigin(NSPoint(
+                x: pointer.x - moveOffset.width, y: pointer.y - moveOffset.height
+            ))
+            return
+        }
         let x = x(of: event)
         if state.drag != nil {
             state.moveDrag(to: x)
@@ -71,6 +90,10 @@ final class DockContainerView: NSView {
     }
 
     override func mouseUp(with event: NSEvent) {
+        if moveOffset != nil {
+            finishMove()
+            return
+        }
         finishDrag(commit: true)
         if let pressed, let entry = state.entry(at: x(of: event)), entry.id == pressed.id {
             click(entry)
@@ -93,7 +116,14 @@ final class DockContainerView: NSView {
         }
     }
 
+    private func finishMove() {
+        guard moveOffset != nil else { return }
+        moveOffset = nil
+        onMoving?(false)
+    }
+
     func cancelDrag() {
+        finishMove()
         finishDrag(commit: false)
         pressed = nil
     }

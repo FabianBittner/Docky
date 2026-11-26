@@ -13,6 +13,14 @@ public enum RunningAppsDisplay: String, Codable, CaseIterable, Sendable {
     case off
 }
 
+/// Wie das Dock auftritt.
+public enum DockMode: String, Codable, CaseIterable, Sendable {
+    /// Blendet sich am unteren Bildschirmrand ein.
+    case edge
+    /// Steht frei auf dem Bildschirm.
+    case floating
+}
+
 public struct DockySettings: Codable, Equatable, Sendable {
     public static let iconSizeRange: ClosedRange<Double> = 24...128
     public static let defaultIconSize: Double = 48
@@ -38,6 +46,11 @@ public struct DockySettings: Codable, Equatable, Sendable {
     public var runningApps: RunningAppsDisplay
     /// Namen unter den Symbolen.
     public var showLabels: Bool
+    public var mode: DockMode
+    /// Stelle des schwebenden Docks je Bildschirm.
+    public var floatingPositions: [String: DockAnchor]
+    /// Bildschirm, auf dem das schwebende Dock zuletzt abgelegt wurde.
+    public var floatingScreen: String?
     /// Blendet das Dock ein und aus.
     public var hotKey: HotKey
 
@@ -50,7 +63,10 @@ public struct DockySettings: Codable, Equatable, Sendable {
         autoFit: Bool = true,
         hotKey: HotKey = .defaultToggleDock,
         runningApps: RunningAppsDisplay = .inDock,
-        showLabels: Bool = false
+        showLabels: Bool = false,
+        mode: DockMode = .edge,
+        floatingPositions: [String: DockAnchor] = [:],
+        floatingScreen: String? = nil
     ) {
         self.dockEnabled = dockEnabled
         self.position = position
@@ -61,6 +77,9 @@ public struct DockySettings: Codable, Equatable, Sendable {
         self.hotKey = hotKey
         self.runningApps = runningApps
         self.showLabels = showLabels
+        self.mode = mode
+        self.floatingPositions = floatingPositions
+        self.floatingScreen = floatingScreen
     }
 
     /// Fehlende oder unbrauchbare Felder (z. B. eine unbekannte Position) fallen auf die Defaults zurück.
@@ -80,7 +99,10 @@ public struct DockySettings: Codable, Equatable, Sendable {
             autoFit: value(.autoFit, defaults.autoFit),
             hotKey: hotKey.isValid ? hotKey : defaults.hotKey,
             runningApps: value(.runningApps, defaults.runningApps),
-            showLabels: value(.showLabels, defaults.showLabels)
+            showLabels: value(.showLabels, defaults.showLabels),
+            mode: value(.mode, defaults.mode),
+            floatingPositions: value(.floatingPositions, defaults.floatingPositions),
+            floatingScreen: value(.floatingScreen, defaults.floatingScreen)
         )
     }
 

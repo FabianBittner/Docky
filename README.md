@@ -27,6 +27,9 @@ Bildschirmrand berührt, oder mit ⌃⌥⌘D (änderbar unter Einstellungen → 
 Einträge lassen sich durch Ziehen sortieren. Apps zieht man aus dem Finder ins Dock oder fügt sie
 über das Kontextmenü hinzu; eine Datei, auf eine App gezogen, wird mit ihr geöffnet.
 
+Unter Einstellungen → Dock lässt sich das Dock frei schwebend aufstellen und am Griff links
+verschieben; jede Position gilt je Monitor.
+
 Zieht man eine App auf eine andere, entsteht ein App-Ordner. Finder-Ordner zeigen ihren Inhalt mit
 Vorschaubildern in einem Fenster über dem Dock.
 

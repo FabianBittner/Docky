@@ -9,7 +9,11 @@ struct DockyApp: App {
             String(localized: "app.name", bundle: .docky),
             systemImage: "menubar.dock.rectangle"
         ) {
-            MenuBarContent(model: appDelegate.model) { appDelegate.settings.show() }
+            MenuBarContent(
+                model: appDelegate.model,
+                showSettings: { appDelegate.settings.show() },
+                resetPosition: { appDelegate.resetDockPosition() }
+            )
         }
     }
 }
