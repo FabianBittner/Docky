@@ -9,14 +9,7 @@ struct DockyApp: App {
             String(localized: "app.name", bundle: .docky),
             systemImage: "menubar.dock.rectangle"
         ) {
-            MenuBarContent(model: appDelegate.model)
+            MenuBarContent(model: appDelegate.model) { appDelegate.settings.show() }
         }
-
-        Window(String(localized: "settings.title", bundle: .docky), id: SettingsView.windowID) {
-            SettingsView(model: appDelegate.model)
-        }
-        .defaultLaunchBehavior(.suppressed)
-        .restorationBehavior(.disabled)
-        .windowResizability(.contentSize)
     }
 }
