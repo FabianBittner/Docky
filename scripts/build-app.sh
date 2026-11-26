@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Baut build/Docky.app (Release, ad-hoc signiert).
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+VERSION="0.1.0"
+BUILD_NUMBER="1"
+APP="build/Docky.app"
+
+swift build -c release
+BIN_DIR="$(swift build -c release --show-bin-path)"
+
+rm -rf "$APP"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp "$BIN_DIR/Docky" "$APP/Contents/MacOS/Docky"
+cp -R "$BIN_DIR/Docky_Docky.bundle" "$APP/Contents/Resources/"
+
+cat > "$APP/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleExecutable</key>
+    <string>Docky</string>
+    <key>CFBundleIdentifier</key>
+    <string>local.docky.Docky</string>
+    <key>CFBundleName</key>
+    <string>Docky</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>$VERSION</string>
+    <key>CFBundleVersion</key>
+    <string>$BUILD_NUMBER</string>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>de</string>
+    <key>CFBundleLocalizations</key>
+    <array>
+        <string>de</string>
+        <string>en</string>
+    </array>
+    <key>LSMinimumSystemVersion</key>
+    <string>15.0</string>
+    <key>LSUIElement</key>
+    <true/>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+</dict>
+</plist>
+PLIST
+
+codesign --force --sign - "$APP"
+echo "Fertig: $APP"

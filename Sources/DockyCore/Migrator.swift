@@ -1,0 +1,59 @@
+import Foundation
+
+/// Hebt das rohe JSON-Dictionary vor dem Decodieren schrittweise auf die aktuelle Schema-Version.
+public struct Migrator {
+    /// Wandelt ein Dokument von Version `from` in Version `from + 1` um.
+    public struct Step {
+        public let from: Int
+        public let apply: ([String: Any]) throws -> [String: Any]
+
+        public init(from: Int, apply: @escaping ([String: Any]) throws -> [String: Any]) {
+            self.from = from
+            self.apply = apply
+        }
+    }
+
+    public enum Failure: Error, Equatable {
+        case invalidVersion
+        case missingStep(from: Int)
+    }
+
+    public let targetVersion: Int
+    public let steps: [Step]
+
+    public init(
+        targetVersion: Int = DockyDocument.currentSchemaVersion,
+        steps: [Step] = []
+    ) {
+        self.targetVersion = targetVersion
+        self.steps = steps
+    }
+
+    /// Fehlt `schemaVersion`, gilt das als Version 1.
+    public func version(of json: [String: Any]) throws -> Int {
+        guard let raw = json["schemaVersion"] else { return 1 }
+        // `true` würde sonst als 1 durchgehen, 1.5 als ungültig erkannt werden.
+        guard let number = raw as? NSNumber,
+              CFGetTypeID(number) != CFBooleanGetTypeID(),
+              let version = Int(exactly: number.doubleValue),
+              version >= 1
+        else { throw Failure.invalidVersion }
+        return version
+    }
+
+    /// Neuere Dokumente bleiben unverändert.
+    public func migrate(_ json: [String: Any]) throws -> [String: Any] {
+        var result = json
+        var current = try version(of: json)
+        while current < targetVersion {
+            guard let step = steps.first(where: { $0.from == current }) else {
+                throw Failure.missingStep(from: current)
+            }
+            result = try step.apply(result)
+            current += 1
+            result["schemaVersion"] = current
+        }
+        result["schemaVersion"] = current
+        return result
+    }
+}

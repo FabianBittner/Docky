@@ -1,0 +1,59 @@
+import DockyCore
+import Foundation
+import Observation
+import os
+
+/// Hält das Dokument der laufenden App und speichert Änderungen.
+@MainActor @Observable
+final class AppModel {
+    var document: DockyDocument {
+        didSet {
+            if document != oldValue { scheduleSave() }
+        }
+    }
+    let status: DocumentStatus
+    var fileURL: URL { store.fileURL }
+
+    @ObservationIgnored private let store: DocumentStore
+    @ObservationIgnored private var pendingSave: Task<Void, Never>?
+    @ObservationIgnored private var hasUnsavedChanges = false
+    @ObservationIgnored private let logger = Logger(subsystem: "local.docky.Docky", category: "model")
+
+    init(store: DocumentStore = DocumentStore()) {
+        self.store = store
+        (document, status) = store.load()
+        // Neue oder wiederhergestellte Defaults gleich ablegen.
+        if status != .ok {
+            hasUnsavedChanges = true
+            flush()
+        }
+    }
+
+    /// Schreibt ausstehende Änderungen sofort und synchron.
+    func flush() {
+        pendingSave?.cancel()
+        pendingSave = nil
+        guard hasUnsavedChanges, !status.isReadOnly else { return }
+        do {
+            try store.save(document)
+            hasUnsavedChanges = false
+        } catch {
+            logger.error("Speichern fehlgeschlagen: \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    /// Entprellt, damit z. B. der Größen-Slider nicht bei jedem Schritt schreibt.
+    private func scheduleSave() {
+        guard !status.isReadOnly else { return }
+        hasUnsavedChanges = true
+        pendingSave?.cancel()
+        pendingSave = Task { [weak self] in
+            do {
+                try await Task.sleep(for: .milliseconds(500))
+            } catch {
+                return
+            }
+            self?.flush()
+        }
+    }
+}

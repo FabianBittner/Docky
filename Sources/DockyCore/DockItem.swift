@@ -1,0 +1,78 @@
+import Foundation
+
+/// Ein Eintrag im Dock.
+public struct DockItem: Codable, Equatable, Identifiable, Sendable {
+    public var id: UUID
+    public var kind: DockItemKind
+
+    public init(id: UUID = UUID(), kind: DockItemKind) {
+        self.id = id
+        self.kind = kind
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, type, bundleID, path, system, widget
+    }
+
+    private enum TypeName: String, Codable {
+        case app, folder, separator, system, widget
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        switch try container.decode(TypeName.self, forKey: .type) {
+        case .app:
+            kind = .app(
+                bundleID: try container.decode(String.self, forKey: .bundleID),
+                path: try container.decode(String.self, forKey: .path)
+            )
+        case .folder:
+            kind = .folder(path: try container.decode(String.self, forKey: .path))
+        case .separator:
+            kind = .separator
+        case .system:
+            kind = .system(try container.decode(SystemItemKind.self, forKey: .system))
+        case .widget:
+            kind = .widget(try container.decode(WidgetKind.self, forKey: .widget))
+        }
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        switch kind {
+        case let .app(bundleID, path):
+            try container.encode(TypeName.app, forKey: .type)
+            try container.encode(bundleID, forKey: .bundleID)
+            try container.encode(path, forKey: .path)
+        case let .folder(path):
+            try container.encode(TypeName.folder, forKey: .type)
+            try container.encode(path, forKey: .path)
+        case .separator:
+            try container.encode(TypeName.separator, forKey: .type)
+        case let .system(system):
+            try container.encode(TypeName.system, forKey: .type)
+            try container.encode(system, forKey: .system)
+        case let .widget(widget):
+            try container.encode(TypeName.widget, forKey: .type)
+            try container.encode(widget, forKey: .widget)
+        }
+    }
+}
+
+public enum DockItemKind: Equatable, Sendable {
+    case app(bundleID: String, path: String)
+    case folder(path: String)
+    case separator
+    case system(SystemItemKind)
+    case widget(WidgetKind)
+}
+
+public enum SystemItemKind: String, Codable, CaseIterable, Sendable {
+    case trash, downloads, applications
+}
+
+public enum WidgetKind: String, Codable, CaseIterable, Sendable {
+    case clock, weather, system, music
+}
