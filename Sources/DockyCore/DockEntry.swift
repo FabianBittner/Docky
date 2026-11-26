@@ -61,6 +61,24 @@ public struct DockEntry: Equatable, Identifiable, Sendable {
         }
     }
 
+    /// Apps lassen sich auf Apps und in App-Ordner legen.
+    public var acceptsApps: Bool {
+        guard case let .item(item) = content else { return false }
+        switch item.kind {
+        case .app, .appFolder: return true
+        case .folder, .separator, .system, .widget: return false
+        }
+    }
+
+    /// Öffnet beim Anklicken ein Ordnerfenster.
+    public var folderID: UUID? {
+        guard case let .item(item) = content else { return nil }
+        switch item.kind {
+        case .appFolder, .folder: return item.id
+        case .app, .separator, .system, .widget: return nil
+        }
+    }
+
     /// Bundle-ID und Pfad, falls der Eintrag eine App ist.
     public var app: (bundleID: String, path: String)? {
         switch content {

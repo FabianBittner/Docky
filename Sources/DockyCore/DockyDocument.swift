@@ -3,7 +3,7 @@ import os
 
 /// Alles, was Docky dauerhaft speichert.
 public struct DockyDocument: Codable, Equatable, Sendable {
-    public static let currentSchemaVersion = 1
+    public static let currentSchemaVersion = 2
 
     public var schemaVersion: Int
     public var items: [DockItem]
@@ -30,14 +30,12 @@ public struct DockyDocument: Codable, Equatable, Sendable {
         ]
     }
 
-    private static let logger = Logger(subsystem: "local.docky.Docky", category: "document")
-
     /// Fehlende `items` oder `settings` fallen auf die Defaults zurück.
     /// Einzelne unlesbare Einträge (z. B. unbekannter Typ) werden übersprungen.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         schemaVersion = try container.decodeIfPresent(Int.self, forKey: .schemaVersion) ?? 1
-        if let tolerant = try container.decodeIfPresent([TolerantItem].self, forKey: .items) {
+        if let tolerant = try container.decodeIfPresent([TolerantDockItem].self, forKey: .items) {
             items = tolerant.compactMap(\.item)
         } else {
             items = Self.defaultItems()
@@ -45,17 +43,20 @@ public struct DockyDocument: Codable, Equatable, Sendable {
         settings = try container.decodeIfPresent(DockySettings.self, forKey: .settings)
             ?? DockySettings()
     }
+}
 
-    private struct TolerantItem: Decodable {
-        let item: DockItem?
+private let logger = Logger(subsystem: "local.docky.Docky", category: "document")
 
-        init(from decoder: any Decoder) {
-            do {
-                item = try DockItem(from: decoder)
-            } catch {
-                logger.warning("Dock-Eintrag übersprungen: \(String(describing: error), privacy: .public)")
-                item = nil
-            }
+/// Liest einen Eintrag oder gibt ihn auf, ohne die übrige Liste zu verlieren.
+struct TolerantDockItem: Decodable {
+    let item: DockItem?
+
+    init(from decoder: any Decoder) {
+        do {
+            item = try DockItem(from: decoder)
+        } catch {
+            logger.warning("Dock-Eintrag übersprungen: \(String(describing: error), privacy: .public)")
+            item = nil
         }
     }
 }

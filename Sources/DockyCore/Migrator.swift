@@ -18,12 +18,18 @@ public struct Migrator {
         case missingStep(from: Int)
     }
 
+    /// Version 2 kennt App-Ordner. Am bisherigen Inhalt ändert sich nichts; die neue Nummer
+    /// verhindert, dass eine ältere Docky-Version die Ordner beim Speichern verwirft.
+    public static var defaultSteps: [Step] {
+        [Step(from: 1) { $0 }]
+    }
+
     public let targetVersion: Int
     public let steps: [Step]
 
     public init(
         targetVersion: Int = DockyDocument.currentSchemaVersion,
-        steps: [Step] = []
+        steps: [Step] = Migrator.defaultSteps
     ) {
         self.targetVersion = targetVersion
         self.steps = steps

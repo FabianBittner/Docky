@@ -15,6 +15,11 @@ final class DockContainerView: NSView {
     private var autoScrollTimer: Timer?
     /// Beginn und Ende eines Ziehvorgangs.
     var onDragging: ((Bool) -> Void)?
+    /// Ordner anklicken (`toggle`) oder beim Verweilen aufspringen lassen.
+    var onFolder: ((DockItem.ID, _ toggle: Bool) -> Void)?
+    /// Klick auf etwas anderes als einen Ordner.
+    var onOtherClick: (() -> Void)?
+    private var spring: (id: DockItem.ID, timer: Timer)?
 
     init(state: DockState) {
         self.state = state
@@ -74,8 +79,11 @@ final class DockContainerView: NSView {
     }
 
     private func click(_ entry: DockEntry) {
+        if entry.folderID == nil { onOtherClick?() }
         if let app = entry.app {
             AppActions.open(bundleID: app.bundleID, path: app.path)
+        } else if let folderID = entry.folderID {
+            onFolder?(folderID, true)
         } else if entry.id == .runningFolder, let frame = state.frame(of: entry.id) {
             let menu = NSMenu()
             addRunningAppItems(to: menu)
@@ -124,15 +132,25 @@ final class DockContainerView: NSView {
 
     // MARK: - Dateien von außen
 
-    private func fileURLs(_ info: any NSDraggingInfo) -> [URL] {
+    static func fileURLs(_ info: any NSDraggingInfo) -> [URL] {
         info.draggingPasteboard.readObjects(
             forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]
         ) as? [URL] ?? []
     }
 
+    /// Die Quelle darf nie glauben, die Datei sei verschoben worden.
+    static func operation(for info: any NSDraggingInfo) -> NSDragOperation {
+        let allowed = info.draggingSourceOperationMask
+        return [NSDragOperation.generic, .copy, .link].first { allowed.contains($0) } ?? []
+    }
+
     private func drop(for info: any NSDraggingInfo) -> (action: DockDrop?, x: CGFloat) {
         let x = convert(info.draggingLocation, from: nil).x
-        return (DockDrop.action(for: fileURLs(info), target: state.entry(at: x)), x)
+        let entry = state.entry(at: x)
+        let onCenter = entry.flatMap { state.frame(of: $0.id) }
+            .map { DockDragResolver.isOnCenter(x, of: $0) } ?? false
+        let action = DockDrop.action(for: Self.fileURLs(info), target: entry, onCenter: onCenter)
+        return (action, x)
     }
 
     override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
@@ -147,40 +165,63 @@ final class DockContainerView: NSView {
         } else if x > bounds.width - Self.autoScrollZone {
             state.scroll(by: 6)
         }
-        if case let .open(_, target) = action {
-            state.dropTarget = target
-        } else {
-            state.dropTarget = nil
+        switch action {
+        case let .open(_, target): state.dropTarget = target
+        case let .merge(_, target): state.dropTarget = .item(target)
+        case .add, nil: state.dropTarget = nil
         }
-        let allowed = sender.draggingSourceOperationMask
-        // Die Quelle darf nie glauben, die Datei sei verschoben worden.
-        for operation: NSDragOperation in [.generic, .copy, .link] where allowed.contains(operation) {
-            return action == nil ? [] : operation
+        updateSpring(at: x)
+        return action == nil ? [] : Self.operation(for: sender)
+    }
+
+    /// Wer mit einer Datei auf einem Ordner verweilt, öffnet ihn.
+    private func updateSpring(at x: CGFloat) {
+        let folderID = state.entry(at: x)?.folderID
+        guard folderID != spring?.id else { return }
+        cancelSpring()
+        guard let folderID else { return }
+        let timer = Timer(timeInterval: 0.7, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.onFolder?(folderID, false) }
         }
-        return []
+        RunLoop.main.add(timer, forMode: .common)
+        spring = (folderID, timer)
+    }
+
+    private func cancelSpring() {
+        spring?.timer.invalidate()
+        spring = nil
+    }
+
+    private func endExternalDrag() {
+        cancelSpring()
+        state.dropTarget = nil
+        onDragging?(false)
     }
 
     override func draggingExited(_ sender: (any NSDraggingInfo)?) {
-        state.dropTarget = nil
-        onDragging?(false)
+        endExternalDrag()
     }
 
     override func draggingEnded(_ sender: any NSDraggingInfo) {
-        state.dropTarget = nil
-        onDragging?(false)
+        endExternalDrag()
     }
 
     override func concludeDragOperation(_ sender: (any NSDraggingInfo)?) {
-        state.dropTarget = nil
-        onDragging?(false)
+        endExternalDrag()
     }
 
     override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
         let (action, x) = drop(for: sender)
         switch action {
-        case let .addApps(urls):
-            state.model.document.addApps(
-                urls.compactMap(DockItem.app(at:)), at: state.insertionIndex(at: x)
+        case let .add(urls):
+            let index = state.insertionIndex(at: x)
+            let apps = urls.compactMap(DockItem.app(at:))
+            state.model.document.addApps(apps, at: index)
+            state.model.document.insert(urls.compactMap(DockItem.folder(at:)), at: index + apps.count)
+        case let .merge(urls, target):
+            state.model.document.merge(
+                urls.compactMap(DockItem.app(at:)), into: target,
+                folderName: AppActions.newFolderName
             )
         case let .open(urls, target):
             guard let app = state.entries.first(where: { $0.id == target })?.app else { return false }

@@ -5,6 +5,11 @@ import Testing
 private let allKinds: [DockItemKind] = [
     .app(bundleID: "com.example.app", path: "/Applications/Example.app"),
     .folder(path: "/Users/test/Documents"),
+    .appFolder(name: "Werkzeuge", apps: [
+        DockItem(
+            id: UUID(), kind: .app(bundleID: "com.example.tool", path: "/Applications/Tool.app")
+        ),
+    ]),
     .separator,
 ] + SystemItemKind.allCases.map { .system($0) }
     + WidgetKind.allCases.map { .widget($0) }

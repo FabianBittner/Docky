@@ -25,7 +25,7 @@ import Testing
     }
 
     private func isDefault(_ document: DockyDocument) -> Bool {
-        document.schemaVersion == 1
+        document.schemaVersion == DockyDocument.currentSchemaVersion
             && document.settings == DockySettings()
             && document.items.map(\.kind) == DockyDocument.defaultItems().map(\.kind)
     }
@@ -88,7 +88,7 @@ import Testing
     }
 
     @Test(arguments: [
-        #"{"schemaVersion": 2, "items": [], "settings": {"iconSize": 64}, "neu": true}"#,
+        #"{"schemaVersion": 3, "items": [], "settings": {"iconSize": 64}, "neu": true}"#,
         #"{"schemaVersion": 99, "items": "ganz anderes Format"}"#,
     ])
     func newerVersionStaysUnchanged(content: String) throws {
@@ -106,7 +106,7 @@ import Testing
     }
 
     @Test func saveWithoutLoadRespectsNewerVersion() throws {
-        let content = #"{"schemaVersion": 2}"#
+        let content = #"{"schemaVersion": 3}"#
         try write(content)
         #expect(throws: DocumentStore.SaveError.readOnly) {
             try DocumentStore(fileURL: fileURL).save(DockyDocument())
@@ -164,7 +164,7 @@ import Testing
         #expect(status == .ok)
         #expect(loaded == document)
         let text = try String(contentsOf: fileURL, encoding: .utf8)
-        #expect(text.contains(#""schemaVersion" : 1"#))
+        #expect(text.contains(#""schemaVersion" : 2"#))
     }
 
     @Test func fileWithoutSchemaVersionIsVersionOne() throws {
@@ -172,7 +172,7 @@ import Testing
         let (document, status) = DocumentStore(fileURL: fileURL).load()
 
         #expect(status == .ok)
-        #expect(document.schemaVersion == 1)
+        #expect(document.schemaVersion == 2)
         #expect(!document.settings.dockEnabled)
     }
 
@@ -194,7 +194,7 @@ import Testing
         #expect(result["log"] as? String == "ab")
         #expect(result["schemaVersion"] as? Int == 3)
         #expect(throws: Migrator.Failure.missingStep(from: 1)) {
-            try Migrator(targetVersion: 2).migrate([:])
+            try Migrator(targetVersion: 2, steps: []).migrate([:])
         }
     }
 }

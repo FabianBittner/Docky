@@ -10,6 +10,7 @@ final class DockController {
     private let content: DockContainerView
     private let hotKeys = HotKeyCenter()
     private let runningApps = RunningAppsMonitor()
+    private let folders: FolderPanelController
 
     private var visibility = DockVisibility()
     private var screen: NSScreen?
@@ -24,8 +25,20 @@ final class DockController {
         self.model = model
         state = DockState(model: model)
         content = DockContainerView(state: state)
+        folders = FolderPanelController(model: model)
         panel.contentView = content
         content.onDragging = { [weak self] dragging in self?.setDragging(dragging) }
+        content.onFolder = { [weak self] id, toggle in self?.showFolder(id, toggle: toggle) }
+        content.onOtherClick = { [folders] in folders.close() }
+        folders.dockWindow = panel
+        folders.onOpenChange = { [weak self] open in
+            guard let self else { return }
+            let id = ObjectIdentifier(folders)
+            open ? hold(id) : release(id)
+            // Beim Schließen kann das Raster mitten im Ziehen verschwinden.
+            if !open { setFolderDragging(false) }
+        }
+        folders.onDragging = { [weak self] dragging in self?.setFolderDragging(dragging) }
 
         content.runningApps = { [runningApps] in runningApps.apps }
         runningApps.onChange = { [weak self] apps in
@@ -58,6 +71,20 @@ final class DockController {
         updateLayout()
         evaluate()
         if isShown { layoutPanel() }
+        folders.reload()
+    }
+
+    private func showFolder(_ id: DockItem.ID, toggle: Bool) {
+        guard let screen, let frame = state.frame(of: .item(id)) else { return }
+        let anchor = CGRect(
+            x: panel.frame.minX + frame.minX, y: panel.frame.minY,
+            width: frame.width, height: panel.frame.height
+        )
+        if toggle {
+            folders.toggle(id, anchor: anchor, screen: screen)
+        } else if folders.folderID != id {
+            folders.open(id, anchor: anchor, screen: screen)
+        }
     }
 
     // MARK: - Beobachten
@@ -128,6 +155,11 @@ final class DockController {
         dragging ? hold(id) : release(id)
         // Die Reihenfolge ist neu, die Größe kann sich beim Loslassen ändern.
         if !dragging, isShown { layoutPanel() }
+    }
+
+    private func setFolderDragging(_ dragging: Bool) {
+        let id = ObjectIdentifier(FolderGridView.self)
+        dragging ? hold(id) : release(id)
     }
 
     private func screensChanged() {
@@ -232,6 +264,7 @@ final class DockController {
             fade(to: 1)
         } else {
             content.cancelDrag()
+            folders.close()
             fade(to: 0) { [weak self] in
                 guard let self, !isShown else { return }
                 panel.orderOut(nil)

@@ -54,15 +54,25 @@ private func running(_ name: String) -> RunningApp {
     @Test func dropDecisions() {
         let appURL = URL(filePath: "/Applications/X.app")
         let file = URL(filePath: "/tmp/file.txt")
+        let folder = URL(filePath: "/tmp/folder")
         let target = DockEntry(.item(items[0]))
         let separator = DockEntry(.item(DockItem(kind: .separator)))
+        func action(_ urls: [URL], _ target: DockEntry?, center: Bool = false) -> DockDrop? {
+            DockDrop.action(for: urls, target: target, onCenter: center) {
+                $0 == appURL ? .app : $0 == folder ? .folder : .file
+            }
+        }
 
-        #expect(DockDrop.action(for: [appURL], target: target) == .addApps([appURL]))
-        #expect(DockDrop.action(for: [file], target: target) == .open([file], with: target.id))
-        #expect(DockDrop.action(for: [file], target: separator) == nil)
-        #expect(DockDrop.action(for: [file], target: nil) == nil)
-        #expect(DockDrop.action(for: [file, appURL], target: nil) == .addApps([appURL]))
-        #expect(DockDrop.action(for: [], target: target) == nil)
+        #expect(action([appURL], target) == .add([appURL]))
+        #expect(action([appURL], target, center: true) == .merge([appURL], into: items[0].id))
+        #expect(action([appURL], separator, center: true) == .add([appURL]))
+        #expect(action([file], target) == .open([file], with: target.id))
+        #expect(action([folder], target) == .open([folder], with: target.id))
+        #expect(action([folder], nil) == .add([folder]))
+        #expect(action([file], separator) == nil)
+        #expect(action([file], nil) == nil)
+        #expect(action([file, appURL], nil) == .add([appURL]))
+        #expect(action([], target) == nil)
     }
 
     @Test func appItemFromBundle() throws {

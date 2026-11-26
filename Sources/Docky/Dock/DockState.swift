@@ -13,6 +13,8 @@ final class DockState {
         var x: CGFloat
         /// Zielposition unter den gespeicherten Einträgen.
         var index: Int
+        /// Eintrag, auf den beim Loslassen gelegt wird.
+        var mergeTarget: DockItem.ID?
     }
 
     let model: AppModel
@@ -95,8 +97,22 @@ final class DockState {
         drag.x = x
         // Mit der Mitte des gezogenen Eintrags an den übrigen gespeicherten messen.
         let center = x + scrollOffset - drag.grabOffset + layout.frames[current].width / 2
-        let others = layout.frames.indices.prefix(model.document.items.count).filter { $0 != current }
-        drag.index = others.count { layout.frames[$0].midX < center }
+        let items = model.document.items
+        let isApp = items.first { $0.id == drag.id }?.isApp == true
+        let pinned = entries.prefix(items.count)
+        let result = DockDragResolver.resolve(
+            center: center,
+            frames: Array(layout.frames.prefix(items.count)),
+            current: current,
+            mergeable: pinned.map { isApp && $0.acceptsApps }
+        )
+        switch result {
+        case let .move(index):
+            drag.index = index
+            drag.mergeTarget = nil
+        case let .merge(target):
+            if case let .item(item) = entries[target].content { drag.mergeTarget = item.id }
+        }
         self.drag = drag
         relayout()
     }
@@ -104,7 +120,14 @@ final class DockState {
     func endDrag(commit: Bool) {
         guard let drag else { return }
         self.drag = nil
-        if commit { model.document.moveItem(drag.id, to: drag.index) }
+        if commit {
+            let items = model.document.items
+            if let target = drag.mergeTarget, let item = items.first(where: { $0.id == drag.id }) {
+                model.document.merge([item], into: target, folderName: AppActions.newFolderName)
+            } else {
+                model.document.moveItem(drag.id, to: drag.index)
+            }
+        }
         relayout()
     }
 }

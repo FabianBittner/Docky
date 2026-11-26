@@ -53,6 +53,93 @@ enum AppActions {
         NSWorkspace.shared.activateFileViewerSelecting([url])
     }
 
+    /// Das selbst gewählte Symbol, sonst das der App.
+    static func icon(for item: DockItem, icons: IconStore) -> NSImage {
+        if let name = item.customIcon, let url = icons.url(for: name),
+           let image = NSImage(contentsOf: url) {
+            return image
+        }
+        guard case let .app(bundleID, path) = item.kind,
+              let url = url(bundleID: bundleID, path: path)
+        else {
+            return NSImage(systemSymbolName: "questionmark.app", accessibilityDescription: nil)
+                ?? NSImage()
+        }
+        return NSWorkspace.shared.icon(forFile: url.path(percentEncoded: false))
+    }
+
+    static func openFile(_ url: URL) {
+        if !NSWorkspace.shared.open(url) {
+            showError("error.openFailed", detail: url.path(percentEncoded: false))
+        }
+    }
+
+    static func copy(file: URL) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.writeObjects([file as NSURL])
+    }
+
+    static func copy(_ text: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+    }
+
+    /// In den Papierkorb, von dort lässt sich die Datei zurückholen.
+    static func moveToTrash(_ url: URL) {
+        do {
+            try FileManager.default.trashItem(at: url, resultingItemURL: nil)
+        } catch {
+            showError("error.trashFailed", detail: error.localizedDescription)
+        }
+    }
+
+    static func openFilePrivacySettings() {
+        let address = "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders"
+        if let url = URL(string: address) { NSWorkspace.shared.open(url) }
+    }
+
+    /// Fragt nach Ordnern und heftet sie vor dem Eintrag an `index` an.
+    static func chooseFolders(for model: AppModel, at index: Int) {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = true
+        panel.prompt = String(localized: "panel.add", bundle: .docky)
+        NSApp.activate()
+        guard panel.runModal() == .OK else { return }
+        model.document.insert(panel.urls.compactMap(DockItem.folder(at:)), at: index)
+    }
+
+    /// Fragt nach Apps für einen App-Ordner.
+    static func chooseApps(forFolder folderID: DockItem.ID, model: AppModel) {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.applicationBundle]
+        panel.allowsMultipleSelection = true
+        panel.directoryURL = URL(filePath: "/Applications", directoryHint: .isDirectory)
+        panel.prompt = String(localized: "panel.add", bundle: .docky)
+        NSApp.activate()
+        guard panel.runModal() == .OK else { return }
+        model.document.merge(panel.urls.compactMap(DockItem.app(at:)), into: folderID, folderName: "")
+    }
+
+    static func renameFolder(_ folderID: DockItem.ID, name: String, model: AppModel) {
+        let field = NSTextField(string: name)
+        field.frame = NSRect(x: 0, y: 0, width: 240, height: 24)
+        let alert = NSAlert()
+        alert.messageText = String(localized: "folder.rename.title", bundle: .docky)
+        alert.accessoryView = field
+        alert.addButton(withTitle: String(localized: "folder.rename.confirm", bundle: .docky))
+        alert.addButton(withTitle: String(localized: "button.cancel", bundle: .docky))
+        alert.window.initialFirstResponder = field
+        NSApp.activate()
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        model.document.renameFolder(folderID, to: field.stringValue)
+    }
+
+    static var newFolderName: String {
+        String(localized: "folder.defaultName", bundle: .docky)
+    }
+
     /// Normales Beenden: Die App darf nach ungesicherten Änderungen fragen.
     static func quit(bundleID: String, path: String) {
         for app in RunningAppsMonitor.instances(bundleID: bundleID, path: path) {
