@@ -17,7 +17,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let appleDock = AppleDockController(model: model)
         self.appleDock = appleDock
         model.appleDock = appleDock
-        dockController = DockController(model: model, appleDock: appleDock)
+        dockController = DockController(model: model, appleDock: appleDock) { [weak self] in
+            self?.settings.show()
+        }
         terminateOnSignals()
     }
 

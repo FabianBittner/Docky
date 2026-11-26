@@ -20,6 +20,10 @@ final class FolderPanelController {
 
     /// Offen oder geschlossen.
     var onOpenChange: ((Bool) -> Void)?
+    var appearance: NSAppearance? {
+        get { panel.appearance }
+        set { panel.appearance = newValue }
+    }
     /// Dateien werden über das Fenster gezogen.
     var onDragging: ((Bool) -> Void)?
     /// Klicks auf dieses Fenster schließen den Ordner nicht.
@@ -256,10 +260,11 @@ final class FolderPanelController {
         let size = NSSize(width: width, height: height + Self.headerHeight)
 
         let background = NSVisualEffectView(frame: NSRect(origin: .zero, size: size))
-        background.material = .popover
+        background.material = .hudWindow
         background.state = .active
         background.wantsLayer = true
-        background.layer?.cornerRadius = 16
+        background.layer?.cornerRadius = DockStyle.panelRadius
+        background.layer?.cornerCurve = .continuous
         background.layer?.masksToBounds = true
 
         let header = NSTextField(labelWithString: title)

@@ -26,7 +26,7 @@ final class DockState {
     private(set) var drag: Drag?
     /// Eintrag, mit dem gerade herangezogene Dateien geöffnet würden.
     var dropTarget: DockEntry.ID?
-    @ObservationIgnored private var runningApps: [RunningApp] = []
+    private(set) var runningApps: [RunningApp] = []
     @ObservationIgnored private var screenWidth: CGFloat = 0
 
     init(model: AppModel) {

@@ -106,3 +106,8 @@
 "appleDock.error.write" = "Die Einstellungen des Apple-Docks ließen sich nicht schreiben.";
 "appleDock.error.restart" = "Das Apple-Dock ließ sich nicht neu starten.";
 "menu.appleDockRetry" = "Apple-Dock: Erneut versuchen";
+
+"menu.dockSettings" = "Dock-Einstellungen…";
+"dock.theme" = "Erscheinung";
+"dock.theme.dark" = "Dunkles Glas";
+"dock.theme.system" = "Wie macOS";

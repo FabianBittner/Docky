@@ -106,3 +106,8 @@
 "appleDock.error.write" = "The Apple Dock settings could not be written.";
 "appleDock.error.restart" = "The Apple Dock could not be restarted.";
 "menu.appleDockRetry" = "Apple Dock: Try Again";
+
+"menu.dockSettings" = "Dock Settings…";
+"dock.theme" = "Appearance";
+"dock.theme.dark" = "Dark glass";
+"dock.theme.system" = "Match macOS";
