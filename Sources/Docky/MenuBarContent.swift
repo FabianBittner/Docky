@@ -2,7 +2,7 @@ import SwiftUI
 
 struct MenuBarContent: View {
     @Bindable var model: AppModel
-    @Environment(\.openWindow) private var openWindow
+    let showSettings: () -> Void
 
     var body: some View {
         Toggle(isOn: $model.document.settings.dockEnabled) {
@@ -10,8 +10,7 @@ struct MenuBarContent: View {
         }
         Divider()
         Button {
-            openWindow(id: SettingsView.windowID)
-            NSApp.activate()
+            showSettings()
         } label: {
             Text("menu.settings", bundle: .docky)
         }

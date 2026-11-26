@@ -1,8 +1,6 @@
 import SwiftUI
 
 struct SettingsView: View {
-    static let windowID = "settings"
-
     let model: AppModel
 
     var body: some View {

@@ -21,7 +21,7 @@ scripts/build-app.sh     # erzeugt build/Docky.app (Release, ad-hoc signiert)
 open build/Docky.app
 ```
 
-Docky erscheint nur in der Menüleiste. Das Dock blendet sich ein, wenn der Zeiger den unteren
+Docky erscheint nur in der Menüleiste; erneutes Öffnen der laufenden App zeigt die Einstellungen. Das Dock blendet sich ein, wenn der Zeiger den unteren
 Bildschirmrand berührt, oder mit ⌃⌥⌘D (änderbar unter Einstellungen → Allgemein).
 
 Einträge lassen sich durch Ziehen sortieren. Apps zieht man aus dem Finder ins Dock oder fügt sie
