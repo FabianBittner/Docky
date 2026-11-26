@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// Eine laufende App mit Fenstern (also eine, die auch im Apple-Dock stünde).
@@ -77,6 +78,16 @@ public struct DockEntry: Equatable, Identifiable, Sendable {
         case .appFolder, .folder, .system: return item.id
         case .app, .separator, .widget: return nil
         }
+    }
+
+    public var widget: DockWidget? {
+        guard case let .item(item) = content, case let .widget(widget) = item.kind else { return nil }
+        return widget
+    }
+
+    /// Breite als Vielfaches der Symbolgröße, `nil` für Trennstriche.
+    public var widthFactor: CGFloat? {
+        isSeparator ? nil : widget?.widthFactor ?? 1
     }
 
     public var system: SystemItemKind? {

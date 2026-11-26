@@ -29,7 +29,6 @@
 "dock.item.trash" = "Trash";
 "dock.item.downloads" = "Downloads";
 "dock.item.applications" = "Applications";
-"dock.item.widget" = "Widget";
 
 "dock.autoFit" = "Automatic height (shrink until everything fits)";
 "dock.maxLength" = "Maximum length";
@@ -134,3 +133,24 @@
 "trash.error.putBack" = "Couldn’t put the item back.";
 "trash.error.targetExists" = "An item with this name already exists at the original location.";
 "trash.error.delete" = "Couldn’t delete.";
+
+"widget.clock" = "Clock";
+"widget.style" = "Style";
+"widget.removed" = "This widget is no longer in the dock.";
+"widget.editor.title" = "Edit Widget";
+"style.compact" = "Compact";
+"style.standard" = "Standard";
+"style.minimal" = "Minimal";
+"style.analog" = "Classic Analog";
+"style.flip" = "Flip";
+"gallery.title" = "Widgets";
+"gallery.all" = "All";
+"menu.widgets" = "Widgets…";
+"menu.editWidget" = "Edit Widget…";
+"clock.hours" = "Time format";
+"clock.hours.system" = "Match macOS";
+"clock.hours.24" = "24-hour";
+"clock.hours.12" = "12-hour";
+"clock.showDate" = "Show date";
+"clock.timeZone" = "Time zone";
+"clock.timeZone.system" = "This Mac";

@@ -4,6 +4,7 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = AppModel()
     private(set) lazy var settings = SettingsWindow(model: model)
+    private(set) lazy var widgets = WidgetWindows(model: model)
     private var dockController: DockController?
     private var appleDock: AppleDockController?
     private var signalSources: [any DispatchSourceSignal] = []
@@ -17,9 +18,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let appleDock = AppleDockController(model: model)
         self.appleDock = appleDock
         model.appleDock = appleDock
-        dockController = DockController(model: model, appleDock: appleDock) { [weak self] in
-            self?.settings.show()
-        }
+        dockController = DockController(
+            model: model,
+            appleDock: appleDock,
+            showSettings: { [weak self] in self?.settings.show() },
+            widgets: widgets
+        )
         terminateOnSignals()
     }
 

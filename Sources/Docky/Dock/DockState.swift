@@ -86,7 +86,7 @@ final class DockState {
         entries = DockEntry.entries(items: items, running: runningApps, display: settings.runningApps)
         handleWidth = settings.mode == .floating ? Self.handle : 0
         layout = DockLayout(
-            isSeparator: entries.map(\.isSeparator),
+            widthFactors: entries.map(\.widthFactor),
             iconSize: settings.iconSize,
             maxWidth: screenWidth * settings.maxLength - handleWidth,
             autoFit: settings.autoFit,

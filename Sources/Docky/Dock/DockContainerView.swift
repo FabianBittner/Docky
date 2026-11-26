@@ -18,6 +18,9 @@ final class DockContainerView: NSView {
     /// Ordner anklicken (`toggle`) oder beim Verweilen aufspringen lassen.
     var onFolder: ((DockItem.ID, _ toggle: Bool) -> Void)?
     var onSettings: (() -> Void)?
+    /// Galerie öffnen; neue Widgets landen an dieser Stelle.
+    var onGallery: ((Int) -> Void)?
+    var onEditWidget: ((DockItem.ID) -> Void)?
     /// Klick auf etwas anderes als einen Ordner.
     var onOtherClick: (() -> Void)?
     /// Das Fenster wurde am Griff verschoben: `true` beim Beginn, `false` beim Loslassen.

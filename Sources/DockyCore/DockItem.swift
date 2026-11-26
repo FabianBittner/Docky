@@ -41,7 +41,7 @@ public struct DockItem: Codable, Equatable, Identifiable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, type, bundleID, path, system, widget, customIcon, name, apps, imported
+        case id, type, bundleID, path, system, widget, customIcon, name, apps, imported, options
     }
 
     private enum TypeName: String, Codable {
@@ -73,7 +73,10 @@ public struct DockItem: Codable, Equatable, Identifiable, Sendable {
         case .system:
             kind = .system(try container.decode(SystemItemKind.self, forKey: .system))
         case .widget:
-            kind = .widget(try container.decode(WidgetKind.self, forKey: .widget))
+            switch try container.decode(WidgetKind.self, forKey: .widget) {
+            case .clock:
+                kind = .widget(.clock(container.tolerant(.options, ClockOptions())))
+            }
         }
     }
 
@@ -101,7 +104,10 @@ public struct DockItem: Codable, Equatable, Identifiable, Sendable {
             try container.encode(system, forKey: .system)
         case let .widget(widget):
             try container.encode(TypeName.widget, forKey: .type)
-            try container.encode(widget, forKey: .widget)
+            try container.encode(widget.kind, forKey: .widget)
+            switch widget {
+            case let .clock(options): try container.encode(options, forKey: .options)
+            }
         }
     }
 }
@@ -113,13 +119,9 @@ public enum DockItemKind: Equatable, Sendable {
     case appFolder(name: String, apps: [DockItem])
     case separator
     case system(SystemItemKind)
-    case widget(WidgetKind)
+    case widget(DockWidget)
 }
 
 public enum SystemItemKind: String, Codable, CaseIterable, Sendable {
     case trash, downloads, applications
-}
-
-public enum WidgetKind: String, Codable, CaseIterable, Sendable {
-    case clock, weather, system, music
 }

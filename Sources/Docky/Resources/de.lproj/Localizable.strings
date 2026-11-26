@@ -29,7 +29,6 @@
 "dock.item.trash" = "Papierkorb";
 "dock.item.downloads" = "Downloads";
 "dock.item.applications" = "Programme";
-"dock.item.widget" = "Widget";
 
 "dock.autoFit" = "Automatische Höhe (verkleinern, bis alles passt)";
 "dock.maxLength" = "Maximale Länge";
@@ -134,3 +133,24 @@
 "trash.error.putBack" = "Zurücklegen fehlgeschlagen.";
 "trash.error.targetExists" = "Am alten Ort liegt bereits ein Objekt mit diesem Namen.";
 "trash.error.delete" = "Löschen fehlgeschlagen.";
+
+"widget.clock" = "Uhr";
+"widget.style" = "Stil";
+"widget.removed" = "Dieses Widget ist nicht mehr im Dock.";
+"widget.editor.title" = "Widget bearbeiten";
+"style.compact" = "Kompakt";
+"style.standard" = "Standard";
+"style.minimal" = "Minimal";
+"style.analog" = "Klassisch analog";
+"style.flip" = "Flip";
+"gallery.title" = "Widgets";
+"gallery.all" = "Alle";
+"menu.widgets" = "Widgets…";
+"menu.editWidget" = "Widget bearbeiten…";
+"clock.hours" = "Zeitformat";
+"clock.hours.system" = "Wie macOS";
+"clock.hours.24" = "24 Stunden";
+"clock.hours.12" = "12 Stunden";
+"clock.showDate" = "Datum zeigen";
+"clock.timeZone" = "Zeitzone";
+"clock.timeZone.system" = "Wie der Mac";

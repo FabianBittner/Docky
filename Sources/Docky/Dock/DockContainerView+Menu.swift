@@ -33,6 +33,7 @@ extension DockContainerView {
             model.document.insert([DockItem(kind: .separator)], at: index)
         })
         menu.addItem(systemItemsMenu(at: index))
+        menu.addItem(ActionMenuItem("menu.widgets") { [weak self] in self?.onGallery?(index) })
         menu.addItem(.separator())
         menu.addItem(ActionMenuItem("menu.dockSettings") { [weak self] in self?.onSettings?() })
         return menu
@@ -136,7 +137,11 @@ extension DockContainerView {
                     self?.state.refreshTiles()
                 })
             }
-        case .app, .separator, .widget:
+        case .widget:
+            menu.addItem(ActionMenuItem("menu.editWidget") { [weak self] in
+                self?.onEditWidget?(item.id)
+            })
+        case .app, .separator:
             break
         }
     }

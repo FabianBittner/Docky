@@ -12,6 +12,7 @@ struct DockyApp: App {
             MenuBarContent(
                 model: appDelegate.model,
                 showSettings: { appDelegate.settings.show() },
+                showWidgets: { appDelegate.widgets.showGallery() },
                 resetPosition: { appDelegate.resetDockPosition() }
             )
         }
