@@ -20,6 +20,6 @@ struct SettingsView: View {
                     Label { Text("tab.info", bundle: .docky) } icon: { Image(systemName: "info.circle") }
                 }
         }
-        .frame(width: 460, height: 280)
+        .frame(width: 460, height: 400)
     }
 }
