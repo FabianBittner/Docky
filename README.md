@@ -37,6 +37,30 @@ angehefteten Apps übernehmen. Die ursprünglichen Einstellungen stehen solange 
 Zieht man eine App auf eine andere, entsteht ein App-Ordner. Finder-Ordner zeigen ihren Inhalt mit
 Vorschaubildern in einem Fenster über dem Dock.
 
+Über das Kontextmenü kommen Systemelemente ins Dock (Finder, Downloads-Stapel, Programme,
+Zwischenablage, Papierkorb) und über „Widgets…“ die Galerie mit Uhr, Wetter, System und Musik.
+Von jeder Widget-Art sind mehrere möglich; „Widget bearbeiten…“ ändert Stil und Einstellungen.
+
+Der Verlauf der Zwischenablage ist ausgeschaltet, bis man ihn einschaltet, und öffnet sich über
+den Dock-Eintrag oder mit ⌃⌥⌘V.
+
+## Berechtigungen
+Docky fragt erst, wenn eine Funktion sie braucht. Ohne Berechtigung bleibt die Funktion sichtbar
+und zeigt einen Hinweis. Weil das Bundle ad-hoc signiert ist, kann macOS Freigaben nach einem
+Neubau erneut verlangen.
+
+| Berechtigung | Wofür |
+|---|---|
+| Dateien und Ordner | Inhalte von Ordnern, Downloads, Screenshots |
+| Festplattenvollzugriff | Papierkorb ansehen und zurücklegen |
+| Bedienungshilfen | Safari: neues (privates) Fenster |
+| Automation | Spotify und Apple Music (Einstellungen → Musik → „Verbinden“) |
+| Aus anderen Apps einsetzen | Verlauf der Zwischenablage |
+
+Netzzugriffe: Wetter von [Open-Meteo.com](https://open-meteo.com) (Suchbegriff und Koordinaten
+des gewählten Orts) und Cover von Spotify. Sonst nichts.
+
 Die Daten (Dock-Einträge und Einstellungen) liegen in `~/Library/Application Support/Docky/docky.json`.
-Selbst gewählte Symbole werden nach `Icons/` daneben kopiert.
+Selbst gewählte Symbole werden nach `Icons/` daneben kopiert. Daneben liegen auch der
+Wetter-Zwischenspeicher `weather.json` und der Zwischenablage-Verlauf in `Clipboard/`.
 Eine beschädigte Datei wird als `docky.corrupt-<Zeitstempel>.json` daneben aufgehoben.
