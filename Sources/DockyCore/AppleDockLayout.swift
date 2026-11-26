@@ -1,0 +1,93 @@
+import CoreGraphics
+import Foundation
+
+/// Wo das Apple-Dock liegt und wie es sich verhält.
+public struct AppleDockInfo: Equatable, Sendable {
+    public var edge: DockPosition
+    public var isAutoHidden: Bool
+    public var tileSize: CGFloat
+
+    public init(edge: DockPosition = .bottom, isAutoHidden: Bool = false, tileSize: CGFloat = 48) {
+        self.edge = edge
+        self.isAutoHidden = isAutoHidden
+        self.tileSize = tileSize
+    }
+
+    /// Rand um die Symbole des Apple-Docks.
+    private static let chrome: CGFloat = 20
+
+    /// Wie weit das Apple-Dock beim Einblenden ungefähr in den Bildschirm ragt.
+    public var revealedThickness: CGFloat { tileSize + Self.chrome }
+
+    /// So viel Platz lässt Docky unten frei, wenn beide Docks parallel laufen.
+    public func reservedBottom(screen: CGRect, visible: CGRect, isSuppressed: Bool) -> CGFloat {
+        guard edge == .bottom, !isSuppressed else { return 0 }
+        // Ein eingeblendetes Dock zieht macOS vom sichtbaren Bereich ab.
+        return isAutoHidden ? revealedThickness : max(visible.minY - screen.minY, 0)
+    }
+
+    /// Berührt der Zeiger den Rand, an dem das Apple-Dock erscheint?
+    public func isAtEdge(_ point: CGPoint, screen: CGRect) -> Bool {
+        isNearEdge(point, screen: screen, distance: DockGeometry.edgeTolerance)
+    }
+
+    /// Ist der Zeiger dort, wo das eingeblendete Apple-Dock liegt?
+    public func isInStrip(_ point: CGPoint, screen: CGRect) -> Bool {
+        isNearEdge(point, screen: screen, distance: revealedThickness)
+    }
+
+    private func isNearEdge(_ point: CGPoint, screen: CGRect, distance: CGFloat) -> Bool {
+        guard screen.insetBy(dx: -1, dy: -1).contains(point) else { return false }
+        return switch edge {
+        case .bottom: point.y <= screen.minY + distance
+        case .left: point.x <= screen.minX + distance
+        case .right: point.x >= screen.maxX - distance
+        }
+    }
+}
+
+extension DockyDocument {
+    /// Übernimmt Apps aus dem Apple-Dock ans Ende. Schon vorhandene, auch in Ordnern, bleiben
+    /// wie sie sind und gelten nicht als übernommen.
+    public mutating func importApps(_ apps: [DockItem]) {
+        var existing = items.flatMap { item -> [DockItem] in
+            if case let .appFolder(_, apps) = item.kind { apps } else { [item] }
+        }
+        for var app in apps where app.isApp && !existing.contains(where: { $0.isSameApp(as: app) }) {
+            app.isImported = true
+            items.append(app)
+            existing.append(app)
+        }
+    }
+
+    /// Entfernt nur, was übernommen wurde.
+    public mutating func removeImportedApps() {
+        items.removeAll(where: \.isImported)
+        for index in items.indices {
+            if case let .appFolder(name, apps) = items[index].kind {
+                items[index].kind = .appFolder(name: name, apps: apps.filter { !$0.isImported })
+            }
+        }
+    }
+}
+
+/// Liest den Eintrag `persistent-apps` aus den Einstellungen des Apple-Docks.
+public enum AppleDockApps {
+    public static func items(from persistentApps: Any?) -> [DockItem] {
+        guard let tiles = persistentApps as? [Any] else { return [] }
+        return tiles.compactMap { tile in
+            guard let data = (tile as? [String: Any])?["tile-data"] as? [String: Any],
+                  let file = data["file-data"] as? [String: Any],
+                  let address = file["_CFURLString"] as? String,
+                  // Je nach Alter des Eintrags eine URL oder ein Pfad.
+                  let url = address.hasPrefix("file://")
+                      ? URL(string: address) : URL(filePath: address),
+                  url.pathExtension.lowercased() == "app"
+            else { return nil }
+            var path = url.path(percentEncoded: false)
+            if path.hasSuffix("/") { path.removeLast() }
+            let bundleID = data["bundle-identifier"] as? String ?? ""
+            return DockItem(kind: .app(bundleID: bundleID, path: path))
+        }
+    }
+}

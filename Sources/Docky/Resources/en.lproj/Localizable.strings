@@ -88,3 +88,21 @@
 "dock.mode.edge" = "Reveal at bottom edge";
 "dock.mode.floating" = "Floating";
 "dock.handle" = "Move dock";
+
+"tab.appleDock" = "Apple Dock";
+"appleDock.mode" = "Apple Dock";
+"appleDock.mode.parallel" = "Both side by side (Docky makes room)";
+"appleDock.mode.autoHide" = "Hide automatically";
+"appleDock.mode.suppressed" = "Keep suppressed";
+"appleDock.restartHint" = "The Apple Dock restarts briefly when this changes. Docky restores the original settings when switched off or quit.";
+"appleDock.showWith" = "Appear with the Apple Dock";
+"appleDock.showWith.hint" = "For the floating dock when the Apple Dock hides itself.";
+"appleDock.import" = "Take over apps from the Apple Dock";
+"appleDock.import.hint" = "Turning this off removes only the apps taken over.";
+"appleDock.retry" = "Try Again";
+"appleDock.quitAnyway" = "Quit Anyway";
+"appleDock.error.title" = "The Apple Dock could not be changed.";
+"appleDock.error.backup %@" = "The backup of the original settings is unreadable, so Docky changes nothing: %@";
+"appleDock.error.write" = "The Apple Dock settings could not be written.";
+"appleDock.error.restart" = "The Apple Dock could not be restarted.";
+"menu.appleDockRetry" = "Apple Dock: Try Again";

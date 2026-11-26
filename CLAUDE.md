@@ -39,6 +39,8 @@ Gebaut wird nur mit den Command Line Tools: Das SwiftUI-Makro `@State` ist dort 
 
 Die Vollbild-Erkennung (`FullScreenDetector`) beruht auf gemessenem Fensterverhalten, unter anderem auf dem Fenster des Apple-Docks. Wer das Apple-Dock verändert, muss sie prüfen.
 
+**Apple-Dock.** Änderungen laufen nur über `AppleDockManager`: erst sichern, dann schreiben, die Sicherung erst nach nachgewiesener Wiederherstellung entfernen. Zum Ausprobieren `SystemDockPreferences(domain:restartsDock:)` mit einer Testdomäne verwenden, nie das echte Dock ohne Rückfrage ändern.
+
 **Schutz der Datendatei.** `DocumentStore.load()` liefert neben dem Dokument einen `DocumentStatus`. Eine kaputte Datei wird umbenannt (`docky.corrupt-<Zeit>.json`), nie gelöscht. Stammt sie von einer neueren Schema-Version oder lässt sie sich nicht sichern, ist der Status read-only und es wird nichts geschrieben. `InfoTab` zeigt den passenden Hinweis.
 
 **Schema erweitern.** Das Decodieren ist bewusst tolerant, und die Codable-Implementierungen sind von Hand geschrieben:

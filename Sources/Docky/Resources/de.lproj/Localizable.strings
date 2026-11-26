@@ -88,3 +88,21 @@
 "dock.mode.edge" = "Am unteren Rand einblenden";
 "dock.mode.floating" = "Frei schwebend";
 "dock.handle" = "Dock verschieben";
+
+"tab.appleDock" = "Apple-Dock";
+"appleDock.mode" = "Apple-Dock";
+"appleDock.mode.parallel" = "Beide parallel (Docky weicht aus)";
+"appleDock.mode.autoHide" = "Automatisch ausblenden";
+"appleDock.mode.suppressed" = "Unterdrückt halten";
+"appleDock.restartHint" = "Beim Ändern startet das Apple-Dock kurz neu. Beim Ausschalten und Beenden stellt Docky die ursprünglichen Einstellungen wieder her.";
+"appleDock.showWith" = "Mit dem Apple-Dock erscheinen";
+"appleDock.showWith.hint" = "Für das schwebende Dock, wenn sich das Apple-Dock ausblendet.";
+"appleDock.import" = "Apps aus dem Apple-Dock übernehmen";
+"appleDock.import.hint" = "Ausschalten entfernt nur die übernommenen Apps.";
+"appleDock.retry" = "Erneut versuchen";
+"appleDock.quitAnyway" = "Trotzdem beenden";
+"appleDock.error.title" = "Das Apple-Dock konnte nicht geändert werden.";
+"appleDock.error.backup %@" = "Die Sicherung der ursprünglichen Einstellungen ist nicht lesbar, deshalb ändert Docky nichts: %@";
+"appleDock.error.write" = "Die Einstellungen des Apple-Docks ließen sich nicht schreiben.";
+"appleDock.error.restart" = "Das Apple-Dock ließ sich nicht neu starten.";
+"menu.appleDockRetry" = "Apple-Dock: Erneut versuchen";

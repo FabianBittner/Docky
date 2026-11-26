@@ -28,6 +28,11 @@ final class AppModel {
         IconStore(directory: store.fileURL.deletingLastPathComponent().appending(path: "Icons"))
     }
 
+    /// Letzter Fehler beim Ändern oder Wiederherstellen des Apple-Docks.
+    var appleDockError: String?
+    /// Vom `AppDelegate` gesetzt, damit die Einstellungen darauf zugreifen können.
+    @ObservationIgnored weak var appleDock: AppleDockController?
+
     /// Für die AppKit-Teile, die auf Änderungen reagieren müssen.
     @ObservationIgnored var onChange: (() -> Void)?
 

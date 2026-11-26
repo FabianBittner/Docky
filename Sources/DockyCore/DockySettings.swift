@@ -51,6 +51,11 @@ public struct DockySettings: Codable, Equatable, Sendable {
     public var floatingPositions: [String: DockAnchor]
     /// Bildschirm, auf dem das schwebende Dock zuletzt abgelegt wurde.
     public var floatingScreen: String?
+    public var appleDock: AppleDockMode
+    /// Das schwebende Dock erscheint nur zusammen mit dem ausgeblendeten Apple-Dock.
+    public var showWithAppleDock: Bool
+    /// Angeheftete Apps des Apple-Docks sind übernommen.
+    public var importsAppleDockApps: Bool
     /// Blendet das Dock ein und aus.
     public var hotKey: HotKey
 
@@ -66,7 +71,10 @@ public struct DockySettings: Codable, Equatable, Sendable {
         showLabels: Bool = false,
         mode: DockMode = .edge,
         floatingPositions: [String: DockAnchor] = [:],
-        floatingScreen: String? = nil
+        floatingScreen: String? = nil,
+        appleDock: AppleDockMode = .parallel,
+        showWithAppleDock: Bool = false,
+        importsAppleDockApps: Bool = false
     ) {
         self.dockEnabled = dockEnabled
         self.position = position
@@ -80,6 +88,9 @@ public struct DockySettings: Codable, Equatable, Sendable {
         self.mode = mode
         self.floatingPositions = floatingPositions
         self.floatingScreen = floatingScreen
+        self.appleDock = appleDock
+        self.showWithAppleDock = showWithAppleDock
+        self.importsAppleDockApps = importsAppleDockApps
     }
 
     /// Fehlende oder unbrauchbare Felder (z. B. eine unbekannte Position) fallen auf die Defaults zurück.
@@ -102,7 +113,10 @@ public struct DockySettings: Codable, Equatable, Sendable {
             showLabels: value(.showLabels, defaults.showLabels),
             mode: value(.mode, defaults.mode),
             floatingPositions: value(.floatingPositions, defaults.floatingPositions),
-            floatingScreen: value(.floatingScreen, defaults.floatingScreen)
+            floatingScreen: value(.floatingScreen, defaults.floatingScreen),
+            appleDock: value(.appleDock, defaults.appleDock),
+            showWithAppleDock: value(.showWithAppleDock, defaults.showWithAppleDock),
+            importsAppleDockApps: value(.importsAppleDockApps, defaults.importsAppleDockApps)
         )
     }
 

@@ -5,6 +5,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = AppModel()
     private(set) lazy var settings = SettingsWindow(model: model)
     private var dockController: DockController?
+    private var appleDock: AppleDockController?
+    private var signalSources: [any DispatchSourceSignal] = []
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         // Auch ohne .app-Bundle (swift run) kein Dock-Symbol zeigen.
@@ -12,7 +14,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        dockController = DockController(model: model)
+        let appleDock = AppleDockController(model: model)
+        self.appleDock = appleDock
+        model.appleDock = appleDock
+        dockController = DockController(model: model, appleDock: appleDock)
+        terminateOnSignals()
+    }
+
+    /// Auch bei `kill` oder Ctrl+C regulär beenden, damit das Apple-Dock zurückgesetzt wird.
+    private func terminateOnSignals() {
+        for number in [SIGTERM, SIGINT, SIGHUP] {
+            signal(number, SIG_IGN)
+            let source = DispatchSource.makeSignalSource(signal: number, queue: .main)
+            source.setEventHandler {
+                MainActor.assumeIsolated { NSApp.terminate(nil) }
+            }
+            source.resume()
+            signalSources.append(source)
+        }
+    }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        appleDock?.restoreForTermination()
+        return .terminateNow
     }
 
     /// Die laufende App wurde erneut geöffnet (Finder, Spotlight, `open`).
