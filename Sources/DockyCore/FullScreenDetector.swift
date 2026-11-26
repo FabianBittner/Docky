@@ -20,6 +20,8 @@ public enum FullScreenDetector {
 
     /// Fensterebene des Apple-Docks.
     private static let appleDockLayer = 20
+    /// Ebene der Fläche, die `WindowManager` hinter Vollbild-Apps legt (gemessen auf macOS 27).
+    public static let backdropLayer = -2_147_483_622
 
     /// Vollbild heißt: Ein normales Fenster füllt den Bildschirm, und das Apple-Dock liegt nicht
     /// darüber. Auf Vollbild-Spaces fehlt sein Fenster; das unterscheidet sie von maximierten
@@ -27,14 +29,22 @@ public enum FullScreenDetector {
     ///
     /// - Parameter topInset: Höhe der Kameraaussparung. Vollbildfenster beginnen darunter,
     ///   gemessen einen Punkt tiefer als gemeldet.
-    public static func isFullScreen(windows: [Window], screen: CGRect, topInset: CGFloat) -> Bool {
+    /// - Parameter requiresBackdrop: Bei ausgeblendetem Apple-Dock taugt dessen Fehlen nicht
+    ///   als Zeichen. Dann zählt zusätzlich die Fläche hinter Vollbild-Apps.
+    public static func isFullScreen(
+        windows: [Window], screen: CGRect, topInset: CGFloat, requiresBackdrop: Bool = false
+    ) -> Bool {
         let tolerance: CGFloat = 0.5
         let maxTop = topInset > 0 ? topInset + 1 : 0
-        let hasAppleDock = windows.contains { window in
-            window.owner == "Dock" && window.layer == appleDockLayer
-                && window.frame.intersects(screen)
+        func hasWindow(owner: String, layer: Int) -> Bool {
+            windows.contains {
+                $0.owner == owner && $0.layer == layer && $0.frame.intersects(screen)
+            }
         }
-        return !hasAppleDock && windows.contains { window in
+        let isFullScreenSpace = requiresBackdrop
+            ? hasWindow(owner: "WindowManager", layer: backdropLayer)
+            : !hasWindow(owner: "Dock", layer: appleDockLayer)
+        return isFullScreenSpace && windows.contains { window in
             window.layer == 0 && window.alpha > 0
                 && abs(window.frame.minX - screen.minX) <= tolerance
                 && abs(window.frame.maxX - screen.maxX) <= tolerance

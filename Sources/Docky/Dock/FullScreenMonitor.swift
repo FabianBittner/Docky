@@ -4,11 +4,11 @@ import DockyCore
 /// Liest die sichtbaren Fenster. Rahmen und Ebene brauchen keine Bildschirmaufnahme-Berechtigung.
 @MainActor
 enum FullScreenMonitor {
-    static func isFullScreen(_ screen: NSScreen) -> Bool {
+    static func isFullScreen(_ screen: NSScreen, appleDockHidden: Bool = false) -> Bool {
         guard let primary = NSScreen.screens.first,
-              let list = CGWindowListCopyWindowInfo(
-                  [.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID
-              ) as? [[String: Any]]
+              // Mit den Schreibtischelementen, zu denen die Fläche hinter Vollbild-Apps zählt.
+              let list = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID)
+                  as? [[String: Any]]
         else { return false }
 
         let ownPID = Int(ProcessInfo.processInfo.processIdentifier)
@@ -25,8 +25,12 @@ enum FullScreenMonitor {
 
         var frame = screen.frame
         frame.origin.y = primary.frame.maxY - screen.frame.maxY
+        // Ältere Systeme kennen die Fläche womöglich nicht; dort bleibt es beim bisherigen Weg.
+        var requiresBackdrop = false
+        if #available(macOS 27, *) { requiresBackdrop = appleDockHidden }
         return FullScreenDetector.isFullScreen(
-            windows: windows, screen: frame, topInset: screen.safeAreaInsets.top
+            windows: windows, screen: frame, topInset: screen.safeAreaInsets.top,
+            requiresBackdrop: requiresBackdrop
         )
     }
 }

@@ -9,6 +9,13 @@ struct MenuBarContent: View {
         Toggle(isOn: $model.document.settings.dockEnabled) {
             Text("menu.dockEnabled", bundle: .docky)
         }
+        if model.appleDockError != nil {
+            Button {
+                model.appleDock?.retry()
+            } label: {
+                Text("menu.appleDockRetry", bundle: .docky)
+            }
+        }
         Button {
             resetPosition()
         } label: {

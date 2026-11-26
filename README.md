@@ -30,6 +30,10 @@ Einträge lassen sich durch Ziehen sortieren. Apps zieht man aus dem Finder ins 
 Unter Einstellungen → Dock lässt sich das Dock frei schwebend aufstellen und am Griff links
 verschieben; jede Position gilt je Monitor.
 
+Unter Einstellungen → Apple-Dock lässt sich das Apple-Dock ausblenden oder unterdrücken und seine
+angehefteten Apps übernehmen. Die ursprünglichen Einstellungen stehen solange in
+`apple-dock-backup.json` neben der Datendatei; beim Beenden werden sie wiederhergestellt.
+
 Zieht man eine App auf eine andere, entsteht ein App-Ordner. Finder-Ordner zeigen ihren Inhalt mit
 Vorschaubildern in einem Fenster über dem Dock.
 

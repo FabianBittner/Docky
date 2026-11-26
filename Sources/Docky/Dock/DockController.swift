@@ -5,6 +5,7 @@ import DockyCore
 @MainActor
 final class DockController {
     private let model: AppModel
+    private let appleDock: AppleDockController?
     private let panel = DockPanel()
     private let state: DockState
     private let content: DockContainerView
@@ -24,8 +25,9 @@ final class DockController {
     private var eventMonitors: [Any] = []
     private var fullScreenCache: (screen: CGRect, time: TimeInterval, value: Bool)?
 
-    init(model: AppModel) {
+    init(model: AppModel, appleDock: AppleDockController? = nil) {
         self.model = model
+        self.appleDock = appleDock
         state = DockState(model: model)
         content = DockContainerView(state: state)
         mode = model.document.settings.mode
@@ -86,6 +88,7 @@ final class DockController {
         if model.hotKeyUnavailable != unavailable, !model.isRecordingHotKey {
             model.hotKeyUnavailable = unavailable
         }
+        appleDock?.update()
         if settings.mode != mode {
             mode = settings.mode
             visibility = DockVisibility()
@@ -219,6 +222,7 @@ final class DockController {
     }
 
     private func screensChanged() {
+        appleDock?.refreshInfo()
         fullScreenCache = nil
         if let screen, !NSScreen.screens.contains(screen) { self.screen = nil }
         if mode == .floating { screen = floatingScreen() }
@@ -230,6 +234,8 @@ final class DockController {
 
     private func spaceChanged() {
         runningApps.refresh()
+        appleDock?.refreshInfo()
+        if isShown { layoutPanel() }
         fullScreenCache = nil
         evaluate()
         // Die Übergangsanimation in den Vollbildmodus dauert etwas.
@@ -272,10 +278,27 @@ final class DockController {
         }
         self.screen = screen
         if mode == .floating {
+            guard let apple = appleDockToFollow else {
+                return .init(
+                    isHeld: !holds.isEmpty,
+                    isBlocked: isFullScreen(screen),
+                    isPersistent: true
+                )
+            }
+            // Erscheint und verschwindet zusammen mit dem Apple-Dock.
+            let pointer = NSEvent.mouseLocation
+            let screens = NSScreen.screens.map(\.frame)
+            let atEdge = screens.contains { apple.isAtEdge(pointer, screen: $0) }
+            let overDock = visibility.isVisible && panelFrame(on: screen)
+                .insetBy(dx: -DockGeometry.keepTolerance, dy: -DockGeometry.keepTolerance)
+                .contains(pointer)
+            let overAppleDock = visibility.isVisible
+                && screens.contains { apple.isInStrip(pointer, screen: $0) }
             return .init(
+                atEdge: atEdge,
+                inKeepArea: overDock || overAppleDock,
                 isHeld: !holds.isEmpty,
-                isBlocked: isFullScreen(screen),
-                isPersistent: true
+                isBlocked: (atEdge || visibility.isVisible) && isFullScreen(screen)
             )
         }
         let pointer = NSEvent.mouseLocation
@@ -298,7 +321,9 @@ final class DockController {
         if let cache = fullScreenCache, cache.screen == screen.frame, now - cache.time < lifetime {
             return cache.value
         }
-        let value = FullScreenMonitor.isFullScreen(screen)
+        let value = FullScreenMonitor.isFullScreen(
+            screen, appleDockHidden: appleDock?.info.isAutoHidden == true
+        )
         fullScreenCache = (screen.frame, now, value)
         return value
     }
@@ -306,6 +331,16 @@ final class DockController {
     private func screenUnderPointer() -> NSScreen? {
         let pointer = NSEvent.mouseLocation
         return NSScreen.screens.first { NSMouseInRect(pointer, $0.frame, false) } ?? NSScreen.main
+    }
+
+    /// Das Apple-Dock, mit dem das schwebende Dock erscheinen soll. Ist es dauerhaft zu sehen
+    /// oder unterdrückt, gibt es nichts zu folgen.
+    private var appleDockToFollow: AppleDockInfo? {
+        let settings = model.document.settings
+        guard settings.showWithAppleDock, settings.appleDock != .suppressed,
+              let info = appleDock?.info, info.isAutoHidden
+        else { return nil }
+        return info
     }
 
     // MARK: - Anzeige
@@ -357,9 +392,19 @@ final class DockController {
         let settings = model.document.settings
         switch mode {
         case .edge:
-            return DockGeometry.panelFrame(
-                size: state.size, screen: screen.frame, bottomMargin: settings.bottomMargin
+            // Dem Apple-Dock ausweichen, unten mit Abstand und seitlich innerhalb des Rests.
+            let reserved = appleDock?.info.reservedBottom(
+                screen: screen.frame,
+                visible: screen.visibleFrame,
+                isSuppressed: settings.appleDock == .suppressed
+            ) ?? 0
+            var frame = DockGeometry.panelFrame(
+                size: state.size, screen: screen.frame,
+                bottomMargin: reserved + settings.bottomMargin
             )
+            let visible = screen.visibleFrame
+            frame.origin.x = max(min(frame.minX, visible.maxX - frame.width), visible.minX)
+            return frame
         case .floating:
             return FloatingPlacement.frame(
                 size: state.size,

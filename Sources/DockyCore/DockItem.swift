@@ -12,11 +12,16 @@ public struct DockItem: Codable, Equatable, Identifiable, Sendable {
     public var kind: DockItemKind
     /// Dateiname eines selbst gewählten Symbols im Symbolordner von Docky.
     public var customIcon: String?
+    /// Aus dem Apple-Dock übernommen; wird beim Ausschalten der Übernahme wieder entfernt.
+    public var isImported: Bool
 
-    public init(id: UUID = UUID(), kind: DockItemKind, customIcon: String? = nil) {
+    public init(
+        id: UUID = UUID(), kind: DockItemKind, customIcon: String? = nil, isImported: Bool = false
+    ) {
         self.id = id
         self.kind = kind
         self.customIcon = customIcon
+        self.isImported = isImported
     }
 
     /// Eintrag für ein App-Bundle, `nil` für alles andere.
@@ -36,7 +41,7 @@ public struct DockItem: Codable, Equatable, Identifiable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, type, bundleID, path, system, widget, customIcon, name, apps
+        case id, type, bundleID, path, system, widget, customIcon, name, apps, imported
     }
 
     private enum TypeName: String, Codable {
@@ -47,6 +52,7 @@ public struct DockItem: Codable, Equatable, Identifiable, Sendable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(UUID.self, forKey: .id)
         customIcon = try? container.decodeIfPresent(String.self, forKey: .customIcon)
+        isImported = (try? container.decodeIfPresent(Bool.self, forKey: .imported)) ?? false
         switch try container.decode(TypeName.self, forKey: .type) {
         case .app:
             kind = .app(
@@ -75,6 +81,7 @@ public struct DockItem: Codable, Equatable, Identifiable, Sendable {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(id, forKey: .id)
         try container.encodeIfPresent(customIcon, forKey: .customIcon)
+        if isImported { try container.encode(true, forKey: .imported) }
         switch kind {
         case let .app(bundleID, path):
             try container.encode(TypeName.app, forKey: .type)
