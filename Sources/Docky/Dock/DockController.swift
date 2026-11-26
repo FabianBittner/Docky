@@ -11,6 +11,8 @@ final class DockController {
     private let state: DockState
     private let content: DockContainerView
     private let hotKeys = HotKeyCenter()
+    private let clipboardHotKey = HotKeyCenter(id: 2)
+    private let clipboard: ClipboardPanelController
     private let runningApps = RunningAppsMonitor()
     private let folders: FolderPanelController
     private let hover = HoverPanelController()
@@ -39,6 +41,8 @@ final class DockController {
         content = DockContainerView(state: state)
         mode = model.document.settings.mode
         folders = FolderPanelController(model: model)
+        clipboard = ClipboardPanelController(model: model)
+        clipboard.showSettings = showSettings
         panel.contentView = content
         content.onSettings = showSettings
         content.onGallery = { widgets?.showGallery(at: $0) }
@@ -47,7 +51,10 @@ final class DockController {
         content.onFolder = { [weak self] id, toggle in self?.showFolder(id, toggle: toggle) }
         content.onHover = { [weak self] entry in self?.showDetails(for: entry) }
         content.onMoving = { [weak self] moving in self?.setMoving(moving) }
-        content.onOtherClick = { [folders] in folders.close() }
+        content.onOtherClick = { [folders, clipboard] in
+            folders.close()
+            clipboard.close()
+        }
         folders.dockWindow = panel
         folders.onOpenChange = { [weak self] open in
             guard let self else { return }
@@ -72,6 +79,12 @@ final class DockController {
         }
 
         hotKeys.onPress = { [weak self] in self?.toggle() }
+        clipboardHotKey.onPress = { [weak self] in self?.showClipboard() }
+        clipboard.onOpenChange = { [weak self] open in
+            guard let self else { return }
+            let id = ObjectIdentifier(clipboard)
+            open ? hold(id) : release(id)
+        }
         model.onChange = { [weak self] in
             // `didSet` soll fertig sein, bevor das Fenster neu rechnet.
             DispatchQueue.main.async { self?.apply() }
@@ -110,6 +123,15 @@ final class DockController {
             model.hotKeyUnavailable = unavailable
         }
         appleDock?.update()
+        model.widgets.clipboard.apply(settings.clipboard)
+        // Das Kürzel gilt, sobald der Verlauf läuft oder im Dock liegt.
+        let usesClipboard = settings.clipboard.isEnabled
+            || model.document.items.contains { $0.kind == .system(.clipboard) }
+        let clipboardKey = usesClipboard && !model.isRecordingHotKey ? settings.clipboard.hotKey : nil
+        let clipboardUnavailable = !clipboardHotKey.register(clipboardKey)
+        if model.clipboardHotKeyUnavailable != clipboardUnavailable, !model.isRecordingHotKey {
+            model.clipboardHotKeyUnavailable = clipboardUnavailable
+        }
         if settings.mode != mode {
             mode = settings.mode
             visibility = DockVisibility()
@@ -126,12 +148,26 @@ final class DockController {
         folders.reload()
     }
 
+    /// Per Kürzel oder Menüleiste: unabhängig vom Dock auf dem Bildschirm unter dem Zeiger.
+    func showClipboard() {
+        folders.close()
+        clipboard.toggle(anchor: nil, screen: screenUnderPointer() ?? NSScreen.screens[0])
+    }
+
     private func showFolder(_ id: DockItem.ID, toggle: Bool) {
         guard let screen, let frame = state.frame(of: .item(id)) else { return }
         let anchor = CGRect(
             x: panel.frame.minX + frame.minX, y: panel.frame.minY,
             width: frame.width, height: panel.frame.height
         )
+        if model.document.items.first(where: { $0.id == id })?.kind == .system(.clipboard) {
+            // Beim Verweilen mit Dateien nicht aufspringen.
+            guard toggle else { return }
+            folders.close()
+            clipboard.toggle(anchor: anchor, screen: screen)
+            return
+        }
+        clipboard.close()
         if toggle {
             folders.toggle(id, anchor: anchor, screen: screen)
         } else if folders.folderID != id {

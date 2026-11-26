@@ -66,6 +66,7 @@ public struct DockySettings: Codable, Equatable, Sendable {
     /// Blendet das Dock ein und aus.
     public var hotKey: HotKey
     public var theme: DockTheme
+    public var clipboard: ClipboardSettings
 
     public init(
         dockEnabled: Bool = true,
@@ -83,7 +84,8 @@ public struct DockySettings: Codable, Equatable, Sendable {
         appleDock: AppleDockMode = .parallel,
         showWithAppleDock: Bool = false,
         importsAppleDockApps: Bool = false,
-        theme: DockTheme = .dark
+        theme: DockTheme = .dark,
+        clipboard: ClipboardSettings = ClipboardSettings()
     ) {
         self.dockEnabled = dockEnabled
         self.position = position
@@ -101,6 +103,7 @@ public struct DockySettings: Codable, Equatable, Sendable {
         self.showWithAppleDock = showWithAppleDock
         self.importsAppleDockApps = importsAppleDockApps
         self.theme = theme
+        self.clipboard = clipboard
     }
 
     /// Fehlende oder unbrauchbare Felder (z. B. eine unbekannte Position) fallen auf die Defaults zurück.
@@ -127,7 +130,8 @@ public struct DockySettings: Codable, Equatable, Sendable {
             appleDock: value(.appleDock, defaults.appleDock),
             showWithAppleDock: value(.showWithAppleDock, defaults.showWithAppleDock),
             importsAppleDockApps: value(.importsAppleDockApps, defaults.importsAppleDockApps),
-            theme: value(.theme, defaults.theme)
+            theme: value(.theme, defaults.theme),
+            clipboard: value(.clipboard, defaults.clipboard)
         )
     }
 

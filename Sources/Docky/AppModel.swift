@@ -15,13 +15,15 @@ final class AppModel {
         }
     }
     /// Während der Aufnahme eines Kürzels ist das globale Kürzel abgemeldet.
-    var isRecordingHotKey = false {
+    var recordingHotKey: WritableKeyPath<DockySettings, HotKey>? {
         didSet { onChange?() }
     }
+    var isRecordingHotKey: Bool { recordingHotKey != nil }
     /// Kein `@State` in der View: Dessen Makro fehlt in den Command Line Tools.
     @ObservationIgnored var hotKeyMonitor: Any?
     /// macOS hat die Anmeldung abgelehnt, meist weil das Kürzel schon vergeben ist.
     var hotKeyUnavailable = false
+    var clipboardHotKeyUnavailable = false
     let status: DocumentStatus
     var fileURL: URL { store.fileURL }
     var icons: IconStore {

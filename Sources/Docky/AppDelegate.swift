@@ -51,6 +51,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return false
     }
 
+    func showClipboard() {
+        dockController?.showClipboard()
+    }
+
     func resetDockPosition() {
         dockController?.resetPositionAndShow()
     }

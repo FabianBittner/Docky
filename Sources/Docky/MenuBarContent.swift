@@ -4,6 +4,7 @@ struct MenuBarContent: View {
     @Bindable var model: AppModel
     let showSettings: () -> Void
     let showWidgets: () -> Void
+    let showClipboard: () -> Void
     let resetPosition: () -> Void
 
     var body: some View {
@@ -23,6 +24,11 @@ struct MenuBarContent: View {
             Text("menu.resetPosition", bundle: .docky)
         }
         Divider()
+        Button {
+            showClipboard()
+        } label: {
+            Text("menu.clipboard", bundle: .docky)
+        }
         Button {
             showWidgets()
         } label: {

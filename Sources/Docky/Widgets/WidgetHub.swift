@@ -7,8 +7,11 @@ final class WidgetHub {
     let weather: WeatherService
     let system = SystemMonitor()
     let music = MusicService()
+    /// Arbeitet unabhängig davon, ob das Dock zu sehen ist.
+    let clipboard: ClipboardService
 
     init(directory: URL) {
+        clipboard = ClipboardService(directory: directory.appending(path: "Clipboard"))
         weather = WeatherService(cacheURL: directory.appending(path: "weather.json"))
     }
 
