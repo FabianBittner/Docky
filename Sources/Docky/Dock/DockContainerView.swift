@@ -199,6 +199,7 @@ final class DockContainerView: NSView {
         switch action {
         case let .open(_, target): state.dropTarget = target
         case let .merge(_, target): state.dropTarget = .item(target)
+        case .trash: state.dropTarget = state.entry(at: x)?.id
         case .add, nil: state.dropTarget = nil
         }
         updateSpring(at: x)
@@ -257,6 +258,9 @@ final class DockContainerView: NSView {
         case let .open(urls, target):
             guard let app = state.entries.first(where: { $0.id == target })?.app else { return false }
             AppActions.open(bundleID: app.bundleID, path: app.path, files: urls)
+        case let .trash(urls):
+            SystemActions.moveToTrash(urls)
+            state.refreshTiles()
         case nil:
             return false
         }

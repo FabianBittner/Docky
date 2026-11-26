@@ -111,3 +111,26 @@
 "dock.theme" = "Appearance";
 "dock.theme.dark" = "Dark glass";
 "dock.theme.system" = "Match macOS";
+
+"menu.addSystemItem" = "Add System Item";
+"menu.showAllWindows" = "Show All Windows";
+"menu.hide" = "Hide";
+"menu.safari.newWindow" = "New Window";
+"menu.safari.newPrivateWindow" = "New Private Window";
+"safari.permission.title" = "Docky needs Accessibility permission.";
+"safari.permission.detail" = "To open windows in Safari, allow Docky in System Settings under Privacy & Security → Accessibility, then choose the menu item again.";
+"menu.putBack" = "Put Back";
+"menu.deletePermanently" = "Delete Permanently…";
+"menu.emptyTrash" = "Empty Trash…";
+"trash.empty" = "Empty…";
+"trash.isEmpty" = "The Trash is empty.";
+"trash.noAccess" = "To show the Trash, Docky needs Full Disk Access (System Settings → Privacy & Security). Restart Docky afterwards.";
+"trash.originUnknown" = "The original location is unknown.";
+"trash.irreversible" = "You can’t undo this.";
+"trash.delete.title %@" = "Delete “%@” permanently?";
+"trash.delete.confirm" = "Delete";
+"trash.empty.title %lld" = "Permanently delete %lld items in the Trash?";
+"trash.empty.confirm" = "Empty Trash";
+"trash.error.putBack" = "Couldn’t put the item back.";
+"trash.error.targetExists" = "An item with this name already exists at the original location.";
+"trash.error.delete" = "Couldn’t delete.";

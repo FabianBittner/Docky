@@ -6,6 +6,8 @@ public enum DockDrop: Equatable, Sendable {
     case add([URL])
     /// Apps auf eine App oder in einen App-Ordner legen.
     case merge([URL], into: UUID)
+    /// Dateien in den Papierkorb legen.
+    case trash([URL])
     /// Dateien mit der App unter dem Zeiger öffnen.
     case open([URL], with: DockEntry.ID)
 
@@ -32,6 +34,10 @@ public enum DockDrop: Equatable, Sendable {
             case .app, .appFolder: return .merge(urls, into: item.id)
             case .folder, .separator, .system, .widget: break
             }
+        }
+        // Nur mittig auf dem Papierkorb, damit daneben noch angeheftet werden kann.
+        if onCenter, target?.system == .trash {
+            return .trash(urls)
         }
         if !onlyApps, let target, target.app != nil {
             return .open(urls, with: target.id)
