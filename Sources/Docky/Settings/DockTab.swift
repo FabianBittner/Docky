@@ -24,10 +24,48 @@ struct DockTab: View {
                     .labelsHidden()
                     Text(verbatim: "\(Int(model.document.settings.iconSize))")
                         .monospacedDigit()
-                        .frame(width: 32, alignment: .trailing)
+                        .frame(width: 48, alignment: .trailing)
                 }
             } label: {
                 Text("dock.iconSize", bundle: .docky)
+            }
+
+            Toggle(isOn: $model.document.settings.autoFit) {
+                Text("dock.autoFit", bundle: .docky)
+            }
+
+            LabeledContent {
+                HStack {
+                    Slider(value: maxLengthPercent, in: percentRange) {
+                        Text("dock.maxLength", bundle: .docky)
+                    }
+                    .labelsHidden()
+                    Text(verbatim: "\(Int(maxLengthPercent.wrappedValue)) %")
+                        .monospacedDigit()
+                        .frame(width: 48, alignment: .trailing)
+                }
+            } label: {
+                Text("dock.maxLength", bundle: .docky)
+            }
+
+            LabeledContent {
+                HStack {
+                    Slider(value: bottomMargin, in: DockySettings.bottomMarginRange) {
+                        Text("dock.bottomMargin", bundle: .docky)
+                    }
+                    .labelsHidden()
+                    Text(verbatim: "\(Int(model.document.settings.bottomMargin))")
+                        .monospacedDigit()
+                        .frame(width: 48, alignment: .trailing)
+                }
+            } label: {
+                Text("dock.bottomMargin", bundle: .docky)
+            }
+
+            Button {
+                model.document.items.append(DockItem(kind: .separator))
+            } label: {
+                Text("menu.addSeparator", bundle: .docky)
             }
         }
         .formStyle(.grouped)
@@ -38,6 +76,24 @@ struct DockTab: View {
         Binding(
             get: { model.document.settings.iconSize },
             set: { model.document.settings.iconSize = $0.rounded() }
+        )
+    }
+
+    private var percentRange: ClosedRange<Double> {
+        DockySettings.maxLengthRange.lowerBound * 100...DockySettings.maxLengthRange.upperBound * 100
+    }
+
+    private var maxLengthPercent: Binding<Double> {
+        Binding(
+            get: { (model.document.settings.maxLength * 100).rounded() },
+            set: { model.document.settings.maxLength = $0.rounded() / 100 }
+        )
+    }
+
+    private var bottomMargin: Binding<Double> {
+        Binding(
+            get: { model.document.settings.bottomMargin },
+            set: { model.document.settings.bottomMargin = $0.rounded() }
         )
     }
 

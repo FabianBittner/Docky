@@ -2,21 +2,33 @@ import AppKit
 import DockyCore
 import SwiftUI
 
-/// Der Inhalt des Docks.
+/// Der Inhalt des Docks. Positionen kommen aus `DockLayout`.
 struct DockView: View {
-    let model: AppModel
+    let state: DockState
 
     var body: some View {
-        let size = model.document.settings.iconSize
-        HStack(spacing: 8) {
-            ForEach(model.document.items) { item in
-                DockItemView(item: item, size: size)
+        let layout = state.layout
+        ZStack(alignment: .topLeading) {
+            Color.clear
+            ForEach(Array(zip(state.items, layout.frames)), id: \.0.id) { item, frame in
+                let isDragged = state.drag?.id == item.id
+                // Der gezogene Eintrag folgt dem Zeiger.
+                let x = if isDragged, let drag = state.drag {
+                    drag.x - drag.grabOffset
+                } else {
+                    frame.minX - state.scrollOffset
+                }
+                DockItemView(item: item, size: layout.iconSize)
+                    .frame(width: frame.width, height: frame.height)
+                    .scaleEffect(isDragged ? 1.08 : 1)
+                    .offset(x: x, y: frame.minY)
+                    .zIndex(isDragged ? 1 : 0)
+                    .animation(isDragged ? nil : .snappy(duration: 0.18), value: frame)
             }
         }
-        .frame(minWidth: size, minHeight: size)
-        .padding(10)
+        .frame(width: layout.size.width, height: layout.size.height, alignment: .topLeading)
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         .dockBackground()
-        .fixedSize()
     }
 }
 

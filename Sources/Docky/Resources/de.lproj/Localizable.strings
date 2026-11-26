@@ -30,3 +30,9 @@
 "dock.item.downloads" = "Downloads";
 "dock.item.applications" = "Programme";
 "dock.item.widget" = "Widget";
+
+"dock.autoFit" = "Automatische Höhe (verkleinern, bis alles passt)";
+"dock.maxLength" = "Maximale Länge";
+"dock.bottomMargin" = "Abstand zum unteren Rand";
+"menu.addSeparator" = "Trennstrich hinzufügen";
+"menu.removeSeparator" = "Trennstrich entfernen";

@@ -1,13 +1,13 @@
 import AppKit
 import DockyCore
-import SwiftUI
 
 /// Verbindet Zeiger, Tastenkürzel und Systemereignisse mit dem Dock-Fenster.
 @MainActor
 final class DockController {
     private let model: AppModel
     private let panel = DockPanel()
-    private let content: NSHostingView<DockView>
+    private let state: DockState
+    private let content: DockContainerView
     private let hotKeys = HotKeyCenter()
 
     private var visibility = DockVisibility()
@@ -21,12 +21,14 @@ final class DockController {
 
     init(model: AppModel) {
         self.model = model
-        content = NSHostingView(rootView: DockView(model: model))
+        state = DockState(model: model)
+        content = DockContainerView(state: state)
         panel.contentView = content
+        content.onDragging = { [weak self] dragging in self?.setDragging(dragging) }
 
         hotKeys.onPress = { [weak self] in self?.toggle() }
         model.onChange = { [weak self] in
-            // Erst im nächsten Durchlauf hat SwiftUI die neue Größe.
+            // `didSet` soll fertig sein, bevor das Fenster neu rechnet.
             DispatchQueue.main.async { self?.apply() }
         }
         observeMouse()
@@ -43,6 +45,8 @@ final class DockController {
         if model.hotKeyUnavailable != unavailable, !model.isRecordingHotKey {
             model.hotKeyUnavailable = unavailable
         }
+        // Vor `evaluate`, das die Fenstergröße braucht.
+        updateLayout()
         evaluate()
         if isShown { layoutPanel() }
     }
@@ -110,9 +114,17 @@ final class DockController {
         evaluate()
     }
 
+    private func setDragging(_ dragging: Bool) {
+        let id = ObjectIdentifier(content)
+        dragging ? hold(id) : release(id)
+        // Die Reihenfolge ist neu, die Größe kann sich beim Loslassen ändern.
+        if !dragging, isShown { layoutPanel() }
+    }
+
     private func screensChanged() {
         fullScreenCache = nil
         if let screen, !NSScreen.screens.contains(screen) { self.screen = nil }
+        updateLayout()
         evaluate()
         if isShown { layoutPanel() }
     }
@@ -130,7 +142,10 @@ final class DockController {
     // MARK: - Sichtbarkeit
 
     private func toggle() {
-        if !visibility.isVisible { screen = screenUnderPointer() }
+        if !visibility.isVisible {
+            screen = screenUnderPointer()
+            updateLayout()
+        }
         visibility.toggle(input())
         render()
     }
@@ -138,9 +153,12 @@ final class DockController {
     private func evaluate() {
         if !visibility.isVisible {
             let pointer = NSEvent.mouseLocation
-            screen = NSScreen.screens.first {
+            if let touched = NSScreen.screens.first(where: {
                 DockGeometry.isAtBottomEdge(pointer, screen: $0.frame)
-            } ?? screen
+            }), touched != screen {
+                screen = touched
+                updateLayout()
+            }
         }
         visibility.update(input(), now: now)
         render()
@@ -203,6 +221,7 @@ final class DockController {
             panel.orderFrontRegardless()
             fade(to: 1)
         } else {
+            content.cancelDrag()
             fade(to: 0) { [weak self] in
                 guard let self, !isShown else { return }
                 panel.orderOut(nil)
@@ -219,12 +238,23 @@ final class DockController {
         }
     }
 
+    private func updateLayout() {
+        guard let screen = screen ?? NSScreen.main else { return }
+        state.update(screenWidth: screen.frame.width)
+    }
+
     private func panelFrame(on screen: NSScreen) -> CGRect {
-        DockGeometry.panelFrame(size: content.fittingSize, screen: screen.frame, bottomMargin: 8)
+        DockGeometry.panelFrame(
+            size: state.layout.size,
+            screen: screen.frame,
+            bottomMargin: model.document.settings.bottomMargin
+        )
     }
 
     private func layoutPanel() {
         guard let screen else { return }
+        updateLayout()
         panel.setFrame(panelFrame(on: screen), display: true)
+        panel.invalidateShadow()
     }
 }

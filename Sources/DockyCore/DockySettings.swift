@@ -7,13 +7,25 @@ public enum DockPosition: String, Codable, CaseIterable, Sendable {
 public struct DockySettings: Codable, Equatable, Sendable {
     public static let iconSizeRange: ClosedRange<Double> = 24...128
     public static let defaultIconSize: Double = 48
+    public static let maxLengthRange: ClosedRange<Double> = 0.2...1
+    public static let bottomMarginRange: ClosedRange<Double> = 0...100
 
     public var dockEnabled: Bool
     public var position: DockPosition
     /// Symbolgröße in Punkt, immer innerhalb von `iconSizeRange`.
     public var iconSize: Double {
-        didSet { iconSize = Self.clamp(iconSize) }
+        didSet { iconSize = Self.clamp(iconSize, to: Self.iconSizeRange) }
     }
+    /// Größte Länge des Docks als Anteil der Bildschirmbreite.
+    public var maxLength: Double {
+        didSet { maxLength = Self.clamp(maxLength, to: Self.maxLengthRange) }
+    }
+    /// Abstand zum unteren Bildschirmrand in Punkt.
+    public var bottomMargin: Double {
+        didSet { bottomMargin = Self.clamp(bottomMargin, to: Self.bottomMarginRange) }
+    }
+    /// Symbole verkleinern, bis alles passt, statt zu scrollen.
+    public var autoFit: Bool
     /// Blendet das Dock ein und aus.
     public var hotKey: HotKey
 
@@ -21,11 +33,17 @@ public struct DockySettings: Codable, Equatable, Sendable {
         dockEnabled: Bool = true,
         position: DockPosition = .bottom,
         iconSize: Double = DockySettings.defaultIconSize,
+        maxLength: Double = 0.9,
+        bottomMargin: Double = 8,
+        autoFit: Bool = true,
         hotKey: HotKey = .defaultToggleDock
     ) {
         self.dockEnabled = dockEnabled
         self.position = position
-        self.iconSize = Self.clamp(iconSize)
+        self.iconSize = Self.clamp(iconSize, to: Self.iconSizeRange)
+        self.maxLength = Self.clamp(maxLength, to: Self.maxLengthRange)
+        self.bottomMargin = Self.clamp(bottomMargin, to: Self.bottomMarginRange)
+        self.autoFit = autoFit
         self.hotKey = hotKey
     }
 
@@ -33,19 +51,22 @@ public struct DockySettings: Codable, Equatable, Sendable {
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let defaults = DockySettings()
-        let hotKey = (try? container.decodeIfPresent(HotKey.self, forKey: .hotKey)) ?? nil
+        func value<T: Decodable>(_ key: CodingKeys, _ fallback: T) -> T {
+            ((try? container.decodeIfPresent(T.self, forKey: key)) ?? nil) ?? fallback
+        }
+        let hotKey = value(.hotKey, defaults.hotKey)
         self.init(
-            dockEnabled: (try? container.decodeIfPresent(Bool.self, forKey: .dockEnabled))
-                ?? defaults.dockEnabled,
-            position: (try? container.decodeIfPresent(DockPosition.self, forKey: .position))
-                ?? defaults.position,
-            iconSize: (try? container.decodeIfPresent(Double.self, forKey: .iconSize))
-                ?? defaults.iconSize,
-            hotKey: hotKey.flatMap { $0.isValid ? $0 : nil } ?? defaults.hotKey
+            dockEnabled: value(.dockEnabled, defaults.dockEnabled),
+            position: value(.position, defaults.position),
+            iconSize: value(.iconSize, defaults.iconSize),
+            maxLength: value(.maxLength, defaults.maxLength),
+            bottomMargin: value(.bottomMargin, defaults.bottomMargin),
+            autoFit: value(.autoFit, defaults.autoFit),
+            hotKey: hotKey.isValid ? hotKey : defaults.hotKey
         )
     }
 
-    private static func clamp(_ size: Double) -> Double {
-        min(max(size, iconSizeRange.lowerBound), iconSizeRange.upperBound)
+    private static func clamp(_ value: Double, to range: ClosedRange<Double>) -> Double {
+        min(max(value, range.lowerBound), range.upperBound)
     }
 }
