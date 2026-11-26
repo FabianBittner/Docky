@@ -94,7 +94,10 @@ private struct DockEntryView: View {
             VStack(spacing: 0) {
                 tile
                     .frame(
-                        width: size * (entry.widthFactor ?? 1), height: size
+                        width: size * (entry.widthFactor(
+                            hasTrack: state.widgets.music.current != nil
+                        ) ?? 1),
+                        height: size
                     )
                     .background {
                         DockTile(size: size)
@@ -114,7 +117,9 @@ private struct DockEntryView: View {
 
     @ViewBuilder private var tile: some View {
         if let widget = entry.widget {
-            WidgetView(widget: widget, size: size, state: state)
+            WidgetView(
+                widget: widget, size: size, state: state, isHovered: state.hovered == entry.id
+            )
         } else {
             icon
         }

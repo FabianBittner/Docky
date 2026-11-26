@@ -65,6 +65,11 @@ final class DockController {
             if isShown { layoutPanel() }
         }
         runningApps.start()
+        model.widgets.music.onChange = { [weak self] in
+            guard let self else { return }
+            state.widgetsChanged()
+            if isShown { layoutPanel() }
+        }
 
         hotKeys.onPress = { [weak self] in self?.toggle() }
         model.onChange = { [weak self] in
@@ -155,7 +160,7 @@ final class DockController {
                 AnyView(WeatherDetails(options: options, service: widgets.weather))
             case let .system(options):
                 AnyView(ProcessDetails(metric: options.metric, top: TopProcesses()))
-            case .clock:
+            case .clock, .music:
                 nil
             }
         }
@@ -165,7 +170,7 @@ final class DockController {
         switch widget {
         case let .weather(options): options.place.flatMap { model.widgets.weather.report(for: $0) } != nil
         case let .system(options): options.metric == .cpu || options.metric == .ram
-        case .clock: false
+        case .clock, .music: false
         }
     }
 

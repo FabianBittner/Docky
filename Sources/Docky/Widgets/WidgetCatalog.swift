@@ -36,6 +36,23 @@ struct WidgetTemplate: Identifiable {
                     )
                 }
             }
+        case .music:
+            MusicStyle.allCases.map {
+                WidgetTemplate(
+                    id: "music.\($0.rawValue)", kind: kind, title: title($0),
+                    widget: .music(MusicOptions(style: $0))
+                )
+            }
+        }
+    }
+
+    static func title(_ style: MusicStyle) -> String {
+        switch style {
+        case .compact: text("style.compact")
+        case .player: text("style.player")
+        case .cover: text("style.cover")
+        case .wideCover: text("style.wideCover")
+        case .vinyl: text("style.vinyl")
         }
     }
 
@@ -69,6 +86,7 @@ struct WidgetTemplate: Identifiable {
         case .clock: "clock"
         case .weather: "cloud.sun"
         case .system: "cpu"
+        case .music: "music.note"
         }
     }
 

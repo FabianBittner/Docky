@@ -208,3 +208,13 @@
 "music.playPause" = "Wiedergabe/Pause";
 "music.next" = "Nächster Titel";
 "music.otherSources" = "Andere Quellen wie Browser kann Docky nicht anzeigen: macOS bietet dafür keine öffentliche Schnittstelle.";
+
+"widget.music" = "Musik";
+"style.player" = "Player";
+"style.cover" = "Cover";
+"style.wideCover" = "Breites Cover";
+"style.vinyl" = "Vinyl";
+"music.sample.title" = "Titel";
+"music.sample.artist" = "Künstler";
+"music.nothing" = "Es läuft nichts";
+"music.editor.hint" = "Zugriff auf Spotify und Apple Music erlaubst du unter Einstellungen → Musik.";

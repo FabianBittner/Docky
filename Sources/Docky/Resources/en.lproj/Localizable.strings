@@ -208,3 +208,13 @@
 "music.playPause" = "Play/Pause";
 "music.next" = "Next track";
 "music.otherSources" = "Docky can’t show other sources such as browsers: macOS offers no public interface for that.";
+
+"widget.music" = "Music";
+"style.player" = "Player";
+"style.cover" = "Cover";
+"style.wideCover" = "Wide Cover";
+"style.vinyl" = "Vinyl";
+"music.sample.title" = "Song title";
+"music.sample.artist" = "Artist";
+"music.nothing" = "Nothing playing";
+"music.editor.hint" = "Allow access to Spotify and Apple Music in Settings → Music.";
