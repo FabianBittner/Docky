@@ -108,8 +108,6 @@
 
 "menu.dockSettings" = "Dock-Einstellungen…";
 "dock.theme" = "Erscheinung";
-"dock.theme.dark" = "Dunkles Glas";
-"dock.theme.system" = "Wie macOS";
 
 "menu.addSystemItem" = "Systemelement hinzufügen";
 "menu.showAllWindows" = "Alle Fenster zeigen";

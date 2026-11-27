@@ -66,9 +66,11 @@ struct DockView: View {
                     .accessibilityLabel(Text("dock.handle", bundle: .docky))
             }
         }
-        .dockBackground(
+        .dockSurface(
             radius: DockStyle.dockRadius(layout.iconSize),
-            theme: state.model.document.settings.theme
+            theme: state.model.document.settings.theme,
+            background: state.model.document.settings.appearance.dock,
+            images: state.model.backgrounds
         )
     }
 }

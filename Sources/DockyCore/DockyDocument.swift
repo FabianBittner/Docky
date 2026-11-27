@@ -3,7 +3,7 @@ import os
 
 /// Alles, was Docky dauerhaft speichert.
 public struct DockyDocument: Codable, Equatable, Sendable {
-    public static let currentSchemaVersion = 3
+    public static let currentSchemaVersion = 4
 
     public var schemaVersion: Int
     public var items: [DockItem]

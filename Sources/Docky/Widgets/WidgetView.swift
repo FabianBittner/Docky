@@ -16,13 +16,20 @@ struct WidgetView: View {
     var body: some View {
         content
             .frame(width: size * widthFactor, height: size)
-            .background(Color.black.opacity(0.55))
-            .clipShape(RoundedRectangle(
-                cornerRadius: DockStyle.tileRadius(size), style: .continuous
+            .modifier(WidgetSurface(
+                size: size,
+                background: showsCover ? SurfaceBackground() : surface,
+                images: state?.model.backgrounds
             ))
-            // Die Kacheln sind immer dunkel, unabhängig vom Erscheinungsbild.
-            .environment(\.colorScheme, .dark)
-            .foregroundStyle(.white)
+    }
+
+    private var surface: SurfaceBackground {
+        state?.model.document.settings.appearance.widgets ?? SurfaceBackground()
+    }
+
+    /// Cover bringen ihre eigenen dunklen Farben mit.
+    private var showsCover: Bool {
+        widget.kind == .music && state?.widgets.music.current != nil
     }
 
     private var widthFactor: CGFloat {

@@ -24,6 +24,7 @@ public enum DockMode: String, Codable, CaseIterable, Sendable {
 /// Farbwelt von Dock und Fenstern darüber.
 public enum DockTheme: String, Codable, CaseIterable, Sendable {
     case dark
+    case light
     /// Folgt Hell und Dunkel von macOS.
     case system
 }
@@ -67,6 +68,7 @@ public struct DockySettings: Codable, Equatable, Sendable {
     public var hotKey: HotKey
     public var theme: DockTheme
     public var clipboard: ClipboardSettings
+    public var appearance: AppearanceSettings
 
     public init(
         dockEnabled: Bool = true,
@@ -85,7 +87,8 @@ public struct DockySettings: Codable, Equatable, Sendable {
         showWithAppleDock: Bool = false,
         importsAppleDockApps: Bool = false,
         theme: DockTheme = .dark,
-        clipboard: ClipboardSettings = ClipboardSettings()
+        clipboard: ClipboardSettings = ClipboardSettings(),
+        appearance: AppearanceSettings = AppearanceSettings()
     ) {
         self.dockEnabled = dockEnabled
         self.position = position
@@ -104,6 +107,7 @@ public struct DockySettings: Codable, Equatable, Sendable {
         self.importsAppleDockApps = importsAppleDockApps
         self.theme = theme
         self.clipboard = clipboard
+        self.appearance = appearance
     }
 
     /// Fehlende oder unbrauchbare Felder (z. B. eine unbekannte Position) fallen auf die Defaults zurück.
@@ -131,7 +135,8 @@ public struct DockySettings: Codable, Equatable, Sendable {
             showWithAppleDock: value(.showWithAppleDock, defaults.showWithAppleDock),
             importsAppleDockApps: value(.importsAppleDockApps, defaults.importsAppleDockApps),
             theme: value(.theme, defaults.theme),
-            clipboard: value(.clipboard, defaults.clipboard)
+            clipboard: value(.clipboard, defaults.clipboard),
+            appearance: value(.appearance, defaults.appearance)
         )
     }
 

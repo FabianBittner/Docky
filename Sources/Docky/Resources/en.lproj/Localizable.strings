@@ -108,8 +108,6 @@
 
 "menu.dockSettings" = "Dock Settings…";
 "dock.theme" = "Appearance";
-"dock.theme.dark" = "Dark glass";
-"dock.theme.system" = "Match macOS";
 
 "menu.addSystemItem" = "Add System Item";
 "menu.showAllWindows" = "Show All Windows";

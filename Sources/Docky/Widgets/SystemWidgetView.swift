@@ -120,7 +120,7 @@ struct SystemWidgetView: View {
     @ViewBuilder private func ring(_ reading: Reading) -> some View {
         if let level = reading.level, options.metric != .disk {
             ZStack {
-                Circle().stroke(.white.opacity(0.12), lineWidth: size * 0.075)
+                Circle().stroke(.primary.opacity(0.12), lineWidth: size * 0.075)
                 Circle()
                     .trim(from: 0, to: max(level, 0.01))
                     .stroke(color, style: StrokeStyle(lineWidth: size * 0.075, lineCap: .round))
@@ -162,7 +162,7 @@ struct SystemWidgetView: View {
                 VStack(alignment: .leading, spacing: size * 0.08) {
                     GeometryReader { proxy in
                         ZStack(alignment: .leading) {
-                            Capsule().fill(.white.opacity(0.14))
+                            Capsule().fill(.primary.opacity(0.14))
                             Capsule().fill(color).frame(width: proxy.size.width * (reading.level ?? 0))
                         }
                     }

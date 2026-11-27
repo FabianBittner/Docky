@@ -118,7 +118,7 @@ struct ClockWidgetView: View {
     private func flipCard(_ value: String) -> some View {
         text(value, 0.52, .bold)
             .frame(width: size * 0.82, height: size * 0.76)
-            .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: size * 0.13))
+            .background(.primary.opacity(0.1), in: RoundedRectangle(cornerRadius: size * 0.13))
             // Der Falz in der Mitte.
             .overlay { Rectangle().fill(.black.opacity(0.7)).frame(height: max(size * 0.02, 1)) }
     }

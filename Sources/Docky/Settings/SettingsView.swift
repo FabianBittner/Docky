@@ -13,6 +13,10 @@ struct SettingsView: View {
                 .tabItem {
                     Label { Text("tab.dock", bundle: .docky) } icon: { Image(systemName: "dock.rectangle") }
                 }
+            AppearanceTab(model: model)
+                .tabItem {
+                    Label { Text("tab.appearance", bundle: .docky) } icon: { Image(systemName: "paintpalette") }
+                }
             AppsTab(model: model)
                 .tabItem {
                     Label { Text("tab.apps", bundle: .docky) } icon: { Image(systemName: "square.grid.2x2") }
@@ -34,6 +38,6 @@ struct SettingsView: View {
                     Label { Text("tab.info", bundle: .docky) } icon: { Image(systemName: "info.circle") }
                 }
         }
-        .frame(width: 640, height: 540)
+        .frame(width: 700, height: 580)
     }
 }

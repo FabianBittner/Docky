@@ -19,10 +19,11 @@ public struct Migrator {
     }
 
     /// Version 2 kennt App-Ordner, Version 3 Widgets mit Einstellungen und neue Eintragsarten.
+    /// Version 4 bringt Hintergründe und weitere Widgets.
     /// Am bisherigen Inhalt ändert sich nichts; die neue Nummer verhindert, dass eine ältere
     /// Docky-Version Neues beim Speichern verwirft.
     public static var defaultSteps: [Step] {
-        [Step(from: 1) { $0 }, Step(from: 2) { $0 }]
+        [Step(from: 1) { $0 }, Step(from: 2) { $0 }, Step(from: 3) { $0 }]
     }
 
     public let targetVersion: Int

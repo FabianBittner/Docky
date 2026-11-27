@@ -30,6 +30,13 @@ final class AppModel {
         IconStore(directory: store.fileURL.deletingLastPathComponent().appending(path: "Icons"))
     }
 
+    /// Selbst gewählte Hintergrundbilder.
+    var backgrounds: IconStore {
+        IconStore(directory: store.fileURL.deletingLastPathComponent().appending(path: "Backgrounds"))
+    }
+
+    @ObservationIgnored let appearanceState = AppearanceState()
+
     /// Datenquellen der Widgets.
     @ObservationIgnored private(set) lazy var widgets = WidgetHub(
         directory: store.fileURL.deletingLastPathComponent()

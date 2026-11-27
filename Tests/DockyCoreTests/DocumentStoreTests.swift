@@ -88,7 +88,7 @@ import Testing
     }
 
     @Test(arguments: [
-        #"{"schemaVersion": 4, "items": [], "settings": {"iconSize": 64}, "neu": true}"#,
+        #"{"schemaVersion": 5, "items": [], "settings": {"iconSize": 64}, "neu": true}"#,
         #"{"schemaVersion": 99, "items": "ganz anderes Format"}"#,
     ])
     func newerVersionStaysUnchanged(content: String) throws {
@@ -106,7 +106,7 @@ import Testing
     }
 
     @Test func saveWithoutLoadRespectsNewerVersion() throws {
-        let content = #"{"schemaVersion": 4}"#
+        let content = #"{"schemaVersion": 5}"#
         try write(content)
         #expect(throws: DocumentStore.SaveError.readOnly) {
             try DocumentStore(fileURL: fileURL).save(DockyDocument())
@@ -164,7 +164,7 @@ import Testing
         #expect(status == .ok)
         #expect(loaded == document)
         let text = try String(contentsOf: fileURL, encoding: .utf8)
-        #expect(text.contains(#""schemaVersion" : 3"#))
+        #expect(text.contains(#""schemaVersion" : 4"#))
     }
 
     @Test func fileWithoutSchemaVersionIsVersionOne() throws {
@@ -172,7 +172,7 @@ import Testing
         let (document, status) = DocumentStore(fileURL: fileURL).load()
 
         #expect(status == .ok)
-        #expect(document.schemaVersion == 3)
+        #expect(document.schemaVersion == 4)
         #expect(!document.settings.dockEnabled)
     }
 

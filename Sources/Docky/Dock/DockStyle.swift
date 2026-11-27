@@ -11,7 +11,11 @@ enum DockStyle {
 
     /// `nil` folgt dem System.
     @MainActor static func appearance(for theme: DockTheme) -> NSAppearance? {
-        theme == .dark ? NSAppearance(named: .darkAqua) : nil
+        switch theme {
+        case .dark: NSAppearance(named: .darkAqua)
+        case .light: NSAppearance(named: .aqua)
+        case .system: nil
+        }
     }
 }
 
