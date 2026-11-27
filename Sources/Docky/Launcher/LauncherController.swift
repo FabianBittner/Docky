@@ -140,7 +140,7 @@ final class LauncherController {
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
         keyMonitor = nil
         state.finishRenaming()
-        state.files.stop()
+        state.closed()
         window.closePreview()
         window.orderOut(nil)
         // Nichts weiterzeichnen, solange er zu ist.

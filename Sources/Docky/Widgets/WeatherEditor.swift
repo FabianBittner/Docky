@@ -50,9 +50,20 @@ struct WeatherEditor: View {
         } label: {
             Text("weather.unit", bundle: .docky)
         }
+        WeatherPlacePicker(place: options.place, service: service, search: search)
+    }
+}
+
+/// Ortssuche samt gewähltem Ort.
+struct WeatherPlacePicker: View {
+    let place: Binding<WeatherPlace?>
+    let service: WeatherService
+    @Bindable var search: PlaceSearch
+
+    var body: some View {
         Section {
             LabeledContent {
-                Text(verbatim: options.wrappedValue.place.map { [$0.name, $0.region].filter { !$0.isEmpty }.joined(separator: ", ") } ?? "–")
+                Text(verbatim: place.wrappedValue.map { [$0.name, $0.region].filter { !$0.isEmpty }.joined(separator: ", ") } ?? "–")
             } label: {
                 Text("weather.place", bundle: .docky)
             }
@@ -69,18 +80,18 @@ struct WeatherEditor: View {
             if let message = search.message {
                 Text(String(localized: message, bundle: .docky)).foregroundStyle(.secondary)
             }
-            ForEach(search.results, id: \.self) { place in
+            ForEach(search.results, id: \.self) { found in
                 Button {
-                    options.wrappedValue.place = place
-                    service.refresh([place])
+                    self.place.wrappedValue = found
+                    service.refresh([found])
                 } label: {
                     HStack {
                         VStack(alignment: .leading) {
-                            Text(verbatim: place.name)
-                            Text(verbatim: place.region).font(.caption).foregroundStyle(.secondary)
+                            Text(verbatim: found.name)
+                            Text(verbatim: found.region).font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
-                        if options.wrappedValue.place == place { Image(systemName: "checkmark") }
+                        if place.wrappedValue == found { Image(systemName: "checkmark") }
                     }
                     .contentShape(Rectangle())
                 }

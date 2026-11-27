@@ -42,7 +42,7 @@ struct LauncherSearchField: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 9)
-            .background(.white.opacity(0.12), in: Capsule())
+            .background(.primary.opacity(0.12), in: Capsule())
             .frame(width: 460)
             Picker(selection: $state.searchMode) {
                 ForEach(LauncherSearchMode.allCases, id: \.self) { mode in
@@ -133,7 +133,7 @@ struct LauncherResults: View {
         } label: {
             Image(systemName: symbol)
                 .frame(width: 34, height: 28)
-                .background(.white.opacity(state.emojiSection == section ? 0.25 : 0), in: RoundedRectangle(cornerRadius: 8))
+                .background(.primary.opacity(state.emojiSection == section ? 0.25 : 0), in: RoundedRectangle(cornerRadius: 8))
         }
         .buttonStyle(.plain)
         .help(AppearanceTab.name(name))
@@ -155,7 +155,7 @@ struct LauncherResults: View {
     }
 
     private func highlightBackground(_ on: Bool) -> some View {
-        RoundedRectangle(cornerRadius: 12).fill(.white.opacity(on ? 0.2 : 0.05))
+        RoundedRectangle(cornerRadius: 12).fill(.primary.opacity(on ? 0.2 : 0.05))
     }
 
     @ViewBuilder private func cell(_ result: LauncherResult, highlighted: Bool) -> some View {
@@ -216,7 +216,7 @@ struct LauncherResults: View {
 
     private func row(_ highlighted: Bool, @ViewBuilder content: () -> some View) -> some View {
         HStack(spacing: 12, content: content)
-            .foregroundStyle(.white)
+            .foregroundStyle(state.titleColor)
             .padding(.horizontal, 14)
             .frame(minHeight: 48)
             .background(highlightBackground(highlighted))

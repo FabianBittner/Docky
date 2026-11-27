@@ -55,6 +55,8 @@ public struct LauncherSettings: Codable, Equatable, Sendable {
     public var folderColumns: Int
     public var folderRows: Int
 
+    public var appearance = LauncherAppearance()
+
     public static let folderColumnsRange = 5...8
     public static let folderRowsRange = 3...5
 
@@ -86,6 +88,7 @@ public struct LauncherSettings: Codable, Equatable, Sendable {
             folderColumns: c.tolerant(.folderColumns, d.folderColumns),
             folderRows: c.tolerant(.folderRows, d.folderRows)
         )
+        appearance = c.tolerant(.appearance, d.appearance)
     }
 
     /// Das Kürzel, das gerade angemeldet sein soll.

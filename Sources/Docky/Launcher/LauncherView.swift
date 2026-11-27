@@ -6,9 +6,9 @@ struct LauncherView: View {
 
     var body: some View {
         ZStack {
+            LauncherBackground(state: state)
             // Klick ins Leere schließt.
-            Color.black.opacity(0.35)
-                .background(.ultraThinMaterial)
+            Color.clear
                 .contentShape(Rectangle())
                 .onTapGesture { state.cancel() }
                 .dropDestination(for: String.self) { ids, _ in
@@ -36,7 +36,29 @@ struct LauncherView: View {
             if state.renaming != nil { LauncherRename(state: state) }
         }
         .ignoresSafeArea()
-        .environment(\.colorScheme, .dark)
+        .modifier(LauncherScheme(theme: state.model.document.settings.launcher.appearance.theme))
+    }
+}
+
+/// Hell, dunkel oder wie macOS.
+private struct LauncherScheme: ViewModifier {
+    @Environment(\.colorScheme) private var system
+    let theme: DockTheme
+
+    func body(content: Content) -> some View {
+        let scheme: ColorScheme = switch theme {
+        case .dark: .dark
+        case .light: .light
+        case .system: system
+        }
+        content.environment(\.colorScheme, scheme)
+    }
+}
+
+extension LauncherState {
+    /// Farbe von Titeln und Beschriftungen.
+    var titleColor: Color {
+        model.document.settings.launcher.appearance.titleColor.map { Color($0) } ?? .primary
     }
 }
 
@@ -87,6 +109,7 @@ struct LauncherIcon: View {
     var iconSize: CGFloat = 72
 
     var body: some View {
+        let appearance = state.model.document.settings.launcher.appearance
         VStack(spacing: 6) {
             Group {
                 switch item {
@@ -100,7 +123,7 @@ struct LauncherIcon: View {
                         }
                     }
                     .frame(width: iconSize * 0.9, height: iconSize * 0.9)
-                    .background(.white.opacity(0.15), in: RoundedRectangle(cornerRadius: iconSize * 0.22))
+                    .background(.primary.opacity(0.15), in: RoundedRectangle(cornerRadius: iconSize * 0.22))
                 }
             }
             .frame(width: iconSize, height: iconSize)
@@ -111,12 +134,13 @@ struct LauncherIcon: View {
                         .foregroundStyle(.white, state.selection.contains(item.id) ? Color.accentColor : .clear)
                 }
             }
-            Text(verbatim: state.title(item))
-                .font(.system(size: 12))
-                .lineLimit(1)
-                .truncationMode(.middle)
-                .foregroundStyle(.white)
-                .shadow(radius: 2)
+            if appearance.showsLabels {
+                Text(verbatim: state.title(item))
+                    .font(.system(size: 12))
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .foregroundStyle(state.titleColor)
+            }
         }
         .frame(maxWidth: .infinity)
         .contentShape(Rectangle())
@@ -170,7 +194,8 @@ struct LauncherItemMenu: View {
 
 private struct LauncherGrid: View {
     let state: LauncherState
-    private let cell = CGSize(width: 140, height: 124)
+    private var iconSize: CGFloat { state.model.document.settings.launcher.appearance.iconSize }
+    private var cell: CGSize { CGSize(width: iconSize + 68, height: iconSize + 52) }
 
     var body: some View {
         VStack(spacing: 14) {
@@ -200,11 +225,11 @@ private struct LauncherGrid: View {
     }
 
     private func tile(_ item: LauncherItem) -> some View {
-        LauncherIcon(state: state, item: item)
+        LauncherIcon(state: state, item: item, iconSize: iconSize)
             .frame(width: cell.width, height: cell.height)
             .background {
                 if state.dropTarget == item.id {
-                    RoundedRectangle(cornerRadius: 18).fill(.white.opacity(0.14))
+                    RoundedRectangle(cornerRadius: 18).fill(.primary.opacity(0.14))
                 }
             }
             .onTapGesture { state.click(item, command: NSEvent.modifierFlags.contains(.command)) }
@@ -249,7 +274,7 @@ private struct LauncherGrid: View {
             if count > 1 {
                 ForEach(0..<count, id: \.self) { index in
                     Circle()
-                        .fill(.white.opacity(index == min(state.page, count - 1) ? 0.95 : 0.3))
+                        .fill(.primary.opacity(index == min(state.page, count - 1) ? 0.95 : 0.3))
                         .frame(width: 8, height: 8)
                         .contentShape(Rectangle().inset(by: -5))
                         .onTapGesture { state.page = index }
@@ -288,7 +313,7 @@ private struct LauncherCategories: View {
     @ViewBuilder private func section(_ title: String, _ apps: [InstalledApp]) -> some View {
         if !apps.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Text(verbatim: title).font(.title3.bold()).foregroundStyle(.white)
+                Text(verbatim: title).font(.title3.bold()).foregroundStyle(state.titleColor)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 4)], spacing: 12) {
                     ForEach(apps) { app in
                         LauncherIcon(state: state, item: .app(app.path), iconSize: 56)
@@ -297,7 +322,7 @@ private struct LauncherCategories: View {
                     }
                 }
                 .padding(12)
-                .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 18))
+                .background(.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 18))
             }
         }
     }
@@ -350,7 +375,7 @@ private struct LauncherFolderView: View {
                     HStack(spacing: 10) {
                         if pages.count > 1 {
                             ForEach(0..<pages.count, id: \.self) { index in
-                                Circle().fill(.white.opacity(index == page ? 0.95 : 0.3))
+                                Circle().fill(.primary.opacity(index == page ? 0.95 : 0.3))
                                     .frame(width: 8, height: 8)
                                     .contentShape(Rectangle().inset(by: -5))
                                     .onTapGesture { state.folderPage = index }

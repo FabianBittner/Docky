@@ -11,6 +11,7 @@ final class LauncherState {
     @ObservationIgnored var close: () -> Void = {}
     @ObservationIgnored private let store: LauncherStore
     @ObservationIgnored private var scanning: Task<Void, Never>?
+    @ObservationIgnored private var backgroundTask: Task<Void, Never>?
 
     /// Höhe von Menüleiste bzw. Kameraaussparung.
     var topInset: CGFloat = 0
@@ -56,6 +57,28 @@ final class LauncherState {
         searchMode = .apps
         highlight = 0
         rescan()
+        refreshBackground()
+    }
+
+    /// Holt, was der gewählte Hintergrund braucht, solange der Launcher offen ist.
+    private func refreshBackground() {
+        backgroundTask?.cancel()
+        backgroundTask = Task { [weak self] in
+            while !Task.isCancelled, let self {
+                let appearance = model.document.settings.launcher.appearance
+                if appearance.background == .weather, let place = appearance.weatherPlace {
+                    model.widgets.weather.refresh([place])
+                }
+                if appearance.background == .cover { model.widgets.music.refresh() }
+                try? await Task.sleep(for: .seconds(5))
+            }
+        }
+    }
+
+    func closed() {
+        backgroundTask?.cancel()
+        backgroundTask = nil
+        files.stop()
     }
 
     func rescan() {

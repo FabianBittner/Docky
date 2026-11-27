@@ -38,6 +38,12 @@ final class AppModel {
         IconStore(directory: store.fileURL.deletingLastPathComponent().appending(path: "GIFs"))
     }
 
+    /// Bilder und Videos hinter dem Launcher.
+    var launcherBackgrounds: IconStore {
+        IconStore(directory: store.fileURL.deletingLastPathComponent().appending(path: "LauncherBackgrounds"))
+    }
+    @ObservationIgnored let launcherPlaceSearch = PlaceSearch()
+
     /// Selbst gewählte Hintergrundbilder.
     var backgrounds: IconStore {
         IconStore(directory: store.fileURL.deletingLastPathComponent().appending(path: "Backgrounds"))

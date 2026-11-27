@@ -1,6 +1,7 @@
 import AppKit
 import DockyCore
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct LauncherTab: View {
     @Bindable var model: AppModel
@@ -34,6 +35,7 @@ struct LauncherTab: View {
             } footer: {
                 Text("launcher.gesture.hint", bundle: .docky)
             }
+            LauncherAppearanceSection(model: model)
             Section {
                 Picker(selection: settings.folderColumns) {
                     ForEach(Array(LauncherSettings.folderColumnsRange), id: \.self) { Text(verbatim: "\($0)").tag($0) }
@@ -78,6 +80,102 @@ struct LauncherTab: View {
             if !model.document.settings.launcher.extraFolders.contains(path) {
                 model.document.settings.launcher.extraFolders.append(path)
             }
+        }
+    }
+}
+
+private struct LauncherAppearanceSection: View {
+    @Bindable var model: AppModel
+
+    var body: some View {
+        let appearance = $model.document.settings.launcher.appearance
+        let current = appearance.wrappedValue
+        Section {
+            Picker(selection: appearance.theme) {
+                Text("theme.dark", bundle: .docky).tag(DockTheme.dark)
+                Text("theme.light", bundle: .docky).tag(DockTheme.light)
+                Text("theme.system", bundle: .docky).tag(DockTheme.system)
+            } label: {
+                Text("dock.theme", bundle: .docky)
+            }
+            Toggle(isOn: Binding(
+                get: { current.titleColor != nil },
+                set: { appearance.wrappedValue.titleColor = $0 ? RGBA(hex: 0xFFFFFF) : nil }
+            )) {
+                Text("launcher.ownTitleColor", bundle: .docky)
+            }
+            if current.titleColor != nil {
+                color("launcher.titleColor", Binding(
+                    get: { current.titleColor ?? RGBA(hex: 0xFFFFFF) },
+                    set: { appearance.wrappedValue.titleColor = $0 }
+                ))
+            }
+            Toggle(isOn: appearance.showsLabels) { Text("launcher.labels", bundle: .docky) }
+            Slider(value: appearance.iconSize, in: LauncherAppearance.iconSizeRange) {
+                Text("dock.iconSize", bundle: .docky)
+            }
+        } header: {
+            Text("tab.appearance", bundle: .docky)
+        }
+        Section {
+            Picker(selection: appearance.background) {
+                ForEach(LauncherBackgroundKind.allCases, id: \.self) { kind in
+                    Text(verbatim: AppearanceTab.name("launcherBackground.\(kind.rawValue)")).tag(kind)
+                }
+            } label: {
+                Text("appearance.kind", bundle: .docky)
+            }
+            switch current.background {
+            case .desktop:
+                Toggle(isOn: appearance.glass) { Text("launcher.glass", bundle: .docky) }
+            case .image:
+                file(current.image, types: [.png, .jpeg, .heic, .heif]) { appearance.wrappedValue.image = $0 }
+            case .video:
+                file(current.video, types: [.movie, .mpeg4Movie, .quickTimeMovie]) { appearance.wrappedValue.video = $0 }
+            case .weather:
+                WeatherPlacePicker(
+                    place: appearance.weatherPlace, service: model.widgets.weather, search: model.launcherPlaceSearch
+                )
+            case .cover:
+                Text("launcher.cover.hint", bundle: .docky).font(.caption).foregroundStyle(.secondary)
+            case .sky:
+                EmptyView()
+            }
+            if current.background != .desktop {
+                Slider(value: appearance.blur, in: LauncherAppearance.blurRange) { Text("launcher.blur", bundle: .docky) }
+            }
+            color("launcher.tint", appearance.tint)
+            Slider(value: appearance.tintOpacity, in: 0...1) { Text("appearance.opacity", bundle: .docky) }
+            Toggle(isOn: appearance.snow) { Text("launcher.snow", bundle: .docky) }
+            Toggle(isOn: appearance.reducesMotion) { Text("launcher.reduceMotion", bundle: .docky) }
+        } header: {
+            Text("launcher.background", bundle: .docky)
+        }
+    }
+
+    private func color(_ key: String, _ value: Binding<RGBA>) -> some View {
+        ColorPicker(selection: Binding(
+            get: { Color(value.wrappedValue) }, set: { value.wrappedValue = RGBA($0) }
+        ), supportsOpacity: false) {
+            Text(verbatim: AppearanceTab.name(key))
+        }
+    }
+
+    private func file(_ current: String?, types: [UTType], set: @escaping (String) -> Void) -> some View {
+        LabeledContent {
+            Button {
+                let panel = NSOpenPanel()
+                panel.allowedContentTypes = types
+                if panel.runModal() == .OK, let url = panel.url,
+                   let name = try? model.launcherBackgrounds.add(copyOf: url) {
+                    set(name)
+                }
+            } label: {
+                Text("launcher.chooseFile", bundle: .docky)
+            }
+        } label: {
+            Text("launcher.file", bundle: .docky)
+            if current == nil { Text("launcher.noFile", bundle: .docky) }
         }
     }
 }
