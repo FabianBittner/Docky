@@ -333,3 +333,17 @@
 "wallpaper.failed" = "The desktop picture could not be changed.";
 "wallpaper.restore" = "Restore original picture";
 "wallpaper.hint" = "Docky remembers the previous picture. macOS changes only the visible Space; you may need to reselect dynamic or shuffling wallpapers in System Settings.";
+"widget.toolbar" = "Tool bar";
+"tool.volumeDown" = "Volume down";
+"tool.volumeUp" = "Volume up";
+"tool.mute" = "Mute";
+"tool.previous" = "Previous track";
+"tool.playPause" = "Play/pause";
+"tool.next" = "Next track";
+"tool.lockScreen" = "Lock screen";
+"tool.screenshot" = "Screenshot";
+"tool.darkMode" = "Dark mode";
+"tool.hint" = "Display brightness is missing because macOS offers no public interface for it.";
+"tool.permission.title" = "Permission missing";
+"tool.lock.permission" = "To lock the screen Docky sends ⌃⌘Q. Allow Accessibility for this.";
+"tool.darkMode.permission" = "Allow Docky to control “System Events” under Automation.";

@@ -40,6 +40,8 @@ struct WidgetEditorView: View {
                         CatEditor(options: binding(options) { .cat($0) })
                     case .wallpaper:
                         WallpaperEditor(model: model)
+                    case let .toolbar(options):
+                        ToolBarEditor(options: binding(options) { .toolbar($0) })
                     }
                 }
                 .formStyle(.grouped)
@@ -382,5 +384,35 @@ private struct WallpaperEditor: View {
               let name = try? model.widgets.wallpaper.ringImages.add(copyOf: url)
         else { return }
         model.document.settings.wallpaper.ringImage = name
+    }
+}
+
+private struct ToolBarEditor: View {
+    let options: Binding<ToolBarOptions>
+
+    var body: some View {
+        let current = options.wrappedValue
+        // Gewählte in ihrer Reihenfolge, darunter der Rest.
+        let all = current.actions + ToolAction.allCases.filter { !current.actions.contains($0) }
+        Section {
+            ForEach(all, id: \.self) { action in
+                HStack {
+                    Toggle(isOn: Binding(
+                        get: { current.actions.contains(action) },
+                        set: { options.wrappedValue.set(action, enabled: $0) }
+                    )) {
+                        Text(verbatim: ToolBarWidgetView.title(action))
+                    }
+                    Spacer()
+                    Button { options.wrappedValue.move(action, by: -1) } label: { Image(systemName: "chevron.up") }
+                        .disabled(current.actions.firstIndex(of: action).map { $0 == 0 } ?? true)
+                    Button { options.wrappedValue.move(action, by: 1) } label: { Image(systemName: "chevron.down") }
+                        .disabled(current.actions.firstIndex(of: action).map { $0 == current.actions.count - 1 } ?? true)
+                }
+                .buttonStyle(.borderless)
+            }
+        } footer: {
+            Text("tool.hint", bundle: .docky)
+        }
     }
 }

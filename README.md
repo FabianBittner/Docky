@@ -53,9 +53,9 @@ Neubau erneut verlangen.
 |---|---|
 | Dateien und Ordner | Inhalte von Ordnern, Downloads, Screenshots |
 | Festplattenvollzugriff | Papierkorb ansehen und zurücklegen |
-| Bedienungshilfen | Safari: neues (privates) Fenster |
+| Bedienungshilfen | Safari: neues (privates) Fenster; Tool-Bar: Bildschirm sperren |
 | Kalender | Termine im Kalender-Widget |
-| Automation | Spotify und Apple Music (Einstellungen → Musik → „Verbinden“) |
+| Automation | Spotify und Apple Music (Einstellungen → Musik → „Verbinden“); Dunkelmodus umschalten |
 | Aus anderen Apps einsetzen | Verlauf der Zwischenablage |
 
 Netzzugriffe: Wetter von [Open-Meteo.com](https://open-meteo.com) (Suchbegriff und Koordinaten

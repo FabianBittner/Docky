@@ -76,6 +76,8 @@ struct WidgetTemplate: Identifiable {
             }
         case .wallpaper:
             [WidgetTemplate(id: "wallpaper", kind: kind, title: text("widget.wallpaper"), widget: .wallpaper)]
+        case .toolbar:
+            [WidgetTemplate(id: "toolbar", kind: kind, title: text("widget.toolbar"), widget: .toolbar(ToolBarOptions()))]
         }
     }
 
@@ -170,6 +172,7 @@ struct WidgetTemplate: Identifiable {
         case .gif: "photo"
         case .cat: "cat"
         case .wallpaper: "photo.on.rectangle"
+        case .toolbar: "switch.2"
         }
     }
 

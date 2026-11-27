@@ -11,6 +11,7 @@ final class WidgetHub {
     /// Läuft unabhängig davon, ob das Dock zu sehen ist.
     let pomodoro: PomodoroService
     let wallpaper: WallpaperService
+    let controls = SystemControls()
     /// Arbeitet unabhängig davon, ob das Dock zu sehen ist.
     let clipboard: ClipboardService
 
@@ -28,7 +29,12 @@ final class WidgetHub {
             if case let .weather(options) = $0 { options.place } else { nil }
         })
         widgets.contains { $0.kind == .system } ? system.start() : system.stop()
-        music.isActive = widgets.contains { $0.kind == .music }
+        var usesMediaKeys = false
+        for case let .toolbar(options) in widgets {
+            controls.refresh()
+            usesMediaKeys = usesMediaKeys || options.actions.contains(where: \.isMedia)
+        }
+        music.isActive = usesMediaKeys || widgets.contains { $0.kind == .music }
         if music.isActive { music.refresh() }
         if widgets.contains(where: { if case let .calendar(o) = $0 { o.style.needsEvents } else { false } }) {
             calendar.refresh()

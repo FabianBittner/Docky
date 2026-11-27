@@ -176,6 +176,13 @@ final class DockContainerView: NSView {
             if widget.needsSetup { onEditWidget?(item.id) }
             if case let .music(options) = widget { clickMusic(options, entry: entry, at: point) }
             if case let .pomodoro(options) = widget { clickPomodoro(options, entry: entry, at: point) }
+            if case let .toolbar(options) = widget, let inTile = pointInTile(point, entry: entry) {
+                let size = state.layout.iconSize
+                if let action = options.action(at: CGPoint(x: inTile.x * size, y: inTile.y * size), size: size) {
+                    state.widgets.controls.perform(action, music: state.widgets.music)
+                    state.widgetsChanged()
+                }
+            }
             if widget == .wallpaper {
                 // Ausgeschaltet führt der Klick zu den Einstellungen, sonst zum nächsten Motiv.
                 if state.model.document.settings.wallpaper.isActive {

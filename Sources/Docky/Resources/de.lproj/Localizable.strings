@@ -333,3 +333,17 @@
 "wallpaper.failed" = "Das Schreibtischbild ließ sich nicht ändern.";
 "wallpaper.restore" = "Ursprüngliches Bild wiederherstellen";
 "wallpaper.hint" = "Docky merkt sich das bisherige Bild. macOS ändert nur den gerade sichtbaren Space; bewegte oder wechselnde Hintergründe wählst du danach ggf. in den Systemeinstellungen neu.";
+"widget.toolbar" = "Tool-Bar";
+"tool.volumeDown" = "Leiser";
+"tool.volumeUp" = "Lauter";
+"tool.mute" = "Stumm";
+"tool.previous" = "Vorheriger Titel";
+"tool.playPause" = "Wiedergabe/Pause";
+"tool.next" = "Nächster Titel";
+"tool.lockScreen" = "Bildschirm sperren";
+"tool.screenshot" = "Bildschirmfoto";
+"tool.darkMode" = "Dunkelmodus";
+"tool.hint" = "Bildschirmhelligkeit fehlt, weil macOS dafür keine öffentliche Schnittstelle bietet.";
+"tool.permission.title" = "Berechtigung fehlt";
+"tool.lock.permission" = "Zum Sperren sendet Docky ⌃⌘Q. Erlaube dafür die Bedienungshilfen.";
+"tool.darkMode.permission" = "Erlaube Docky unter Automation den Zugriff auf „System Events“.";

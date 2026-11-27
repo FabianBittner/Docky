@@ -197,7 +197,7 @@ final class DockController {
                 AnyView(WeatherDetails(options: options, service: widgets.weather))
             case let .system(options):
                 AnyView(ProcessDetails(metric: options.metric, top: TopProcesses()))
-            case .clock, .music, .calendar, .pomodoro, .gif, .cat, .wallpaper:
+            case .clock, .music, .calendar, .pomodoro, .gif, .cat, .wallpaper, .toolbar:
                 nil
             }
         }
@@ -207,7 +207,7 @@ final class DockController {
         switch widget {
         case let .weather(options): options.place.flatMap { model.widgets.weather.report(for: $0) } != nil
         case let .system(options): options.metric == .cpu || options.metric == .ram
-        case .clock, .music, .calendar, .pomodoro, .gif, .cat, .wallpaper: false
+        case .clock, .music, .calendar, .pomodoro, .gif, .cat, .wallpaper, .toolbar: false
         }
     }
 

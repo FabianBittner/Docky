@@ -55,7 +55,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>NSCalendarsFullAccessUsageDescription</key>
     <string>Docky zeigt deine nächsten Termine im Kalender-Widget.</string>
     <key>NSAppleEventsUsageDescription</key>
-    <string>Docky zeigt den laufenden Titel und steuert die Wiedergabe in Spotify und Apple Music.</string>
+    <string>Docky steuert Spotify und Apple Music und schaltet auf Wunsch den Dunkelmodus um.</string>
     <key>LSUIElement</key>
     <true/>
     <key>NSHighResolutionCapable</key>
@@ -68,11 +68,11 @@ PLIST
 for LANGUAGE in de en; do
     if [ "$LANGUAGE" = de ]; then
         REASON="Docky zeigt den Inhalt von Ordnern, die du ins Dock legst."
-        MUSIC="Docky zeigt den laufenden Titel und steuert die Wiedergabe in Spotify und Apple Music."
+        MUSIC="Docky steuert Spotify und Apple Music und schaltet auf Wunsch den Dunkelmodus um."
         CALENDAR="Docky zeigt deine nächsten Termine im Kalender-Widget."
     else
         REASON="Docky shows the contents of folders you add to the dock."
-        MUSIC="Docky shows the current track and controls playback in Spotify and Apple Music."
+        MUSIC="Docky controls Spotify and Apple Music and toggles dark mode on request."
         CALENDAR="Docky shows your upcoming events in the calendar widget."
     fi
     mkdir -p "$APP/Contents/Resources/$LANGUAGE.lproj"
