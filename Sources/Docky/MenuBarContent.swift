@@ -3,6 +3,7 @@ import SwiftUI
 struct MenuBarContent: View {
     @Bindable var model: AppModel
     let showSettings: () -> Void
+    let showWidgets: () -> Void
     let resetPosition: () -> Void
 
     var body: some View {
@@ -22,6 +23,11 @@ struct MenuBarContent: View {
             Text("menu.resetPosition", bundle: .docky)
         }
         Divider()
+        Button {
+            showWidgets()
+        } label: {
+            Text("menu.widgets", bundle: .docky)
+        }
         Button {
             showSettings()
         } label: {

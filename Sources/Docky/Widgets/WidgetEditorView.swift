@@ -1,0 +1,82 @@
+import DockyCore
+import SwiftUI
+
+/// Stil und Einstellungen eines Widgets im Dock.
+struct WidgetEditorView: View {
+    let model: AppModel
+    let itemID: DockItem.ID
+
+    var body: some View {
+        Group {
+            if let widget = current {
+                Form {
+                    Section {
+                        WidgetView(widget: widget, size: 72, state: nil)
+                            .frame(maxWidth: .infinity)
+                    }
+                    switch widget {
+                    case let .clock(options):
+                        ClockEditor(options: binding(options) { .clock($0) })
+                    }
+                }
+                .formStyle(.grouped)
+            } else {
+                Text("widget.removed", bundle: .docky)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .frame(width: 420, height: 440)
+    }
+
+    private var current: DockWidget? {
+        guard case let .widget(widget) = model.document.items.first(where: { $0.id == itemID })?.kind
+        else { return nil }
+        return widget
+    }
+
+    private func binding<Options: Sendable>(
+        _ options: Options, wrap: @escaping (Options) -> DockWidget
+    ) -> Binding<Options> {
+        Binding(
+            get: { options },
+            set: { new in
+                guard let index = model.document.items.firstIndex(where: { $0.id == itemID }) else { return }
+                model.document.items[index].kind = .widget(wrap(new))
+            }
+        )
+    }
+}
+
+private struct ClockEditor: View {
+    let options: Binding<ClockOptions>
+
+    var body: some View {
+        Picker(selection: options.style) {
+            ForEach(ClockStyle.allCases, id: \.self) { style in
+                Text(verbatim: WidgetTemplate.title(style)).tag(style)
+            }
+        } label: {
+            Text("widget.style", bundle: .docky)
+        }
+        Picker(selection: options.uses24Hour) {
+            Text("clock.hours.system", bundle: .docky).tag(Bool?.none)
+            Text("clock.hours.24", bundle: .docky).tag(Bool?.some(true))
+            Text("clock.hours.12", bundle: .docky).tag(Bool?.some(false))
+        } label: {
+            Text("clock.hours", bundle: .docky)
+        }
+        Toggle(isOn: options.showsDate) {
+            Text("clock.showDate", bundle: .docky)
+        }
+        .disabled(!options.wrappedValue.style.supportsDate)
+        Picker(selection: options.timeZone) {
+            Text("clock.timeZone.system", bundle: .docky).tag(String?.none)
+            ForEach(TimeZone.knownTimeZoneIdentifiers, id: \.self) { identifier in
+                Text(verbatim: identifier.replacingOccurrences(of: "_", with: " "))
+                    .tag(String?.some(identifier))
+            }
+        } label: {
+            Text("clock.timeZone", bundle: .docky)
+        }
+    }
+}

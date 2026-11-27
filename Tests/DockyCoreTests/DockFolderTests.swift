@@ -70,7 +70,7 @@ private func app(_ name: String) -> DockItem {
 
     @Test func versionOneFilesAreMigrated() throws {
         let migrated = try Migrator().migrate(["schemaVersion": 1, "items": []])
-        #expect(migrated["schemaVersion"] as? Int == 2)
+        #expect(migrated["schemaVersion"] as? Int == DockyDocument.currentSchemaVersion)
     }
 
     @Test func dragResolution() {

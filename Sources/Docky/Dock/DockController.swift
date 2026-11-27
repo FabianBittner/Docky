@@ -28,7 +28,8 @@ final class DockController {
     init(
         model: AppModel,
         appleDock: AppleDockController? = nil,
-        showSettings: @escaping () -> Void = {}
+        showSettings: @escaping () -> Void = {},
+        widgets: WidgetWindows? = nil
     ) {
         self.model = model
         self.appleDock = appleDock
@@ -38,6 +39,8 @@ final class DockController {
         folders = FolderPanelController(model: model)
         panel.contentView = content
         content.onSettings = showSettings
+        content.onGallery = { widgets?.showGallery(at: $0) }
+        content.onEditWidget = { widgets?.edit($0) }
         content.onDragging = { [weak self] dragging in self?.setDragging(dragging) }
         content.onFolder = { [weak self] id, toggle in self?.showFolder(id, toggle: toggle) }
         content.onMoving = { [weak self] moving in self?.setMoving(moving) }

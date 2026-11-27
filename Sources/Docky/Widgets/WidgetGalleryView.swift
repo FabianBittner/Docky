@@ -1,0 +1,106 @@
+import DockyCore
+import Observation
+import SwiftUI
+
+@MainActor @Observable
+final class GalleryState {
+    /// `nil` zeigt alle Arten.
+    var category: WidgetKind?
+    /// Stelle im Dock, an der das nächste Widget landet.
+    var insertIndex = 0
+    var lastAdded: String?
+}
+
+/// Kategorien links, Vorschaukacheln rechts.
+struct WidgetGalleryView: View {
+    let model: AppModel
+    @Bindable var gallery: GalleryState
+
+    var body: some View {
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 4) {
+                category(nil, title: String(localized: "gallery.all", bundle: .docky), symbol: "square.grid.2x2")
+                ForEach(WidgetKind.allCases, id: \.self) { kind in
+                    category(kind, title: WidgetView.name(kind), symbol: WidgetTemplate.symbol(kind))
+                }
+                Spacer()
+            }
+            .padding(12)
+            .frame(width: 170)
+            .background(.black.opacity(0.18))
+
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 20) {
+                    ForEach(WidgetKind.allCases.filter { gallery.category == nil || gallery.category == $0 }, id: \.self) { kind in
+                        section(kind)
+                    }
+                }
+                .padding(20)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .frame(width: 640, height: 460)
+    }
+
+    private func category(_ kind: WidgetKind?, title: String, symbol: String) -> some View {
+        Button {
+            gallery.category = kind
+        } label: {
+            Label {
+                Text(verbatim: title)
+            } icon: {
+                Image(systemName: symbol).frame(width: 18)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 6)
+            .padding(.horizontal, 8)
+            .contentShape(Rectangle())
+            .background(
+                gallery.category == kind ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear),
+                in: RoundedRectangle(cornerRadius: 7)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func section(_ kind: WidgetKind) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(verbatim: WidgetView.name(kind)).font(.headline)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 12, alignment: .top)], spacing: 12) {
+                ForEach(WidgetTemplate.templates(kind)) { template in
+                    card(template)
+                }
+            }
+        }
+    }
+
+    private func card(_ template: WidgetTemplate) -> some View {
+        VStack(spacing: 10) {
+            WidgetView(widget: template.widget, size: 60, state: nil)
+                .frame(maxWidth: .infinity, minHeight: 66)
+            HStack {
+                Text(verbatim: template.title).font(.callout)
+                Spacer()
+                Button {
+                    add(template)
+                } label: {
+                    if gallery.lastAdded == template.id {
+                        Image(systemName: "checkmark")
+                    } else {
+                        Text("panel.add", bundle: .docky)
+                    }
+                }
+                .controlSize(.small)
+            }
+        }
+        .padding(12)
+        .background(.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+
+    private func add(_ template: WidgetTemplate) {
+        let index = min(gallery.insertIndex, model.document.items.count)
+        model.document.insert([DockItem(kind: .widget(template.widget))], at: index)
+        gallery.insertIndex = index + 1
+        gallery.lastAdded = template.id
+    }
+}

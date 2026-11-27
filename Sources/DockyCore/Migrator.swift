@@ -18,10 +18,11 @@ public struct Migrator {
         case missingStep(from: Int)
     }
 
-    /// Version 2 kennt App-Ordner. Am bisherigen Inhalt ändert sich nichts; die neue Nummer
-    /// verhindert, dass eine ältere Docky-Version die Ordner beim Speichern verwirft.
+    /// Version 2 kennt App-Ordner, Version 3 Widgets mit Einstellungen und neue Eintragsarten.
+    /// Am bisherigen Inhalt ändert sich nichts; die neue Nummer verhindert, dass eine ältere
+    /// Docky-Version Neues beim Speichern verwirft.
     public static var defaultSteps: [Step] {
-        [Step(from: 1) { $0 }]
+        [Step(from: 1) { $0 }, Step(from: 2) { $0 }]
     }
 
     public let targetVersion: Int

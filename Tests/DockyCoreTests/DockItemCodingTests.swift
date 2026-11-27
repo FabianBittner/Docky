@@ -12,7 +12,7 @@ private let allKinds: [DockItemKind] = [
     ]),
     .separator,
 ] + SystemItemKind.allCases.map { .system($0) }
-    + WidgetKind.allCases.map { .widget($0) }
+    + [.widget(.clock(ClockOptions()))]
 
 @Suite struct DockItemCodingTests {
     @Test(arguments: allKinds)
@@ -23,7 +23,7 @@ private let allKinds: [DockItemKind] = [
     }
 
     @Test func usesTypeDiscriminator() throws {
-        let data = try JSONEncoder().encode(DockItem(kind: .widget(.clock)))
+        let data = try JSONEncoder().encode(DockItem(kind: .widget(.clock(ClockOptions()))))
         let json = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
         #expect(json["type"] as? String == "widget")
         #expect(json["widget"] as? String == "clock")

@@ -23,7 +23,8 @@ struct DockView: View {
                     systemTiles: state.systemTiles,
                     runningIcons: entry.id == .runningFolder
                         ? state.runningApps.prefix(9).map { NSWorkspace.shared.icon(forFile: $0.path) }
-                        : []
+                        : [],
+                    state: state
                 )
                 .frame(width: frame.width, height: frame.height)
                 .overlay(alignment: .bottom) {
@@ -80,6 +81,7 @@ private struct DockEntryView: View {
     let systemTiles: SystemTiles
     /// Symbole für die Kachel „Aktive Apps“.
     let runningIcons: [NSImage]
+    let state: DockState
 
     var body: some View {
         if entry.isSeparator {
@@ -90,7 +92,10 @@ private struct DockEntryView: View {
                 .padding(.top, size * 0.1)
         } else {
             VStack(spacing: 0) {
-                icon.frame(width: size, height: size)
+                tile
+                    .frame(
+                        width: size * (entry.widthFactor ?? 1), height: size
+                    )
                     .background {
                         DockTile(size: size)
                     }
@@ -104,6 +109,14 @@ private struct DockEntryView: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: name))
+        }
+    }
+
+    @ViewBuilder private var tile: some View {
+        if let widget = entry.widget {
+            WidgetView(widget: widget, size: size, state: state)
+        } else {
+            icon
         }
     }
 
@@ -128,7 +141,7 @@ private struct DockEntryView: View {
                 case .system(.applications):
                     fileIcon(SystemActions.applicationsURL.path(percentEncoded: false))
                         .padding(size * 0.06)
-                case .widget: symbol("square.dashed")
+                case .widget: EmptyView()
                 case let .appFolder(_, apps): folderIcon(apps)
                 case .app, .separator: EmptyView()
                 }
@@ -162,7 +175,7 @@ private struct DockEntryView: View {
             case .system(.trash): return localized("dock.item.trash")
             case .system(.downloads): return localized("dock.item.downloads")
             case .system(.applications): return localized("dock.item.applications")
-            case .widget: return localized("dock.item.widget")
+            case let .widget(widget): return WidgetView.name(widget.kind)
             case let .appFolder(name, _): return name
             case .app, .separator: return ""
             }
