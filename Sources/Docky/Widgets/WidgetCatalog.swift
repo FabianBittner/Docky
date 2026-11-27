@@ -57,6 +57,49 @@ struct WidgetTemplate: Identifiable {
                     widget: .pomodoro(PomodoroOptions(style: $0))
                 )
             }
+        case .gif:
+            GIFFormat.allCases.map {
+                WidgetTemplate(
+                    id: "gif.\($0.rawValue)", kind: kind, title: title($0),
+                    widget: .gif(GIFOptions(format: $0))
+                )
+            }
+        case .cat:
+            CatPose.allCases.flatMap { pose in
+                CatColor.allCases.map { color in
+                    WidgetTemplate(
+                        id: "cat.\(pose.rawValue).\(color.rawValue)", kind: kind,
+                        title: "\(title(pose)) · \(title(color))",
+                        widget: .cat(CatOptions(color: color, pose: pose))
+                    )
+                }
+            }
+        }
+    }
+
+    static func title(_ format: GIFFormat) -> String {
+        switch format {
+        case .square: text("gif.square")
+        case .wide: text("gif.wide")
+        case .panorama: text("gif.panorama")
+        }
+    }
+
+    static func title(_ pose: CatPose) -> String {
+        switch pose {
+        case .sitting: text("cat.sitting")
+        case .sleeping: text("cat.sleeping")
+        case .walking: text("cat.walking")
+        }
+    }
+
+    static func title(_ color: CatColor) -> String {
+        switch color {
+        case .ginger: text("cat.ginger")
+        case .black: text("cat.black")
+        case .white: text("cat.white")
+        case .grey: text("cat.grey")
+        case .brown: text("cat.brown")
         }
     }
 
@@ -122,6 +165,8 @@ struct WidgetTemplate: Identifiable {
         case .music: "music.note"
         case .calendar: "calendar"
         case .pomodoro: "timer"
+        case .gif: "photo"
+        case .cat: "cat"
         }
     }
 

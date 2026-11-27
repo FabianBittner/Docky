@@ -24,10 +24,17 @@ final class AppModel {
     /// macOS hat die Anmeldung abgelehnt, meist weil das Kürzel schon vergeben ist.
     var hotKeyUnavailable = false
     var clipboardHotKeyUnavailable = false
+    /// Warum ein gewähltes GIF abgelehnt wurde.
+    var gifProblem: String?
     let status: DocumentStatus
     var fileURL: URL { store.fileURL }
     var icons: IconStore {
         IconStore(directory: store.fileURL.deletingLastPathComponent().appending(path: "Icons"))
+    }
+
+    /// Ins Dock gelegte GIFs.
+    var gifs: IconStore {
+        IconStore(directory: store.fileURL.deletingLastPathComponent().appending(path: "GIFs"))
     }
 
     /// Selbst gewählte Hintergrundbilder.

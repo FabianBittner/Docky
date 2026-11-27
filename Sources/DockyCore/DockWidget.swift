@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 
 public enum WidgetKind: String, Codable, CaseIterable, Sendable {
-    case clock, weather, system, music, calendar, pomodoro
+    case clock, weather, system, music, calendar, pomodoro, gif, cat
 }
 
 /// Ein Widget im Dock samt seinen Einstellungen. Von jeder Art sind beliebig viele möglich.
@@ -13,6 +13,8 @@ public enum DockWidget: Equatable, Sendable {
     case music(MusicOptions)
     case calendar(CalendarOptions)
     case pomodoro(PomodoroOptions)
+    case gif(GIFOptions)
+    case cat(CatOptions)
 
     public var kind: WidgetKind {
         switch self {
@@ -22,12 +24,18 @@ public enum DockWidget: Equatable, Sendable {
         case .music: .music
         case .calendar: .calendar
         case .pomodoro: .pomodoro
+        case .gif: .gif
+        case .cat: .cat
         }
     }
 
     /// Ohne weitere Angaben zeigt das Widget noch nichts.
     public var needsSetup: Bool {
-        if case let .weather(options) = self { options.place == nil } else { false }
+        switch self {
+        case let .weather(options): options.place == nil
+        case let .gif(options): options.file == nil
+        default: false
+        }
     }
 
     /// Breite als Vielfaches der Symbolgröße.
@@ -39,6 +47,8 @@ public enum DockWidget: Equatable, Sendable {
         case let .music(options): options.style.widthFactor
         case let .calendar(options): options.style.widthFactor
         case let .pomodoro(options): options.style.widthFactor
+        case let .gif(options): options.format.widthFactor
+        case let .cat(options): options.widthFactor
         }
     }
 }

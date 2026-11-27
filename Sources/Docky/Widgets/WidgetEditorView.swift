@@ -1,5 +1,7 @@
+import AppKit
 import DockyCore
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Stil und Einstellungen eines Widgets im Dock.
 struct WidgetEditorView: View {
@@ -12,7 +14,7 @@ struct WidgetEditorView: View {
             if let widget = current {
                 Form {
                     Section {
-                        WidgetView(widget: widget, size: 72, state: nil)
+                        WidgetView(widget: widget, size: 72, state: nil, files: model.gifs)
                             .frame(maxWidth: .infinity)
                     }
                     switch widget {
@@ -32,6 +34,10 @@ struct WidgetEditorView: View {
                         CalendarEditor(options: binding(options) { .calendar($0) }, service: model.widgets.calendar)
                     case let .pomodoro(options):
                         PomodoroEditor(options: binding(options) { .pomodoro($0) }, model: model)
+                    case let .gif(options):
+                        GIFEditor(options: binding(options) { .gif($0) }, model: model)
+                    case let .cat(options):
+                        CatEditor(options: binding(options) { .cat($0) })
                     }
                 }
                 .formStyle(.grouped)
@@ -243,6 +249,71 @@ private struct PomodoroEditor: View {
             } label: {
                 Text(String(localized: key, bundle: .docky))
             }
+        }
+    }
+}
+
+private struct GIFEditor: View {
+    let options: Binding<GIFOptions>
+    let model: AppModel
+
+    var body: some View {
+        Picker(selection: options.format) {
+            ForEach(GIFFormat.allCases, id: \.self) { format in
+                Text(verbatim: WidgetTemplate.title(format)).tag(format)
+            }
+        } label: {
+            Text("gif.format", bundle: .docky)
+        }
+        LabeledContent {
+            Button { choose() } label: { Text("gif.choose", bundle: .docky) }
+        } label: {
+            Text(verbatim: "GIF")
+            if let problem = model.gifProblem {
+                Text(verbatim: problem).foregroundStyle(.red)
+            }
+        }
+        if options.wrappedValue.file != nil {
+            Slider(value: options.focusX, in: 0...1) { Text("gif.focusX", bundle: .docky) }
+            Slider(value: options.focusY, in: 0...1) { Text("gif.focusY", bundle: .docky) }
+        }
+        Text("gif.limits", bundle: .docky).font(.caption).foregroundStyle(.secondary)
+    }
+
+    private func choose() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.gif]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        if let violation = GIFLibrary.check(url) {
+            model.gifProblem = Bundle.docky.localizedString(forKey: "gif.problem.\(violation)", value: nil, table: nil)
+            return
+        }
+        do {
+            options.wrappedValue.file = try model.gifs.add(copyOf: url)
+            model.gifProblem = nil
+        } catch {
+            model.gifProblem = error.localizedDescription
+        }
+    }
+}
+
+private struct CatEditor: View {
+    let options: Binding<CatOptions>
+
+    var body: some View {
+        Picker(selection: options.pose) {
+            ForEach(CatPose.allCases, id: \.self) { pose in
+                Text(verbatim: WidgetTemplate.title(pose)).tag(pose)
+            }
+        } label: {
+            Text("cat.pose", bundle: .docky)
+        }
+        Picker(selection: options.color) {
+            ForEach(CatColor.allCases, id: \.self) { color in
+                Text(verbatim: WidgetTemplate.title(color)).tag(color)
+            }
+        } label: {
+            Text("cat.color", bundle: .docky)
         }
     }
 }

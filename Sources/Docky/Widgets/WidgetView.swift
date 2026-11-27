@@ -9,6 +9,8 @@ struct WidgetView: View {
     /// `nil` in der Vorschau, dort zeigen die Widgets Beispieldaten.
     let state: DockState?
     var isHovered = false
+    /// Für Vorschauen ohne `state`.
+    var files: IconStore?
 
     /// In der Vorschau immer lebendig, im Dock nur, solange es zu sehen ist.
     private var isActive: Bool { state?.isVisible ?? true }
@@ -54,6 +56,10 @@ struct WidgetView: View {
             CalendarWidgetView(options: options, size: size, service: state?.widgets.calendar, isActive: isActive)
         case let .pomodoro(options):
             PomodoroWidgetView(options: options, size: size, service: state?.widgets.pomodoro)
+        case let .gif(options):
+            GIFWidgetView(options: options, size: size, files: files ?? state?.model.gifs, isActive: isActive)
+        case let .cat(options):
+            CatWidgetView(options: options, size: size, isActive: isActive)
         }
     }
 
@@ -65,6 +71,8 @@ struct WidgetView: View {
         case .music: String(localized: "widget.music", bundle: .docky)
         case .calendar: String(localized: "widget.calendar", bundle: .docky)
         case .pomodoro: String(localized: "widget.pomodoro", bundle: .docky)
+        case .gif: String(localized: "widget.gif", bundle: .docky)
+        case .cat: String(localized: "widget.cat", bundle: .docky)
         }
     }
 }
