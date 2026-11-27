@@ -128,6 +128,7 @@ final class NotchWindow {
     }
 
     private func render() {
+        defer { if !visibility.isExpanded { layout() } }
         timer?.invalidate()
         timer = nil
         if let deadline = visibility.deadline {
@@ -253,6 +254,8 @@ final class NotchController {
 
     private func tick() {
         ticks += 1
+        // Der Timer läuft auch, wenn niemand die Notch ansieht.
+        _ = model.countdown
         for window in windows.values {
             // Zugeklappt seltener nachsehen.
             if window.state.isExpanded ? ticks % 2 == 0 : ticks % 5 == 0 { window.state.refresh() }

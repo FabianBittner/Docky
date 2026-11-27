@@ -44,6 +44,11 @@ final class AppModel {
     }
     @ObservationIgnored let launcherPlaceSearch = PlaceSearch()
     @ObservationIgnored let notchPlaceSearch = PlaceSearch()
+    /// Der Timer der Notch.
+    @ObservationIgnored private(set) lazy var countdown = CountdownService(
+        fileURL: store.fileURL.deletingLastPathComponent().appending(path: "countdown.json")
+    )
+
     /// Die Ablage der Notch.
     @ObservationIgnored private(set) lazy var shelf = ShelfService(
         fileURL: store.fileURL.deletingLastPathComponent().appending(path: "shelf.json")

@@ -76,7 +76,8 @@ struct NotchView: View {
             switch state.currentTab {
             case .home: NotchHomeView(state: state)
             case .shelf: NotchShelfView(state: state)
-            case .clipboard, .timer: EmptyView()
+            case .clipboard: NotchClipboardView(state: state)
+            case .timer: NotchTimerView(state: state)
             }
         }
     }
@@ -138,6 +139,26 @@ private struct NotchCompactView: View {
     }
 
     @ViewBuilder private func side(leading: Bool) -> some View {
+        if let timer = state.activeTimer {
+            if leading {
+                ZStack {
+                    Circle().stroke(.white.opacity(0.2), lineWidth: 3)
+                    Circle().trim(from: 0, to: timer.isFinished ? 1 : max(0.001, 1 - timer.progress))
+                        .stroke(timer.isPomodoro ? Color.red : .orange, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                }
+                .frame(width: 18, height: 18)
+            } else if timer.isFinished {
+                Image(systemName: "bell.fill").foregroundStyle(.orange)
+            } else {
+                Text(verbatim: PomodoroSession.clockText(timer.remaining))
+            }
+        } else {
+            idle(leading: leading)
+        }
+    }
+
+    @ViewBuilder private func idle(leading: Bool) -> some View {
         switch state.settings.idle {
         case .nothing:
             EmptyView()

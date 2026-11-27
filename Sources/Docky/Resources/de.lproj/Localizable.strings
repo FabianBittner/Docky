@@ -537,3 +537,5 @@
 "notch.airDrop" = "AirDrop";
 "notch.shelf.clear" = "Ablage leeren (Dateien bleiben erhalten)";
 "notch.pin" = "Anheften";
+"notch.clipboard.empty" = "Noch nichts kopiert";
+"notch.timer.done" = "Zeit ist um";

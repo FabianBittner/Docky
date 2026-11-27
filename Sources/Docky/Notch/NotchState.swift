@@ -25,16 +25,35 @@ final class NotchState {
             switch tab {
             case .home: true
             case .shelf: !model.shelf.shelf.entries.isEmpty
-            case .clipboard, .timer: false
+            case .clipboard:
+                model.document.settings.clipboard.isEnabled || !model.widgets.clipboard.history.entries.isEmpty
+            case .timer: true
             }
         }
     }
 
     var currentTab: NotchTab { tabs.contains(tab) ? tab : .home }
 
+    /// Fortschritt, der die Ruheanzeige verdrängt.
+    var activeTimer: (remaining: TimeInterval, progress: Double, isPomodoro: Bool, isFinished: Bool)? {
+        let countdown = model.countdown
+        if countdown.countdown.isActive || countdown.isFinished {
+            return (countdown.remaining, countdown.progress, false, countdown.isFinished)
+        }
+        let pomodoro = model.widgets.pomodoro
+        if pomodoro.session.isActive {
+            return (pomodoro.remaining, pomodoro.progress, true, false)
+        }
+        return nil
+    }
+
+    /// Welche Unterkunft beim Ziehen gerade hervorgehoben ist.
+    var highlightedZone: String?
+
     /// Ob die Flügel neben der Aussparung etwas anzeigen.
     var showsWings: Bool {
-        switch settings.idle {
+        if activeTimer != nil { return true }
+        return switch settings.idle {
         case .nothing: false
         case .playback: model.widgets.music.current?.isPlaying == true
         case .weather: settings.weatherPlace.flatMap { model.widgets.weather.report(for: $0) } != nil

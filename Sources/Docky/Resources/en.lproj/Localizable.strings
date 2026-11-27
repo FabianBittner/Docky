@@ -537,3 +537,5 @@
 "notch.airDrop" = "AirDrop";
 "notch.shelf.clear" = "Clear shelf (files are kept)";
 "notch.pin" = "Pin";
+"notch.clipboard.empty" = "Nothing copied yet";
+"notch.timer.done" = "Time is up";

@@ -123,14 +123,14 @@ struct NotchDropZones: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            NotchDropZone(symbol: "tray.and.arrow.down.fill", title: "notch.tab.shelf") { urls in
+            NotchDropZone(state: state, symbol: "tray.and.arrow.down.fill", title: "notch.tab.shelf") { urls in
                 state.model.shelf.change { $0.add(urls) }
                 state.tab = .shelf
             }
-            NotchDropZone(symbol: "dot.radiowaves.left.and.right", title: "notch.airDrop") { urls in
+            NotchDropZone(state: state, symbol: "dot.radiowaves.left.and.right", title: "notch.airDrop") { urls in
                 ShelfService.share(urls, from: NSApp.keyWindow?.contentView)
             }
-            NotchDropZone(symbol: "pin.fill", title: "notch.pin") { urls in
+            NotchDropZone(state: state, symbol: "pin.fill", title: "notch.pin") { urls in
                 state.pin(urls)
                 state.tab = .home
             }
@@ -139,43 +139,28 @@ struct NotchDropZones: View {
 }
 
 private struct NotchDropZone: View {
+    let state: NotchState
     let symbol: String
     let title: String
     let drop: ([URL]) -> Void
 
     var body: some View {
-        DropArea { targeted in
-            VStack(spacing: 6) {
-                Image(systemName: symbol).font(.system(size: 24))
-                Text(verbatim: AppearanceTab.name(title)).font(.system(size: 12, weight: .medium))
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(.white.opacity(targeted ? 0.24 : 0.08), in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.white.opacity(0.3), style: StrokeStyle(dash: [5, 4])))
-        } drop: { drop($0) }
-    }
-}
-
-/// Wie `dropDestination`, ohne `@State` für die Hervorhebung.
-private struct DropArea<Content: View>: View {
-    private let highlight = Highlight()
-    @ViewBuilder let content: (Bool) -> Content
-    let drop: ([URL]) -> Void
-
-    @MainActor @Observable final class Highlight { var isOn = false }
-
-    init(@ViewBuilder content: @escaping (Bool) -> Content, drop: @escaping ([URL]) -> Void) {
-        self.content = content
-        self.drop = drop
-    }
-
-    var body: some View {
-        content(highlight.isOn)
-            .dropDestination(for: URL.self) { urls, _ in
-                let files = urls.filter(\.isFileURL)
-                guard !files.isEmpty else { return false }
-                drop(files)
-                return true
-            } isTargeted: { highlight.isOn = $0 }
+        let targeted = state.highlightedZone == title
+        VStack(spacing: 6) {
+            Image(systemName: symbol).font(.system(size: 24))
+            Text(verbatim: AppearanceTab.name(title)).font(.system(size: 12, weight: .medium))
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(.white.opacity(targeted ? 0.24 : 0.08), in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.white.opacity(0.3), style: StrokeStyle(dash: [5, 4])))
+        .dropDestination(for: URL.self) { urls, _ in
+            let files = urls.filter(\.isFileURL)
+            guard !files.isEmpty else { return false }
+            drop(files)
+            state.highlightedZone = nil
+            return true
+        } isTargeted: { inside in
+            if inside { state.highlightedZone = title } else if state.highlightedZone == title { state.highlightedZone = nil }
+        }
     }
 }
