@@ -47,6 +47,9 @@ final class NotchState {
         return nil
     }
 
+    /// Öffnet den Vollbild-Player.
+    @ObservationIgnored var showPlayer: (() -> Void)?
+
     /// Welche Unterkunft beim Ziehen gerade hervorgehoben ist.
     var highlightedZone: String?
 
@@ -74,7 +77,7 @@ final class NotchState {
             model.widgets.weather.refresh([place])
         }
         if isExpanded, !widgets.isEmpty { model.widgets.tick(widgets) }
-        if settings.idle == .playback { music.refresh() }
+        if settings.idle == .playback || isExpanded { music.refresh() }
     }
 
     /// Hängt Apps und Ordner an die Startseite.

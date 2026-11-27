@@ -539,3 +539,5 @@
 "notch.pin" = "Pin";
 "notch.clipboard.empty" = "Nothing copied yet";
 "notch.timer.done" = "Time is up";
+"notch.music.connect" = "Connect music";
+"player.open" = "Full-screen player";

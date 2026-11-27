@@ -214,6 +214,14 @@ struct NotchHomeView: View {
     let state: NotchState
 
     var body: some View {
+        HStack(spacing: 14) {
+            NotchMusicView(state: state)
+            items
+                .frame(maxWidth: .infinity)
+        }
+    }
+
+    @ViewBuilder private var items: some View {
         if state.settings.items.isEmpty {
             Text("notch.home.empty", bundle: .docky).opacity(0.6)
         } else {
