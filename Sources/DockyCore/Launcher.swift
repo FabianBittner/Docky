@@ -49,11 +49,24 @@ public struct LauncherSettings: Codable, Equatable, Sendable {
     public var hotKeyEnabled: Bool
     public var hotKey: HotKey
     public var corner: ScreenCorner
+    /// Zusätzlich durchsuchte Ordner.
+    public var extraFolders: [String]
+    /// Raster eines geöffneten Ordners, 5×3 bis 8×5.
+    public var folderColumns: Int
+    public var folderRows: Int
+
+    public static let folderColumnsRange = 5...8
+    public static let folderRowsRange = 3...5
 
     public init(
         isEnabled: Bool = true, hotKeyEnabled: Bool = true,
-        hotKey: HotKey = LauncherSettings.defaultHotKey, corner: ScreenCorner = .none
+        hotKey: HotKey = LauncherSettings.defaultHotKey, corner: ScreenCorner = .none,
+        extraFolders: [String] = [], folderColumns: Int = 6, folderRows: Int = 4
     ) {
+        func clamp(_ v: Int, _ r: ClosedRange<Int>) -> Int { min(max(v, r.lowerBound), r.upperBound) }
+        self.extraFolders = extraFolders
+        self.folderColumns = clamp(folderColumns, Self.folderColumnsRange)
+        self.folderRows = clamp(folderRows, Self.folderRowsRange)
         self.isEnabled = isEnabled
         self.hotKeyEnabled = hotKeyEnabled
         self.hotKey = hotKey
@@ -68,7 +81,10 @@ public struct LauncherSettings: Codable, Equatable, Sendable {
             isEnabled: c.tolerant(.isEnabled, d.isEnabled),
             hotKeyEnabled: c.tolerant(.hotKeyEnabled, d.hotKeyEnabled),
             hotKey: hotKey.isValid ? hotKey : d.hotKey,
-            corner: c.tolerant(.corner, d.corner)
+            corner: c.tolerant(.corner, d.corner),
+            extraFolders: c.tolerant(.extraFolders, d.extraFolders),
+            folderColumns: c.tolerant(.folderColumns, d.folderColumns),
+            folderRows: c.tolerant(.folderRows, d.folderRows)
         )
     }
 

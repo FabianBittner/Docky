@@ -2,21 +2,218 @@ import AppKit
 import DockyCore
 import Observation
 
+enum LauncherViewMode: Hashable { case grid, categories }
+
 /// Was der geöffnete Launcher zeigt; kein `@State`, siehe CLAUDE.md.
 @MainActor @Observable
 final class LauncherState {
     @ObservationIgnored let model: AppModel
     @ObservationIgnored var close: () -> Void = {}
+    @ObservationIgnored private let store: LauncherStore
+    @ObservationIgnored private var scanning: Task<Void, Never>?
+
     /// Höhe von Menüleiste bzw. Kameraaussparung.
     var topInset: CGFloat = 0
+    private(set) var apps: [InstalledApp] = []
+    private(set) var layout: LauncherLayout
+    @ObservationIgnored private(set) var systemDates: [String: Date] = [:]
+
+    var viewMode = LauncherViewMode.grid
+    var page = 0
+    /// Einträge je Seite; ergibt sich aus der Fenstergröße.
+    @ObservationIgnored var pageSize = 35
+    var isSelecting = false
+    var selection: Set<String> = []
+    var openFolder: String?
+    var folderPage = 0
+    /// Eintrag, der gerade umbenannt wird, und der Text dazu.
+    var renaming: String?
+    var renameText = ""
+    var dropTarget: String?
 
     init(model: AppModel) {
         self.model = model
+        store = LauncherStore(fileURL: model.fileURL.deletingLastPathComponent().appending(path: "launcher.json"))
+        layout = store.load()
     }
 
     /// Beim Öffnen.
-    func prepare() {}
+    func prepare() {
+        page = 0
+        isSelecting = false
+        selection = []
+        openFolder = nil
+        renaming = nil
+        viewMode = .grid
+        rescan()
+    }
+
+    func rescan() {
+        let extra = model.document.settings.launcher.extraFolders.map { URL(filePath: $0) }
+        scanning?.cancel()
+        scanning = Task { [weak self] in
+            let (found, dates) = await Task.detached(priority: .userInitiated) {
+                let found = AppScanner.scan(AppScanner.standardDirectories + extra)
+                var dates: [String: Date] = [:]
+                for app in found {
+                    if let item = MDItemCreate(nil, app.path as CFString),
+                       let date = MDItemCopyAttribute(item, kMDItemLastUsedDate) as? Date {
+                        dates[app.path] = date
+                    }
+                }
+                return (found, dates)
+            }.value
+            guard let self, !Task.isCancelled else { return }
+            systemDates = dates
+            if apps != found { apps = found }
+            change { $0.add(found) }
+        }
+    }
+
+    /// Ändert die Anordnung und speichert sie gleich.
+    func change(_ body: (inout LauncherLayout) -> Void) {
+        var next = layout
+        body(&next)
+        guard next != layout else { return }
+        layout = next
+        try? store.save(next)
+    }
+
+    // MARK: - Lesen
+
+    var appsByPath: [String: InstalledApp] {
+        Dictionary(apps.map { ($0.path, $0) }, uniquingKeysWith: { a, _ in a })
+    }
+
+    var items: [LauncherItem] { layout.visible(installed: Set(apps.map(\.path))) }
+
+    func name(_ path: String) -> String {
+        layout.names[path] ?? appsByPath[path]?.name
+            ?? URL(filePath: path).deletingPathExtension().lastPathComponent
+    }
+
+    func title(_ item: LauncherItem) -> String {
+        switch item {
+        case let .app(path): name(path)
+        case let .folder(folder): folder.name
+        }
+    }
+
+    @ObservationIgnored private let icons = NSCache<NSString, NSImage>()
+
+    func icon(_ path: String) -> NSImage {
+        if let cached = icons.object(forKey: path as NSString) { return cached }
+        let image = NSWorkspace.shared.icon(forFile: path)
+        icons.setObject(image, forKey: path as NSString)
+        return image
+    }
+
+    // MARK: - Aktionen
+
+    func open(_ path: String) {
+        change { $0.recordOpen(path, at: Date()) }
+        close()
+        AppActions.open(bundleID: appsByPath[path]?.bundleID ?? "", path: path)
+    }
+
+    func click(_ item: LauncherItem, command: Bool) {
+        if isSelecting || command {
+            isSelecting = true
+            selection.formSymmetricDifference([item.id])
+            return
+        }
+        switch item {
+        case let .app(path): open(path)
+        case .folder:
+            folderPage = 0
+            openFolder = item.id
+        }
+    }
+
+    /// Ein gezogener Eintrag nimmt die übrige Auswahl mit.
+    private func dragged(_ id: String) -> Set<String> {
+        selection.contains(id) ? selection : [id]
+    }
+
+    /// `position` ist die Stelle im Zielfeld von 0 (links) bis 1.
+    func drop(_ id: String, on target: String, position: CGFloat) -> Bool {
+        guard layout.item(id) != nil else { return false }
+        let ids = dragged(id)
+        guard !ids.contains(target) else { return false }
+        let onlyApps = ids.allSatisfy { layout.item($0).map { if case .app = $0 { true } else { false } } ?? false }
+        change { layout in
+            if onlyApps, position > 0.28, position < 0.72 {
+                layout.combine(ids, onto: target, folderName: String(localized: "launcher.newFolder", bundle: .docky))
+            } else {
+                layout.move(ids, next: target, after: position >= 0.5)
+            }
+        }
+        selection = []
+        return true
+    }
+
+    func groupSelection() {
+        change { $0.group(selection, folderName: String(localized: "launcher.newFolder", bundle: .docky)) }
+        selection = []
+        isSelecting = false
+    }
+
+    func hideSelection() {
+        let paths = Set(items.filter { selection.contains($0.id) }.flatMap(\.apps))
+        change { $0.hide(paths) }
+        selection = []
+        isSelecting = false
+    }
+
+    func startRenaming(_ id: String, current: String) {
+        renameText = current
+        renaming = id
+    }
+
+    func finishRenaming() {
+        if let renaming { change { $0.rename(renaming, to: renameText) } }
+        renaming = nil
+    }
+
+    func sortByName() {
+        change { layout in
+            let names = Dictionary(layout.items.flatMap(\.apps).map { ($0, name($0)) }, uniquingKeysWith: { a, _ in a })
+            layout.sortByName { names[$0] ?? $0 }
+        }
+        page = 0
+    }
+
+    func groupAutomatically() {
+        let apps = apps
+        change { $0.groupAutomatically(apps) { LauncherState.title($0) } }
+        page = 0
+    }
+
+    func addToDock(_ path: String) {
+        guard let item = DockItem.app(at: URL(filePath: path)) else { return }
+        model.document.insert([item], at: model.document.items.count)
+    }
+
+    func turnPage(by offset: Int) {
+        let count = LauncherLayout.pages(items, size: pageSize).count
+        page = min(max(page + offset, 0), count - 1)
+    }
 
     /// Esc: erst Untergeordnetes schließen, dann den Launcher.
-    func cancel() { close() }
+    func cancel() {
+        if renaming != nil {
+            renaming = nil
+        } else if openFolder != nil {
+            openFolder = nil
+        } else if isSelecting {
+            isSelecting = false
+            selection = []
+        } else {
+            close()
+        }
+    }
+
+    static func title(_ category: AppCategory) -> String {
+        Bundle.docky.localizedString(forKey: "category.\(category.rawValue)", value: nil, table: nil)
+    }
 }

@@ -12,6 +12,9 @@ final class LauncherController {
     private var corner = HotCornerDetector()
     private var monitors: [Any] = []
     private var observers: [any NSObjectProtocol] = []
+    private var keyMonitor: Any?
+    private var scrolled: CGFloat = 0
+    private var turned = false
 
     init(model: AppModel) {
         self.model = model
@@ -88,10 +91,46 @@ final class LauncherController {
         window.contentView = NSHostingView(rootView: LauncherView(state: state))
         window.setFrame(screen.frame, display: true)
         window.makeKeyAndOrderFront(nil)
+        // Pfeile und Wischen blättern.
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .scrollWheel]) { [weak self] event in
+            let handled = MainActor.assumeIsolated { self?.handle(event) ?? false }
+            return handled ? nil : event
+        }
+    }
+
+    private func handle(_ event: NSEvent) -> Bool {
+        guard event.window === window, state.viewMode == .grid, state.openFolder == nil, state.renaming == nil
+        else { return false }
+        if event.type == .keyDown {
+            switch event.keyCode {
+            case 123: state.turnPage(by: -1)
+            case 124: state.turnPage(by: 1)
+            default: return false
+            }
+            return true
+        }
+        if event.phase == .began {
+            scrolled = 0
+            turned = false
+        }
+        // Je Geste höchstens eine Seite.
+        if turned { return true }
+        // Nachlauf nach dem Loslassen nicht mitzählen.
+        guard event.momentumPhase.isEmpty, abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY) else { return false }
+        scrolled += event.scrollingDeltaX * (event.hasPreciseScrollingDeltas ? 1 : 40)
+        if abs(scrolled) > 80 {
+            state.turnPage(by: scrolled < 0 ? 1 : -1)
+            turned = event.hasPreciseScrollingDeltas
+            scrolled = 0
+        }
+        return true
     }
 
     func close() {
         guard isOpen else { return }
+        if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
+        keyMonitor = nil
+        state.finishRenaming()
         window.orderOut(nil)
         // Nichts weiterzeichnen, solange er zu ist.
         window.contentView = nil

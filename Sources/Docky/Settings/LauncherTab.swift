@@ -1,3 +1,4 @@
+import AppKit
 import DockyCore
 import SwiftUI
 
@@ -33,7 +34,50 @@ struct LauncherTab: View {
             } footer: {
                 Text("launcher.gesture.hint", bundle: .docky)
             }
+            Section {
+                Picker(selection: settings.folderColumns) {
+                    ForEach(Array(LauncherSettings.folderColumnsRange), id: \.self) { Text(verbatim: "\($0)").tag($0) }
+                } label: {
+                    Text("launcher.folderColumns", bundle: .docky)
+                }
+                Picker(selection: settings.folderRows) {
+                    ForEach(Array(LauncherSettings.folderRowsRange), id: \.self) { Text(verbatim: "\($0)").tag($0) }
+                } label: {
+                    Text("launcher.folderRows", bundle: .docky)
+                }
+            } header: {
+                Text("launcher.folderGrid", bundle: .docky)
+            }
+            Section {
+                ForEach(settings.wrappedValue.extraFolders, id: \.self) { path in
+                    LabeledContent {
+                        Button {
+                            model.document.settings.launcher.extraFolders.removeAll { $0 == path }
+                        } label: { Image(systemName: "minus.circle") }
+                        .buttonStyle(.borderless)
+                    } label: {
+                        Text(verbatim: path).truncationMode(.middle)
+                    }
+                }
+                Button { addFolder() } label: { Text("launcher.addAppFolder", bundle: .docky) }
+            } header: {
+                Text("launcher.appFolders", bundle: .docky)
+            }
         }
         .formStyle(.grouped)
+    }
+
+    private func addFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = true
+        guard panel.runModal() == .OK else { return }
+        for url in panel.urls {
+            let path = url.path(percentEncoded: false)
+            if !model.document.settings.launcher.extraFolders.contains(path) {
+                model.document.settings.launcher.extraFolders.append(path)
+            }
+        }
     }
 }
