@@ -75,7 +75,9 @@ final class NotchWindow {
     }
 
     private var collapsedFrame: CGRect {
-        NotchGeometry.collapsed(cutout: cutout, showsWings: state.showsWings)
+        state.model.notices.current != nil
+            ? NotchGeometry.notice(cutout: cutout)
+            : NotchGeometry.collapsed(cutout: cutout, showsWings: state.showsWings)
     }
 
     func layout() {
@@ -216,6 +218,7 @@ final class NotchController {
                 window.apply()
             }
         }
+        model.notices.apply(enabled: !windows.isEmpty)
         watch(!windows.isEmpty)
         checkFullScreen()
     }
@@ -244,7 +247,7 @@ final class NotchController {
         }) {
             monitors.append(monitor)
         }
-        let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
         timer.tolerance = 0.3
@@ -258,10 +261,10 @@ final class NotchController {
         _ = model.countdown
         for window in windows.values {
             // Zugeklappt seltener nachsehen.
-            if window.state.isExpanded ? ticks % 2 == 0 : ticks % 5 == 0 { window.state.refresh() }
+            if window.state.isExpanded ? ticks % 4 == 0 : ticks % 10 == 0 { window.state.refresh() }
             if !window.state.isExpanded { window.layout() }
         }
-        if ticks % 2 == 0 { checkFullScreen() }
+        if ticks % 4 == 0 { checkFullScreen() }
     }
 
     private func checkFullScreen() {

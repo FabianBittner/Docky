@@ -45,6 +45,7 @@ struct NotchSettingsTab: View {
                     place: settings.weatherPlace, service: model.widgets.weather, search: model.notchPlaceSearch
                 )
             }
+            NoticeSection(model: model)
             Section {
                 Picker(selection: settings.background) {
                     ForEach(NotchBackground.allCases, id: \.self) {
@@ -128,5 +129,67 @@ struct NotchSettingsTab: View {
         panel.directoryURL = URL(filePath: "/Applications")
         guard panel.runModal() == .OK else { return }
         NotchState(model: model).pin(panel.urls)
+    }
+}
+
+private struct NoticeSection: View {
+    @Bindable var model: AppModel
+
+    var body: some View {
+        let notices = $model.document.settings.notch.notices
+        let current = notices.wrappedValue
+        Section {
+            ForEach(NoticeKind.allCases, id: \.self) { kind in
+                Toggle(isOn: Binding(
+                    get: { current.enabled.contains(kind) },
+                    set: { on in
+                        if on { notices.wrappedValue.enabled.insert(kind) } else { notices.wrappedValue.enabled.remove(kind) }
+                        if on, kind == .events { model.widgets.calendar.requestAccess() }
+                    }
+                )) {
+                    Text(verbatim: AppearanceTab.name("notice.kind.\(kind.rawValue)"))
+                    if kind == .bluetooth { Text("notice.kind.bluetooth.hint", bundle: .docky) }
+                    if kind == .events, model.widgets.calendar.access != .granted {
+                        Text("calendar.permission", bundle: .docky)
+                    }
+                }
+            }
+            // Nicht umsetzbar, aber sichtbar mit Begründung.
+            LabeledContent {
+                Text("notice.unavailable", bundle: .docky)
+            } label: {
+                Text("notice.kind.focus", bundle: .docky)
+                Text("notice.kind.focus.hint", bundle: .docky)
+            }
+            LabeledContent {
+                Text("notice.unavailable", bundle: .docky)
+            } label: {
+                Text("notice.kind.messages", bundle: .docky)
+                Text("notice.kind.messages.hint", bundle: .docky)
+            }
+            Stepper(value: notices.duration, in: NoticeSettings.durationRange) {
+                Text("notice.duration \(Int(current.duration))", bundle: .docky)
+            }
+            if current.enabled.contains(.battery) {
+                Stepper(value: notices.lowBattery, in: NoticeSettings.thresholdRange, step: 5) {
+                    Text("notice.low \(current.lowBattery)", bundle: .docky)
+                }
+                Stepper(value: notices.criticalBattery, in: NoticeSettings.thresholdRange, step: 5) {
+                    Text("notice.critical \(current.criticalBattery)", bundle: .docky)
+                }
+            }
+            if current.enabled.contains(.bluetooth) {
+                Stepper(value: notices.accessoryBattery, in: NoticeSettings.thresholdRange, step: 5) {
+                    Text("notice.accessory \(current.accessoryBattery)", bundle: .docky)
+                }
+            }
+            if current.enabled.contains(.events) {
+                Stepper(value: notices.eventLeadMinutes, in: NoticeSettings.leadRange) {
+                    Text("notice.lead \(current.eventLeadMinutes)", bundle: .docky)
+                }
+            }
+        } header: {
+            Text("notice.title", bundle: .docky)
+        }
     }
 }

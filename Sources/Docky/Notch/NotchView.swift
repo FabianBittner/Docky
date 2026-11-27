@@ -38,6 +38,12 @@ struct NotchView: View {
                     .frame(height: state.cutout.height)
                     .contentShape(Rectangle())
                     .onTapGesture(perform: onClick)
+                if let notice = state.model.notices.current {
+                    NoticeView(notice: notice) {
+                        NoticeView.open(notice.message, model: state.model)
+                        state.model.notices.dismiss()
+                    }
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

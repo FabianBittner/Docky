@@ -34,6 +34,7 @@ public struct NotchSettings: Codable, Equatable, Sendable {
     /// Widgets, Apps und Ordner auf der Startseite.
     public var items: [DockItem]
     public var weatherPlace: WeatherPlace?
+    public var notices = NoticeSettings()
 
     public static var defaultItems: [DockItem] {
         // Feste Kennung, damit zwei Standardeinstellungen gleich sind.
@@ -78,6 +79,7 @@ public struct NotchSettings: Codable, Equatable, Sendable {
             hidesFromCapture: c.tolerant(.hidesFromCapture, d.hidesFromCapture),
             items: items, weatherPlace: c.tolerant(.weatherPlace, nil)
         )
+        notices = c.tolerant(.notices, d.notices)
     }
 }
 
@@ -92,6 +94,12 @@ public enum NotchGeometry {
         let width = screen.width - leftArea.width - rightArea.width
         guard width > 0 else { return nil }
         return CGRect(x: screen.minX + leftArea.width, y: screen.maxY - topInset, width: width, height: topInset)
+    }
+
+    /// Für einen Hinweis: etwas breiter und unter die Aussparung verlängert.
+    public static func notice(cutout: CGRect) -> CGRect {
+        let frame = cutout.insetBy(dx: -wing, dy: 0)
+        return CGRect(x: frame.minX, y: frame.minY - 30, width: frame.width, height: frame.height + 30)
     }
 
     public static func collapsed(cutout: CGRect, showsWings: Bool) -> CGRect {
