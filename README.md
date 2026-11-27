@@ -54,6 +54,7 @@ Neubau erneut verlangen.
 | Dateien und Ordner | Inhalte von Ordnern, Downloads, Screenshots |
 | Festplattenvollzugriff | Papierkorb ansehen und zurücklegen |
 | Bedienungshilfen | Safari: neues (privates) Fenster; Tool-Bar: Bildschirm sperren |
+| Systemaudio aufnehmen | Leuchtrand zum Takt (standardmäßig aus; nur Pegelmessung) |
 | Bluetooth | Notch-Hinweise zu Geräten (standardmäßig aus) |
 | Kalender | Termine im Kalender-Widget |
 | Automation | Spotify und Apple Music (Einstellungen → Musik → „Verbinden“); Dunkelmodus umschalten |

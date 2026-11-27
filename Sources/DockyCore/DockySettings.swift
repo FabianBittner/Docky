@@ -73,6 +73,7 @@ public struct DockySettings: Codable, Equatable, Sendable {
     public var wallpaper: WallpaperSettings
     public var launcher: LauncherSettings
     public var notch: NotchSettings
+    public var player: PlayerSettings
 
     public init(
         dockEnabled: Bool = true,
@@ -96,7 +97,8 @@ public struct DockySettings: Codable, Equatable, Sendable {
         pomodoro: PomodoroSettings = PomodoroSettings(),
         wallpaper: WallpaperSettings = WallpaperSettings(),
         launcher: LauncherSettings = LauncherSettings(),
-        notch: NotchSettings = NotchSettings()
+        notch: NotchSettings = NotchSettings(),
+        player: PlayerSettings = PlayerSettings()
     ) {
         self.dockEnabled = dockEnabled
         self.position = position
@@ -120,6 +122,7 @@ public struct DockySettings: Codable, Equatable, Sendable {
         self.wallpaper = wallpaper
         self.launcher = launcher
         self.notch = notch
+        self.player = player
     }
 
     /// Fehlende oder unbrauchbare Felder (z. B. eine unbekannte Position) fallen auf die Defaults zurück.
@@ -152,7 +155,8 @@ public struct DockySettings: Codable, Equatable, Sendable {
             pomodoro: value(.pomodoro, defaults.pomodoro),
             wallpaper: value(.wallpaper, defaults.wallpaper),
             launcher: value(.launcher, defaults.launcher),
-            notch: value(.notch, defaults.notch)
+            notch: value(.notch, defaults.notch),
+            player: value(.player, defaults.player)
         )
     }
 

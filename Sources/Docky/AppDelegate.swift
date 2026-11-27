@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var dockController: DockController?
     private var launcher: LauncherController?
     private var notch: NotchController?
+    private var player: PlayerController?
     private var appleDock: AppleDockController?
     private var signalSources: [any DispatchSourceSignal] = []
 
@@ -28,6 +29,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             showLauncher: { [weak self] in self?.launcher?.toggle() }
         )
         launcher = LauncherController(model: model)
+        let player = PlayerController(model: model)
+        self.player = player
+        model.showPlayer = { [weak player] in player?.open() }
         notch = NotchController(model: model)
         terminateOnSignals()
     }

@@ -38,6 +38,10 @@ final class NotchWindow {
         state = NotchState(model: model)
         self.screen = screen
         self.cutout = cutout
+        state.showPlayer = { [weak self] in
+            self?.collapse()
+            model.showPlayer()
+        }
         panel.contentView = FirstMouseHostingView(rootView: NotchView(state: state, onClick: { [weak self] in
             self?.expand()
         }))

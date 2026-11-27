@@ -44,6 +44,11 @@ final class AppModel {
     }
     @ObservationIgnored let launcherPlaceSearch = PlaceSearch()
     @ObservationIgnored let notchPlaceSearch = PlaceSearch()
+    /// Pegel des Systemtons für Leuchtrand und Player.
+    @ObservationIgnored let audioMeter = AudioMeter()
+    /// Vom `AppDelegate` gesetzt.
+    @ObservationIgnored var showPlayer: () -> Void = {}
+
     /// Hinweise in der Notch.
     @ObservationIgnored private(set) lazy var notices = NoticeCenter(model: self)
 

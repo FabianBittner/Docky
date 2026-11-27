@@ -56,6 +56,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <string>Docky zeigt deine nächsten Termine im Kalender-Widget.</string>
     <key>NSBluetoothAlwaysUsageDescription</key>
     <string>Docky meldet in der Notch, wenn sich Bluetooth-Geräte verbinden oder trennen.</string>
+    <key>NSAudioCaptureUsageDescription</key>
+    <string>Docky misst die Lautstärke des Systemtons für den Leuchtrand. Nichts wird gespeichert.</string>
     <key>NSAppleEventsUsageDescription</key>
     <string>Docky steuert Spotify und Apple Music und schaltet auf Wunsch den Dunkelmodus um.</string>
     <key>LSUIElement</key>
@@ -73,11 +75,13 @@ for LANGUAGE in de en; do
         MUSIC="Docky steuert Spotify und Apple Music und schaltet auf Wunsch den Dunkelmodus um."
         CALENDAR="Docky zeigt deine nächsten Termine im Kalender-Widget."
         BLUETOOTH="Docky meldet in der Notch, wenn sich Bluetooth-Geräte verbinden oder trennen."
+        AUDIO="Docky misst die Lautstärke des Systemtons für den Leuchtrand. Nichts wird gespeichert."
     else
         REASON="Docky shows the contents of folders you add to the dock."
         MUSIC="Docky controls Spotify and Apple Music and toggles dark mode on request."
         CALENDAR="Docky shows your upcoming events in the calendar widget."
         BLUETOOTH="Docky shows in the notch when Bluetooth devices connect or disconnect."
+        AUDIO="Docky measures the system audio level for the edge glow. Nothing is stored."
     fi
     mkdir -p "$APP/Contents/Resources/$LANGUAGE.lproj"
     for KEY in NSDesktopFolderUsageDescription NSDocumentsFolderUsageDescription NSDownloadsFolderUsageDescription NSRemovableVolumesUsageDescription NSNetworkVolumesUsageDescription; do
@@ -86,6 +90,8 @@ for LANGUAGE in de en; do
     printf '"NSCalendarsFullAccessUsageDescription" = "%s";\n' "$CALENDAR" \
         >> "$APP/Contents/Resources/$LANGUAGE.lproj/InfoPlist.strings"
     printf '"NSBluetoothAlwaysUsageDescription" = "%s";\n' "$BLUETOOTH" \
+        >> "$APP/Contents/Resources/$LANGUAGE.lproj/InfoPlist.strings"
+    printf '"NSAudioCaptureUsageDescription" = "%s";\n' "$AUDIO" \
         >> "$APP/Contents/Resources/$LANGUAGE.lproj/InfoPlist.strings"
     printf '"NSAppleEventsUsageDescription" = "%s";\n' "$MUSIC" \
         >> "$APP/Contents/Resources/$LANGUAGE.lproj/InfoPlist.strings"

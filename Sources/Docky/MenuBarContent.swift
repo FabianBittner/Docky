@@ -32,6 +32,11 @@ struct MenuBarContent: View {
         }
         .disabled(!model.document.settings.launcher.isEnabled)
         Button {
+            model.showPlayer()
+        } label: {
+            Text("menu.player", bundle: .docky)
+        }
+        Button {
             showClipboard()
         } label: {
             Text("menu.clipboard", bundle: .docky)

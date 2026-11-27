@@ -140,6 +140,10 @@ extension DockContainerView {
             }
         case let .widget(widget):
             if widget.kind == .pomodoro { addPomodoroItems(to: menu) }
+            if widget.kind == .music {
+                let model = state.model
+                menu.addItem(ActionMenuItem("menu.player") { model.showPlayer() })
+            }
             menu.addItem(ActionMenuItem("menu.editWidget") { [weak self] in
                 self?.onEditWidget?(item.id)
             })
