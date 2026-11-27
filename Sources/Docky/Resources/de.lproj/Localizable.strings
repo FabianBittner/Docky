@@ -195,7 +195,7 @@
 "system.thermal.1" = "Warm";
 "system.thermal.2" = "Heiß";
 "system.thermal.3" = "Kritisch";
-"system.thermal.hint" = "macOS gibt ohne Administratorrechte keine Grad-Werte heraus. Docky zeigt den Wärmezustand, den macOS meldet.";
+"system.thermal.hint" = "Gezeigt wird der wärmste Sensor des Chips. Lässt er sich nicht lesen, erscheint der Wärmezustand, den macOS meldet.";
 
 "tab.music" = "Musik";
 "music.connect" = "Verbinden";

@@ -60,7 +60,10 @@ Sitzt an der Kameraaussparung, auf anderen Bildschirmen als Pille, und klappt be
 (wahlweise beim Darüberfahren). Unter Einstellungen → Notch je Bildschirm abschaltbar.
 
 ## Grenzen
-- Keine privaten APIs. Deshalb fehlen die Pinch-Geste, die Bildschirmhelligkeit, der Fokus-Status
+- Die Chiptemperatur liest Docky über eine private Schnittstelle (`IOHIDEventSystemClient`),
+  weil macOS Grad-Werte sonst nicht ohne Administratorrechte herausgibt. Nach einem
+  macOS-Update kann das ausfallen; dann zeigt das Widget den Wärmezustand.
+- Sonst keine privaten APIs. Deshalb fehlen die Pinch-Geste, die Bildschirmhelligkeit, der Fokus-Status
   und Nachrichten in der Notch.
 - Das Hintergrundbild lässt sich nur für den sichtbaren Space setzen.
 - „Bei Aufnahme ausblenden“ wird nicht von allen Aufnahmeprogrammen beachtet.

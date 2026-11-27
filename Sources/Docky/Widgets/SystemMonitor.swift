@@ -2,7 +2,8 @@ import DockyCore
 import Foundation
 import Observation
 
-/// Misst Prozessor, Speicher, Netz und Platte über öffentliche Schnittstellen ohne Root.
+/// Misst Prozessor, Speicher, Netz und Platte über öffentliche Schnittstellen ohne Root; nur die
+/// Grad-Werte kommen aus einer privaten, siehe `ChipSensors`.
 /// Läuft nur, solange ein System-Widget zu sehen ist.
 @MainActor @Observable
 final class SystemMonitor {
@@ -17,10 +18,14 @@ final class SystemMonitor {
     private(set) var diskTotal: Double = 0
     private(set) var thermal = ProcessInfo.ThermalState.nominal
     private(set) var thermalHistory = SampleHistory()
+    /// Chiptemperatur in °C, `nil` ohne lesbare Sensoren.
+    private(set) var celsius: Double?
+    private(set) var celsiusHistory = SampleHistory()
 
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var ticks: CPUTicks?
     @ObservationIgnored private var interfaces: (bytes: [String: InterfaceBytes], time: TimeInterval)?
+    @ObservationIgnored private lazy var sensors = ChipSensors()
     @ObservationIgnored private var diskSampled: TimeInterval = -1000
 
     func start() {
@@ -67,6 +72,8 @@ final class SystemMonitor {
         }
         thermal = ProcessInfo.processInfo.thermalState
         thermalHistory.append(Double(thermal.rawValue) / 3)
+        celsius = sensors?.chipTemperature()
+        if let celsius { celsiusHistory.append(ChipTemperature.level(celsius)) }
         let time = ProcessInfo.processInfo.systemUptime
         // Der freie Platz ändert sich langsam und ist teurer zu erfragen.
         if time - diskSampled >= 30 {

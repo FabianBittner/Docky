@@ -195,7 +195,7 @@
 "system.thermal.1" = "Fair";
 "system.thermal.2" = "Serious";
 "system.thermal.3" = "Critical";
-"system.thermal.hint" = "macOS doesn’t expose degrees without administrator rights. Docky shows the thermal state macOS reports.";
+"system.thermal.hint" = "Shows the hottest sensor on the chip. If it can’t be read, you see the thermal state macOS reports.";
 
 "tab.music" = "Music";
 "music.connect" = "Connect";

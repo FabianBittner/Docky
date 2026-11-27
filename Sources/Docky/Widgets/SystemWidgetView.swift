@@ -94,6 +94,13 @@ struct SystemWidgetView: View {
                 caption: String(localized: "system.free", bundle: .docky), series: [], ceiling: 1
             )
         case .temperature:
+            if let monitor, let celsius = monitor.celsius {
+                return Reading(
+                    level: ChipTemperature.level(celsius), value: Temperature.text(celsius, fahrenheit: nil),
+                    caption: "", series: [monitor.celsiusHistory.values], ceiling: 1
+                )
+            }
+            // Ohne Sensoren der Wärmezustand, den macOS meldet.
             let state = monitor?.thermal ?? .nominal
             let key = "system.thermal.\(state.rawValue)"
             return Reading(
