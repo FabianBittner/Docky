@@ -53,3 +53,31 @@ struct NotchTests {
         #expect(try JSONDecoder().decode(NotchSettings.self, from: Data(json.utf8)).items.count == 1)
     }
 }
+
+struct IslandTests {
+    private let screen = CGRect(x: 1512, y: 0, width: 2560, height: 1440)
+
+    @Test func islandSitsBelowTheTopEdge() throws {
+        let placed = try #require(NotchGeometry.placement(
+            screenID: "x", screen: screen, cutout: nil, menuBarHeight: 30, settings: NotchSettings()
+        ))
+        #expect(placed.isIsland)
+        #expect(placed.frame.maxY == 1437 && placed.frame.height == 24 && placed.frame.midX == screen.midX)
+        let open = NotchGeometry.expanded(cutout: placed.frame, screen: screen, width: 500, height: 200)
+        #expect(open.maxY == placed.frame.maxY)
+        #expect(NotchGeometry.island(screen: screen, menuBarHeight: 0).height == 22)
+    }
+
+    @Test func screensCanBeSwitchedOff() {
+        let cutout = CGRect(x: 600, y: 950, width: 180, height: 32)
+        func place(_ id: String, _ cut: CGRect?, _ settings: NotchSettings) -> Bool? {
+            NotchGeometry.placement(screenID: id, screen: screen, cutout: cut, menuBarHeight: 30, settings: settings)?.isIsland
+        }
+        #expect(place("a", cutout, NotchSettings()) == false)
+        #expect(place("a", cutout, NotchSettings(disabledScreens: ["a"])) == nil)
+        #expect(place("b", nil, NotchSettings(disabledScreens: ["a"])) == true)
+        #expect(place("b", nil, NotchSettings(showsIsland: false)) == nil)
+        #expect(place("b", cutout, NotchSettings(showsIsland: false)) == false)
+        #expect(place("a", cutout, NotchSettings(isEnabled: false)) == nil)
+    }
+}

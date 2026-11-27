@@ -189,31 +189,35 @@ final class NotchController {
         apply()
     }
 
-    /// Bildschirme, die eine Notch bekommen, samt Lage.
-    private func targets() -> [(NSScreen, CGRect)] {
+    /// Bildschirme, die eine Notch oder Pille bekommen, samt Lage.
+    private func targets() -> [(screen: NSScreen, frame: CGRect, isIsland: Bool)] {
         let settings = model.document.settings.notch
-        guard settings.isEnabled else { return [] }
-        let screens = NSScreen.screens.filter { settings.screen == nil || $0.identifier == settings.screen }
-        return screens.compactMap { screen in
-            NotchGeometry.cutout(
+        return NSScreen.screens.compactMap { screen in
+            let cutout = NotchGeometry.cutout(
                 screen: screen.frame, topInset: screen.safeAreaInsets.top,
                 leftArea: screen.auxiliaryTopLeftArea, rightArea: screen.auxiliaryTopRightArea
-            ).map { (screen, $0) }
+            )
+            return NotchGeometry.placement(
+                screenID: screen.identifier, screen: screen.frame, cutout: cutout,
+                menuBarHeight: screen.frame.maxY - screen.visibleFrame.maxY, settings: settings
+            ).map { (screen, $0.frame, $0.isIsland) }
         }
     }
 
     func apply() {
         let targets = targets()
-        let wanted = Set(targets.map { $0.0.identifier })
+        let wanted = Set(targets.map(\.screen.identifier))
         for (id, window) in windows where !wanted.contains(id) {
             window.close()
             windows[id] = nil
         }
-        for (screen, cutout) in targets {
+        for (screen, cutout, isIsland) in targets {
             if let window = windows[screen.identifier] {
+                window.state.isIsland = isIsland
                 window.move(to: screen, cutout: cutout)
             } else {
                 let window = NotchWindow(model: model, screen: screen, cutout: cutout)
+                window.state.isIsland = isIsland
                 windows[screen.identifier] = window
                 window.apply()
             }

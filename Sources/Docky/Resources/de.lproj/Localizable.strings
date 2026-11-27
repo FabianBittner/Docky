@@ -511,8 +511,6 @@
 "notch.open" = "Aufklappen";
 "notch.open.hover" = "Beim Darüberfahren";
 "notch.open.click" = "Beim Klick";
-"notch.screen" = "Bildschirm";
-"notch.screen.automatic" = "Automatisch";
 "notch.hideFullScreen" = "In Vollbild-Apps und -Spielen ausblenden";
 "notch.hideCapture" = "Bei Bildschirmaufnahmen ausblenden";
 "notch.hideCapture.hint" = "Neuere Aufnahmeprogramme können die Notch trotzdem erfassen.";
@@ -573,3 +571,6 @@
 "notice.deviceLow %@ %lld" = "%1$@ – nur noch %2$lld %%";
 "notice.event %@ %lld" = "%1$@ in %2$lld Min.";
 "notice.download %@" = "%@ geladen";
+"notch.island" = "Pille auf Bildschirmen ohne Aussparung";
+"notch.island.hint" = "Freistehend oben in der Mitte, mit demselben Verhalten";
+"notch.screens" = "Bildschirme";

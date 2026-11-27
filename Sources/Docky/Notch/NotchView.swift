@@ -1,9 +1,10 @@
 import DockyCore
 import SwiftUI
 
-/// Oben bündig mit dem Bildschirm, unten abgerundet.
+/// Oben bündig mit dem Bildschirm, unten abgerundet; als Pille ringsum.
 struct NotchShape: Shape {
     var radius: CGFloat
+    var roundsTop = false
 
     var animatableData: CGFloat {
         get { radius }
@@ -13,7 +14,10 @@ struct NotchShape: Shape {
     func path(in rect: CGRect) -> Path {
         Path(
             roundedRect: rect,
-            cornerRadii: RectangleCornerRadii(bottomLeading: radius, bottomTrailing: radius),
+            cornerRadii: RectangleCornerRadii(
+                topLeading: roundsTop ? radius : 0, bottomLeading: radius,
+                bottomTrailing: radius, topTrailing: roundsTop ? radius : 0
+            ),
             style: .continuous
         )
     }
@@ -48,7 +52,9 @@ struct NotchView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background { NotchSurface(state: state, expanded: expanded) }
-        .clipShape(NotchShape(radius: expanded ? 24 : 10))
+        .clipShape(NotchShape(
+            radius: expanded ? 24 : state.isIsland ? state.cutout.height / 2 : 10, roundsTop: state.isIsland
+        ))
         .foregroundStyle(.white)
         .environment(\.colorScheme, .dark)
     }

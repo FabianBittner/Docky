@@ -10,6 +10,8 @@ final class NotchState {
     /// Höhe und Breite der Aussparung.
     var cutout = CGSize(width: 190, height: 32)
     var tab = NotchTab.home
+    /// Freistehende Pille statt Aussparung.
+    var isIsland = false
     /// Dateien werden über die Notch gezogen.
     var isDraggingFiles = false
 

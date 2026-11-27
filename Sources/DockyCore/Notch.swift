@@ -27,8 +27,10 @@ public struct NotchSettings: Codable, Equatable, Sendable {
     public var image: String?
     public var width: Double
     public var height: Double
-    /// Bildschirm; `nil` nimmt den mit Kameraaussparung.
-    public var screen: String?
+    /// Auf diesen Bildschirmen erscheint nichts.
+    public var disabledScreens: Set<String>
+    /// Pille auf Bildschirmen ohne Kameraaussparung.
+    public var showsIsland: Bool
     public var hidesInFullScreen: Bool
     public var hidesFromCapture: Bool
     /// Widgets, Apps und Ordner auf der Startseite.
@@ -47,7 +49,7 @@ public struct NotchSettings: Codable, Equatable, Sendable {
     public init(
         isEnabled: Bool = true, opensOnHover: Bool = true, idle: NotchIdle = .playback,
         background: NotchBackground = .black, image: String? = nil, width: Double = 580, height: Double = 190,
-        screen: String? = nil, hidesInFullScreen: Bool = true, hidesFromCapture: Bool = false,
+        disabledScreens: Set<String> = [], showsIsland: Bool = true, hidesInFullScreen: Bool = true, hidesFromCapture: Bool = false,
         items: [DockItem] = NotchSettings.defaultItems, weatherPlace: WeatherPlace? = nil
     ) {
         func clamp(_ v: Double, _ r: ClosedRange<Double>) -> Double { min(max(v, r.lowerBound), r.upperBound) }
@@ -58,7 +60,8 @@ public struct NotchSettings: Codable, Equatable, Sendable {
         self.image = image
         self.width = clamp(width, Self.widthRange)
         self.height = clamp(height, Self.heightRange)
-        self.screen = screen
+        self.disabledScreens = disabledScreens
+        self.showsIsland = showsIsland
         self.hidesInFullScreen = hidesInFullScreen
         self.hidesFromCapture = hidesFromCapture
         self.items = items
@@ -74,7 +77,8 @@ public struct NotchSettings: Codable, Equatable, Sendable {
             isEnabled: c.tolerant(.isEnabled, d.isEnabled), opensOnHover: c.tolerant(.opensOnHover, d.opensOnHover),
             idle: c.tolerant(.idle, d.idle), background: c.tolerant(.background, d.background),
             image: c.tolerant(.image, nil), width: c.tolerant(.width, d.width),
-            height: c.tolerant(.height, d.height), screen: c.tolerant(.screen, nil),
+            height: c.tolerant(.height, d.height), disabledScreens: c.tolerant(.disabledScreens, d.disabledScreens),
+            showsIsland: c.tolerant(.showsIsland, d.showsIsland),
             hidesInFullScreen: c.tolerant(.hidesInFullScreen, d.hidesInFullScreen),
             hidesFromCapture: c.tolerant(.hidesFromCapture, d.hidesFromCapture),
             items: items, weatherPlace: c.tolerant(.weatherPlace, nil)
@@ -110,7 +114,31 @@ public enum NotchGeometry {
         let width = min(max(width, cutout.width + 40), screen.width)
         let total = cutout.height + height
         let x = min(max(cutout.midX - width / 2, screen.minX), screen.maxX - width)
-        return CGRect(x: x, y: screen.maxY - total, width: width, height: total)
+        // Oben bündig mit der Aussparung bzw. der Pille.
+        return CGRect(x: x, y: cutout.maxY - total, width: width, height: total)
+    }
+
+    /// Abstand der Pille zum oberen Rand.
+    public static let islandGap: CGFloat = 3
+    public static let islandWidth: CGFloat = 130
+
+    /// Platz der Pille auf einem Bildschirm ohne Aussparung, angepasst an die Menüleiste.
+    public static func island(screen: CGRect, menuBarHeight: CGFloat) -> CGRect {
+        let height = min(max(menuBarHeight - 2 * islandGap, 22), 32)
+        return CGRect(
+            x: screen.midX - islandWidth / 2, y: screen.maxY - islandGap - height,
+            width: islandWidth, height: height
+        )
+    }
+
+    /// Wo auf einem Bildschirm etwas erscheint; `nil` für gar nicht.
+    public static func placement(
+        screenID: String, screen: CGRect, cutout: CGRect?, menuBarHeight: CGFloat, settings: NotchSettings
+    ) -> (frame: CGRect, isIsland: Bool)? {
+        guard settings.isEnabled, !settings.disabledScreens.contains(screenID) else { return nil }
+        if let cutout { return (cutout, false) }
+        guard settings.showsIsland else { return nil }
+        return (island(screen: screen, menuBarHeight: menuBarHeight), true)
     }
 }
 

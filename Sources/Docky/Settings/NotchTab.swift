@@ -17,19 +17,33 @@ struct NotchSettingsTab: View {
                 } label: {
                     Text("notch.open", bundle: .docky)
                 }
-                Picker(selection: settings.screen) {
-                    Text("notch.screen.automatic", bundle: .docky).tag(String?.none)
-                    ForEach(NSScreen.screens, id: \.identifier) { screen in
-                        Text(verbatim: screen.localizedName).tag(String?.some(screen.identifier))
-                    }
-                } label: {
-                    Text("notch.screen", bundle: .docky)
+                Toggle(isOn: settings.showsIsland) {
+                    Text("notch.island", bundle: .docky)
+                    Text("notch.island.hint", bundle: .docky)
                 }
                 Toggle(isOn: settings.hidesInFullScreen) { Text("notch.hideFullScreen", bundle: .docky) }
                 Toggle(isOn: settings.hidesFromCapture) {
                     Text("notch.hideCapture", bundle: .docky)
                     Text("notch.hideCapture.hint", bundle: .docky)
                 }
+            }
+            Section {
+                ForEach(NSScreen.screens, id: \.identifier) { screen in
+                    Toggle(isOn: Binding(
+                        get: { !current.disabledScreens.contains(screen.identifier) },
+                        set: { on in
+                            if on {
+                                settings.wrappedValue.disabledScreens.remove(screen.identifier)
+                            } else {
+                                settings.wrappedValue.disabledScreens.insert(screen.identifier)
+                            }
+                        }
+                    )) {
+                        Text(verbatim: screen.localizedName)
+                    }
+                }
+            } header: {
+                Text("notch.screens", bundle: .docky)
             }
             Section {
                 Picker(selection: settings.idle) {

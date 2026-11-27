@@ -511,8 +511,6 @@
 "notch.open" = "Open";
 "notch.open.hover" = "On hover";
 "notch.open.click" = "On click";
-"notch.screen" = "Screen";
-"notch.screen.automatic" = "Automatic";
 "notch.hideFullScreen" = "Hide in full-screen apps and games";
 "notch.hideCapture" = "Hide from screen capture";
 "notch.hideCapture.hint" = "Newer capture tools may still record the notch.";
@@ -573,3 +571,6 @@
 "notice.deviceLow %@ %lld" = "%1$@ – only %2$lld %% left";
 "notice.event %@ %lld" = "%1$@ in %2$lld min";
 "notice.download %@" = "%@ downloaded";
+"notch.island" = "Island on screens without a notch";
+"notch.island.hint" = "Floating at the top center, with the same behavior";
+"notch.screens" = "Screens";
