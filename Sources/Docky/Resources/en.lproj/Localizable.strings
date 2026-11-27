@@ -590,3 +590,4 @@
 "player.glow.thickness" = "Thickness";
 "player.glow.colors" = "Colors";
 "player.glow.privacy" = "Docky only computes the loudness on this Mac. Audio is never stored or sent.";
+"music.open %@" = "Open %@";

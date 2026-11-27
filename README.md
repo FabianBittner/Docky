@@ -29,7 +29,8 @@ Einträge lassen sich durch Ziehen sortieren. Apps zieht man aus dem Finder ins 
 über das Kontextmenü hinzu; eine Datei, auf eine App gezogen, wird mit ihr geöffnet.
 
 Unter Einstellungen → Dock lässt sich das Dock frei schwebend aufstellen und am Griff links
-verschieben; jede Position gilt je Monitor.
+verschieben; jede Position gilt je Monitor. Andere Fenster können das schwebende Dock überdecken;
+das Tastenkürzel holt es nach vorn.
 
 Unter Einstellungen → Apple-Dock lässt sich das Apple-Dock ausblenden oder unterdrücken und seine
 angehefteten Apps übernehmen. Die ursprünglichen Einstellungen stehen solange in
@@ -40,7 +41,9 @@ Vorschaubildern in einem Fenster über dem Dock.
 
 Über das Kontextmenü kommen Systemelemente ins Dock (Finder, Downloads-Stapel, Programme,
 Zwischenablage, Papierkorb) und über „Widgets…“ die Galerie mit Uhr, Wetter, System und Musik.
-Von jeder Widget-Art sind mehrere möglich; „Widget bearbeiten…“ ändert Stil und Einstellungen.
+Ein Klick auf ein System-Widget
+öffnet die Aktivitätsanzeige in der passenden Ansicht (ohne Bedienungshilfen wird sie dafür neu
+gestartet). Von jeder Widget-Art sind mehrere möglich; „Widget bearbeiten…“ ändert Stil und Einstellungen.
 
 Der Verlauf der Zwischenablage ist ausgeschaltet, bis man ihn einschaltet, und öffnet sich über
 den Dock-Eintrag oder mit ⌃⌥⌘V.
@@ -53,8 +56,8 @@ Launcher). Das Kürzel gilt in allen Apps und lässt sich ändern oder abschalte
 Tab wechselt zwischen Apps, Dateien, Zwischenablage und Emoji, Esc schließt.
 
 ## Notch
-Sitzt an der Kameraaussparung, auf anderen Bildschirmen als Pille, und klappt beim Darüberfahren
-auf. Unter Einstellungen → Notch je Bildschirm abschaltbar.
+Sitzt an der Kameraaussparung, auf anderen Bildschirmen als Pille, und klappt beim Klick auf
+(wahlweise beim Darüberfahren). Unter Einstellungen → Notch je Bildschirm abschaltbar.
 
 ## Grenzen
 - Keine privaten APIs. Deshalb fehlen die Pinch-Geste, die Bildschirmhelligkeit, der Fokus-Status
@@ -71,7 +74,7 @@ Neubau erneut verlangen.
 |---|---|
 | Dateien und Ordner | Inhalte von Ordnern, Downloads, Screenshots |
 | Festplattenvollzugriff | Papierkorb ansehen und zurücklegen |
-| Bedienungshilfen | Safari: neues (privates) Fenster; Tool-Bar: Bildschirm sperren |
+| Bedienungshilfen | Safari: neues (privates) Fenster; Tool-Bar: Bildschirm sperren; Aktivitätsanzeige: Ansicht wechseln |
 | Systemaudio aufnehmen | Leuchtrand zum Takt (standardmäßig aus; nur Pegelmessung) |
 | Bluetooth | Notch-Hinweise zu Geräten (standardmäßig aus) |
 | Kalender | Termine im Kalender-Widget |

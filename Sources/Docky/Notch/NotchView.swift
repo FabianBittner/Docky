@@ -285,8 +285,11 @@ struct NotchHomeView: View {
     private func tap(_ widget: DockWidget) {
         switch widget {
         case .pomodoro: state.model.widgets.pomodoro.perform(.startPause)
-        case .music: state.model.widgets.music.perform(.playPause)
+        case .music:
+            let music = state.model.widgets.music
+            if music.current == nil { music.openPlayer() } else { music.perform(.playPause) }
         case .calendar: state.model.widgets.calendar.openCalendarApp()
+        case let .system(options): ActivityMonitor.open(options.metric)
         default: break
         }
     }

@@ -206,7 +206,25 @@ struct MusicWidgetView: View {
             .frame(width: size * 1.05, height: size, alignment: .leading)
             .offset(x: size * 0.16)
         }
-        .overlay { toggleOverlay(track) }
+        .overlay { skipOverlay(track) }
+    }
+
+    /// Die Tasten liegen dort, wo `MusicWidgetGeometry` die Klicks erwartet.
+    @ViewBuilder private func skipOverlay(_ track: NowPlaying) -> some View {
+        if isHovered {
+            let symbols = ["backward.fill", track.isPlaying ? "pause.fill" : "play.fill", "forward.fill"]
+            ZStack(alignment: .topLeading) {
+                Color.black.opacity(0.45)
+                ForEach(Array(zip(symbols, MusicWidgetGeometry.vinylButtons).enumerated()), id: \.offset) { _, button in
+                    Image(systemName: button.0)
+                        .font(.system(size: size * 0.22))
+                        .frame(width: size * button.1.width * 0.85, height: size * button.1.width * 0.85)
+                        .background(.white.opacity(0.16), in: Circle())
+                        .frame(width: size * button.1.width, height: size * button.1.height)
+                        .offset(x: size * button.1.minX, y: size * button.1.minY)
+                }
+            }
+        }
     }
 
     private func record(_ artwork: NSImage?) -> some View {

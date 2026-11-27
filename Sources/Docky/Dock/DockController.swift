@@ -108,7 +108,10 @@ final class DockController {
         fullScreenCache = nil
         visibility.reveal(input())
         render()
-        if isShown { layoutPanel() }
+        if isShown {
+            layoutPanel()
+            panel.orderFrontRegardless()
+        }
     }
 
     // MARK: - Einstellungen
@@ -142,6 +145,7 @@ final class DockController {
             folders.close()
         }
         if mode == .floating { screen = floatingScreen() }
+        updateLevel()
         // Vor `evaluate`, das die Fenstergröße braucht.
         updateLayout()
         evaluate()
@@ -356,7 +360,19 @@ final class DockController {
 
     // MARK: - Sichtbarkeit
 
+    /// Das dauerhaft stehende, schwebende Dock dürfen andere Fenster überdecken. Was nur kurz
+    /// erscheint, bleibt darüber.
+    private func updateLevel() {
+        let staysOnTop = mode == .edge || appleDockToFollow != nil
+        if panel.staysOnTop != staysOnTop { panel.staysOnTop = staysOnTop }
+    }
+
     private func toggle() {
+        // Verdeckt holt das Kürzel das Dock nach vorn, statt es auszublenden.
+        if isShown, !panel.staysOnTop, panel.isCovered {
+            panel.orderFrontRegardless()
+            return
+        }
         if mode == .edge, !visibility.isVisible {
             screen = screenUnderPointer()
             updateLayout()
@@ -466,6 +482,7 @@ final class DockController {
             self.timer = timer
         }
 
+        updateLevel()
         guard visibility.isVisible != isShown else { return }
         isShown = visibility.isVisible
         state.setVisible(isShown)

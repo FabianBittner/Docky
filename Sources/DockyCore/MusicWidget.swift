@@ -34,6 +34,10 @@ public enum MusicWidgetGeometry {
     public static let buttons: [CGRect] = [0, 1, 2].map {
         CGRect(x: 1.1 + CGFloat($0) * 0.58, y: 0.12, width: 0.54, height: 0.52)
     }
+    /// Zurück, Play/Pause und Vor auf der Schallplatte, solange der Zeiger darauf steht.
+    public static let vinylButtons: [CGRect] = [0, 1, 2].map {
+        CGRect(x: 0.1 + CGFloat($0) * 0.62, y: 0.2, width: 0.56, height: 0.6)
+    }
     /// Greiffläche um den schmalen Balken.
     static let seekArea = progress.insetBy(dx: -0.05, dy: -0.12)
 
@@ -41,11 +45,16 @@ public enum MusicWidgetGeometry {
     public static func command(
         at point: CGPoint, style: MusicStyle, duration: TimeInterval
     ) -> MusicCommand? {
-        // Die kleinen Stile haben nur eine Funktion.
-        guard style == .player else { return .playPause }
-        if let index = buttons.firstIndex(where: { $0.contains(point) }) {
+        let areas = switch style {
+        case .player: buttons
+        case .vinyl: vinylButtons
+        case .compact, .cover, .wideCover: [CGRect]()
+        }
+        if let index = areas.firstIndex(where: { $0.contains(point) }) {
             return [.previous, .playPause, .next][index]
         }
+        // Außerhalb der Tasten und bei den kleinen Stilen gibt es nur eine Funktion.
+        guard style == .player else { return .playPause }
         if duration > 0, seekArea.contains(point) {
             let fraction = (point.x - progress.minX) / progress.width
             return .seek(duration * Double(min(max(fraction, 0), 1)))

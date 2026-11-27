@@ -590,3 +590,4 @@
 "player.glow.thickness" = "Dicke";
 "player.glow.colors" = "Farben";
 "player.glow.privacy" = "Docky berechnet daraus nur die Lautstärke auf diesem Mac. Ton wird nie gespeichert oder gesendet.";
+"music.open %@" = "%@ öffnen";

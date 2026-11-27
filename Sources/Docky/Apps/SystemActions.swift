@@ -57,7 +57,7 @@ enum SystemActions {
         }
     }
 
-    private static func press(keyCode: CGKeyCode, flags: CGEventFlags, pid: pid_t) {
+    static func press(keyCode: CGKeyCode, flags: CGEventFlags, pid: pid_t) {
         for down in [true, false] {
             let event = CGEvent(keyboardEventSource: nil, virtualKey: keyCode, keyDown: down)
             event?.flags = flags

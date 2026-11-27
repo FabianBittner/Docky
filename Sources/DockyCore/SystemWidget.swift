@@ -3,6 +3,17 @@ import Foundation
 
 public enum SystemMetric: String, Codable, CaseIterable, Sendable {
     case cpu, ram, network, disk, temperature
+
+    /// Die passende Ansicht der Aktivitätsanzeige: CPU, Speicher, Energie, Festplatte, Netzwerk,
+    /// von 0 gezählt. Für die Temperatur gibt es keine, dort die Prozessorlast.
+    public var activityTab: Int {
+        switch self {
+        case .cpu, .temperature: 0
+        case .ram: 1
+        case .disk: 3
+        case .network: 4
+        }
+    }
 }
 
 public enum SystemStyle: String, Codable, CaseIterable, Sendable {

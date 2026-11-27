@@ -76,6 +76,28 @@ final class MusicService {
         }
     }
 
+    /// Der Player, den ein Klick öffnet, wenn nichts läuft: Spotify, ersatzweise Apple Music.
+    var preferredPlayer: MusicSource? {
+        MusicSource.allCases.first { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0.bundleID) != nil }
+    }
+
+    /// Holt den Player nach vorn und startet ihn dafür bei Bedarf.
+    func openPlayer() {
+        guard let source = preferredPlayer,
+              let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: source.bundleID)
+        else { return }
+        let wasRunning = !NSRunningApplication.runningApplications(withBundleIdentifier: source.bundleID).isEmpty
+        Task {
+            _ = try? await NSWorkspace.shared.openApplication(at: url, configuration: .init())
+            if !wasRunning { try? await Task.sleep(for: .seconds(2)) }
+            // Fehlt die Freigabe, gleich danach fragen; abgelehnt bleibt abgelehnt.
+            if await provider(source)?.status() == .needsPermission {
+                await provider(source)?.requestAccess()
+            }
+            refresh()
+        }
+    }
+
     /// Wirkt auf die Quelle des gezeigten Titels.
     func perform(_ command: MusicCommand) {
         guard let source = current?.source else { return }

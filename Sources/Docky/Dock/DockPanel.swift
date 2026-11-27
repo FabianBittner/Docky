@@ -1,6 +1,7 @@
 import AppKit
+import DockyCore
 
-/// Randloses Fenster über allen anderen, das nie den Fokus übernimmt.
+/// Randloses Fenster, das nie den Fokus übernimmt.
 final class DockPanel: NSPanel {
     init() {
         super.init(
@@ -19,6 +20,29 @@ final class DockPanel: NSPanel {
         backgroundColor = .clear
         hasShadow = true
         animationBehavior = .none
+    }
+
+    /// Über allen Fenstern, sonst wie ein gewöhnliches Fenster überdeckbar.
+    var staysOnTop = true {
+        didSet { level = staysOnTop ? .statusBar : .normal }
+    }
+
+    /// Ob gewöhnliche Fenster gerade über diesem liegen.
+    var isCovered: Bool {
+        // Die Fensterliste rechnet von oben links.
+        guard let primary = NSScreen.screens.first, windowNumber > 0,
+              let list = CGWindowListCopyWindowInfo(.optionOnScreenAboveWindow, CGWindowID(windowNumber))
+                  as? [[String: Any]]
+        else { return false }
+        var own = frame
+        own.origin.y = primary.frame.maxY - frame.maxY
+        return DockGeometry.isCovered(own, by: list.compactMap { info in
+            guard let bounds = info[kCGWindowBounds as String] as? NSDictionary,
+                  let frame = CGRect(dictionaryRepresentation: bounds),
+                  let layer = info[kCGWindowLayer as String] as? Int
+            else { return nil }
+            return (frame, layer, info[kCGWindowAlpha as String] as? Double ?? 1)
+        })
     }
 
     override var canBecomeKey: Bool { false }

@@ -47,7 +47,7 @@ public struct NotchSettings: Codable, Equatable, Sendable {
     }
 
     public init(
-        isEnabled: Bool = true, opensOnHover: Bool = true, idle: NotchIdle = .playback,
+        isEnabled: Bool = true, opensOnHover: Bool = false, idle: NotchIdle = .playback,
         background: NotchBackground = .black, image: String? = nil, width: Double = 580, height: Double = 190,
         disabledScreens: Set<String> = [], showsIsland: Bool = true, hidesInFullScreen: Bool = true, hidesFromCapture: Bool = false,
         items: [DockItem] = NotchSettings.defaultItems, weatherPlace: WeatherPlace? = nil

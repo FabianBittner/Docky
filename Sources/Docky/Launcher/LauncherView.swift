@@ -317,8 +317,13 @@ private struct LauncherGrid: View {
                 }
             }
         case let .dock(item):
-            if case let .widget(dock) = item.kind, dock.kind == .music, state.model.widgets.music.current != nil {
-                state.model.widgets.music.perform(.playPause)
+            if case let .widget(dock) = item.kind, dock.kind == .music {
+                if state.model.widgets.music.current != nil {
+                    state.model.widgets.music.perform(.playPause)
+                } else {
+                    state.close()
+                    state.model.widgets.music.openPlayer()
+                }
             } else {
                 state.editWidget(widget.id)
             }

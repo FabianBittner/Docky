@@ -26,9 +26,16 @@ struct MusicWidgetTests {
     }
 
     @Test func smallStylesToggle() {
-        for style in MusicStyle.allCases where style != .player {
+        for style in MusicStyle.allCases where style != .player && style != .vinyl {
             #expect(command(0.5, 0.5, style) == .playPause)
         }
+    }
+
+    @Test func vinylButtons() {
+        #expect(command(0.38, 0.5, .vinyl) == .previous)
+        #expect(command(1.0, 0.5, .vinyl) == .playPause)
+        #expect(command(1.62, 0.5, .vinyl) == .next)
+        #expect(command(1.62, 0.05, .vinyl) == .playPause)
     }
 
     @Test func buttonsAndSeekDoNotOverlap() {

@@ -130,15 +130,11 @@ final class DockContainerView: NSView {
         pressed = nil
     }
 
-    /// Klick ins Musik-Widget: je nach Stelle steuern; läuft nichts, verbinden oder öffnen.
+    /// Klick ins Musik-Widget: je nach Stelle steuern; läuft nichts, den Player öffnen.
     private func clickMusic(_ options: MusicOptions, entry: DockEntry, at point: NSPoint) {
         let music = state.widgets.music
         guard let track = music.current else {
-            let source = MusicSource.allCases.first { music.statuses[$0] == .needsPermission }
-                ?? MusicSource.allCases.first {
-                    NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0.bundleID) != nil
-                }
-            if let source { music.connect(source) }
+            music.openPlayer()
             return
         }
         guard let inTile = pointInTile(point, entry: entry) else { return }
@@ -178,6 +174,7 @@ final class DockContainerView: NSView {
             if widget.needsSetup { onEditWidget?(item.id) }
             if case let .music(options) = widget { clickMusic(options, entry: entry, at: point) }
             if case let .pomodoro(options) = widget { clickPomodoro(options, entry: entry, at: point) }
+            if case let .system(options) = widget { ActivityMonitor.open(options.metric) }
             if case let .toolbar(options) = widget, let inTile = pointInTile(point, entry: entry) {
                 let size = state.layout.iconSize
                 if let action = options.action(at: CGPoint(x: inTile.x * size, y: inTile.y * size), size: size) {

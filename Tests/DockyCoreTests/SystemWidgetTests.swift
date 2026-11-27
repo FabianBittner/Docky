@@ -52,3 +52,9 @@ struct SystemWidgetTests {
         #expect(try JSONDecoder().decode(DockItem.self, from: JSONEncoder().encode(item)) == item)
     }
 }
+
+struct ActivityTabTests {
+    @Test func everyMetricHasItsView() {
+        #expect(SystemMetric.allCases.map(\.activityTab) == [0, 1, 4, 3, 0])
+    }
+}

@@ -90,3 +90,18 @@ import Testing
         #expect(dock.isVisible)
     }
 }
+
+struct DockCoverTests {
+    let dock = CGRect(x: 100, y: 800, width: 600, height: 80)
+
+    @Test func overlappingNormalWindowCoversTheDock() {
+        let window = CGRect(x: 0, y: 500, width: 400, height: 400)
+        #expect(DockGeometry.isCovered(dock, by: [(window, 0, 1)]))
+    }
+
+    @Test func otherLayersInvisibleAndTouchingWindowsDoNotCount() {
+        let over = CGRect(x: 0, y: 0, width: 2000, height: 2000)
+        let touching = CGRect(x: 100, y: 400, width: 600, height: 400)
+        #expect(!DockGeometry.isCovered(dock, by: [(over, 25, 1), (over, 0, 0), (touching, 0, 1)]))
+    }
+}

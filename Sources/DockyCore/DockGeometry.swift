@@ -18,6 +18,15 @@ public enum DockGeometry {
         )
     }
 
+    /// Ob eines der darüberliegenden Fenster das Dock verdeckt. Nur gewöhnliche Fenster (Ebene 0)
+    /// zählen: Vor höhere kann das schwebende Dock nicht treten.
+    public static func isCovered(_ panel: CGRect, by above: [(frame: CGRect, layer: Int, alpha: Double)]) -> Bool {
+        above.contains { window in
+            let overlap = panel.intersection(window.frame)
+            return window.layer == 0 && window.alpha > 0 && overlap.width > 1 && overlap.height > 1
+        }
+    }
+
     /// Ein Fenster über dem Eintrag `anchor`, oder darunter, wenn oben kein Platz ist.
     /// Bleibt vollständig in `visible`.
     public static func popupFrame(

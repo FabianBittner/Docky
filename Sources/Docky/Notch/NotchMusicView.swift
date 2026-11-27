@@ -32,11 +32,11 @@ struct NotchMusicView: View {
                 }
                 .frame(width: 180)
             }
-        } else if let source = MusicSource.allCases.first(where: { music.statuses[$0] == .needsPermission }) {
-            Button { music.connect(source) } label: {
+        } else if let source = music.preferredPlayer {
+            Button { music.openPlayer() } label: {
                 VStack(spacing: 6) {
                     Image(systemName: "music.note").font(.system(size: 26))
-                    Text("notch.music.connect", bundle: .docky).font(.system(size: 11))
+                    Text("music.open \(source.appName)", bundle: .docky).font(.system(size: 11))
                 }
                 .frame(width: 90, height: 90)
                 .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))

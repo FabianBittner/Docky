@@ -29,8 +29,11 @@ struct PlayerView: View {
                 VStack(spacing: 16) {
                     Image(systemName: "music.note").font(.system(size: 60))
                     Text("player.nothing", bundle: .docky).font(.title2)
-                    ForEach(MusicSource.allCases.filter { music.statuses[$0] == .needsPermission }, id: \.self) { source in
-                        Button { music.connect(source) } label: { Text("notch.music.connect", bundle: .docky) }
+                    if let source = music.preferredPlayer {
+                        Button {
+                            close()
+                            music.openPlayer()
+                        } label: { Text("music.open \(source.appName)", bundle: .docky) }
                     }
                 }
             }
