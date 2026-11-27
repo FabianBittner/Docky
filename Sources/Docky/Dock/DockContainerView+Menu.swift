@@ -138,13 +138,27 @@ extension DockContainerView {
                     self?.state.refreshTiles()
                 })
             }
-        case .widget:
+        case let .widget(widget):
+            if widget.kind == .pomodoro { addPomodoroItems(to: menu) }
             menu.addItem(ActionMenuItem("menu.editWidget") { [weak self] in
                 self?.onEditWidget?(item.id)
             })
         case .app, .separator:
             break
         }
+    }
+
+    private func addPomodoroItems(to menu: NSMenu) {
+        let pomodoro = state.widgets.pomodoro
+        let titles: [(PomodoroCommand, String.LocalizationValue)] = [
+            (.startPause, pomodoro.session.isRunning ? "pomodoro.pause" : "pomodoro.start"),
+            (.skip, "pomodoro.skip"), (.restart, "pomodoro.restart"), (.stop, "pomodoro.stop"),
+            (.reset, "pomodoro.reset"),
+        ]
+        for (command, key) in titles {
+            menu.addItem(ActionMenuItem(key) { pomodoro.perform(command) })
+        }
+        menu.addItem(.separator())
     }
 
     /// Untermenü zum Anheften der Systemelemente; Vorhandene sind ausgegraut.

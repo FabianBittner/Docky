@@ -50,6 +50,20 @@ struct WidgetTemplate: Identifiable {
                     widget: .calendar(CalendarOptions(style: $0))
                 )
             }
+        case .pomodoro:
+            PomodoroStyle.allCases.map {
+                WidgetTemplate(
+                    id: "pomodoro.\($0.rawValue)", kind: kind, title: title($0),
+                    widget: .pomodoro(PomodoroOptions(style: $0))
+                )
+            }
+        }
+    }
+
+    static func title(_ style: PomodoroStyle) -> String {
+        switch style {
+        case .ring: text("style.ring")
+        case .controls: text("style.controls")
         }
     }
 
@@ -107,6 +121,7 @@ struct WidgetTemplate: Identifiable {
         case .system: "cpu"
         case .music: "music.note"
         case .calendar: "calendar"
+        case .pomodoro: "timer"
         }
     }
 

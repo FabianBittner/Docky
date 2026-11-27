@@ -8,11 +8,14 @@ final class WidgetHub {
     let system = SystemMonitor()
     let music = MusicService()
     let calendar = CalendarService()
+    /// Läuft unabhängig davon, ob das Dock zu sehen ist.
+    let pomodoro: PomodoroService
     /// Arbeitet unabhängig davon, ob das Dock zu sehen ist.
     let clipboard: ClipboardService
 
     init(directory: URL) {
         clipboard = ClipboardService(directory: directory.appending(path: "Clipboard"))
+        pomodoro = PomodoroService(fileURL: directory.appending(path: "pomodoro.json"))
         weather = WeatherService(cacheURL: directory.appending(path: "weather.json"))
     }
 

@@ -30,6 +30,8 @@ struct WidgetEditorView: View {
                         MusicEditor(options: binding(options) { .music($0) })
                     case let .calendar(options):
                         CalendarEditor(options: binding(options) { .calendar($0) }, service: model.widgets.calendar)
+                    case let .pomodoro(options):
+                        PomodoroEditor(options: binding(options) { .pomodoro($0) }, model: model)
                     }
                 }
                 .formStyle(.grouped)
@@ -190,5 +192,57 @@ private struct CalendarEditor: View {
                 }
             }
         )
+    }
+}
+
+private struct PomodoroEditor: View {
+    let options: Binding<PomodoroOptions>
+    @Bindable var model: AppModel
+
+    var body: some View {
+        Picker(selection: options.style) {
+            ForEach(PomodoroStyle.allCases, id: \.self) { style in
+                Text(verbatim: WidgetTemplate.title(style)).tag(style)
+            }
+        } label: {
+            Text("widget.style", bundle: .docky)
+        }
+        Section {
+            minutes("pomodoro.focus", $model.document.settings.pomodoro.focusMinutes)
+            minutes("pomodoro.shortBreak", $model.document.settings.pomodoro.shortBreakMinutes)
+            minutes("pomodoro.longBreak", $model.document.settings.pomodoro.longBreakMinutes)
+            Stepper(value: $model.document.settings.pomodoro.rounds, in: PomodoroSettings.roundsRange) {
+                Text("pomodoro.rounds \(model.document.settings.pomodoro.rounds)", bundle: .docky)
+            }
+            Toggle(isOn: $model.document.settings.pomodoro.autoStart) {
+                Text("pomodoro.autoStart", bundle: .docky)
+            }
+            Toggle(isOn: $model.document.settings.pomodoro.playsSound) {
+                Text("pomodoro.sound", bundle: .docky)
+            }
+            if model.document.settings.pomodoro.playsSound {
+                HStack {
+                    Slider(value: $model.document.settings.pomodoro.volume, in: 0...1) {
+                        Text("pomodoro.volume", bundle: .docky)
+                    }
+                    Button { model.widgets.pomodoro.playSound() } label: { Image(systemName: "speaker.wave.2") }
+                }
+            }
+        } header: {
+            Text("pomodoro.shared", bundle: .docky)
+        } footer: {
+            let minutes = Int(model.widgets.pomodoro.session.todayTotal(now: Date()) / 60)
+            Text("pomodoro.today \(minutes)", bundle: .docky)
+        }
+    }
+
+    private func minutes(_ key: String.LocalizationValue, _ value: Binding<Int>) -> some View {
+        Stepper(value: value, in: PomodoroSettings.minutesRange) {
+            LabeledContent {
+                Text("pomodoro.minutes \(value.wrappedValue)", bundle: .docky)
+            } label: {
+                Text(String(localized: key, bundle: .docky))
+            }
+        }
     }
 }

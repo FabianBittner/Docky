@@ -69,6 +69,7 @@ public struct DockySettings: Codable, Equatable, Sendable {
     public var theme: DockTheme
     public var clipboard: ClipboardSettings
     public var appearance: AppearanceSettings
+    public var pomodoro: PomodoroSettings
 
     public init(
         dockEnabled: Bool = true,
@@ -88,7 +89,8 @@ public struct DockySettings: Codable, Equatable, Sendable {
         importsAppleDockApps: Bool = false,
         theme: DockTheme = .dark,
         clipboard: ClipboardSettings = ClipboardSettings(),
-        appearance: AppearanceSettings = AppearanceSettings()
+        appearance: AppearanceSettings = AppearanceSettings(),
+        pomodoro: PomodoroSettings = PomodoroSettings()
     ) {
         self.dockEnabled = dockEnabled
         self.position = position
@@ -108,6 +110,7 @@ public struct DockySettings: Codable, Equatable, Sendable {
         self.theme = theme
         self.clipboard = clipboard
         self.appearance = appearance
+        self.pomodoro = pomodoro
     }
 
     /// Fehlende oder unbrauchbare Felder (z. B. eine unbekannte Position) fallen auf die Defaults zurück.
@@ -136,7 +139,8 @@ public struct DockySettings: Codable, Equatable, Sendable {
             importsAppleDockApps: value(.importsAppleDockApps, defaults.importsAppleDockApps),
             theme: value(.theme, defaults.theme),
             clipboard: value(.clipboard, defaults.clipboard),
-            appearance: value(.appearance, defaults.appearance)
+            appearance: value(.appearance, defaults.appearance),
+            pomodoro: value(.pomodoro, defaults.pomodoro)
         )
     }
 

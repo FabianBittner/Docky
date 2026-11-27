@@ -141,17 +141,29 @@ final class DockContainerView: NSView {
             if let source { music.connect(source) }
             return
         }
-        guard let frame = state.frame(of: entry.id) else { return }
-        // In Vielfachen der Kachelhöhe, von oben gemessen.
-        let size = state.layout.iconSize
-        let inTile = CGPoint(
-            x: (point.x - frame.minX) / size, y: (bounds.height - point.y - frame.minY) / size
-        )
+        guard let inTile = pointInTile(point, entry: entry) else { return }
         if let command = MusicWidgetGeometry.command(
             at: inTile, style: options.style, duration: track.duration
         ) {
             music.perform(command)
         }
+    }
+
+    private func clickPomodoro(_ options: PomodoroOptions, entry: DockEntry, at point: NSPoint) {
+        guard let inTile = pointInTile(point, entry: entry) else { return }
+        let size = state.layout.iconSize
+        if let command = PomodoroWidgetGeometry.command(
+            at: CGPoint(x: inTile.x * size, y: inTile.y * size), style: options.style, size: size
+        ) {
+            state.widgets.pomodoro.perform(command)
+        }
+    }
+
+    /// In Vielfachen der Kachelhöhe, von oben links gemessen.
+    private func pointInTile(_ point: NSPoint, entry: DockEntry) -> CGPoint? {
+        guard let frame = state.frame(of: entry.id) else { return nil }
+        let size = state.layout.iconSize
+        return CGPoint(x: (point.x - frame.minX) / size, y: (bounds.height - point.y - frame.minY) / size)
     }
 
     private func click(_ entry: DockEntry, at point: NSPoint) {
@@ -163,6 +175,7 @@ final class DockContainerView: NSView {
         } else if let widget = entry.widget, case let .item(item) = entry.content {
             if widget.needsSetup { onEditWidget?(item.id) }
             if case let .music(options) = widget { clickMusic(options, entry: entry, at: point) }
+            if case let .pomodoro(options) = widget { clickPomodoro(options, entry: entry, at: point) }
             if case let .calendar(options) = widget {
                 let calendar = state.widgets.calendar
                 if options.style.needsEvents, calendar.access != .granted {

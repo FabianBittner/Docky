@@ -52,6 +52,8 @@ struct WidgetView: View {
             )
         case let .calendar(options):
             CalendarWidgetView(options: options, size: size, service: state?.widgets.calendar, isActive: isActive)
+        case let .pomodoro(options):
+            PomodoroWidgetView(options: options, size: size, service: state?.widgets.pomodoro)
         }
     }
 
@@ -62,6 +64,7 @@ struct WidgetView: View {
         case .system: String(localized: "widget.system", bundle: .docky)
         case .music: String(localized: "widget.music", bundle: .docky)
         case .calendar: String(localized: "widget.calendar", bundle: .docky)
+        case .pomodoro: String(localized: "widget.pomodoro", bundle: .docky)
         }
     }
 }

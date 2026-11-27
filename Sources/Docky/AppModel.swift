@@ -38,9 +38,11 @@ final class AppModel {
     @ObservationIgnored let appearanceState = AppearanceState()
 
     /// Datenquellen der Widgets.
-    @ObservationIgnored private(set) lazy var widgets = WidgetHub(
-        directory: store.fileURL.deletingLastPathComponent()
-    )
+    @ObservationIgnored private(set) lazy var widgets: WidgetHub = {
+        let hub = WidgetHub(directory: store.fileURL.deletingLastPathComponent())
+        hub.pomodoro.settings = { [weak self] in self?.document.settings.pomodoro ?? PomodoroSettings() }
+        return hub
+    }()
 
     /// Letzter Fehler beim Ändern oder Wiederherstellen des Apple-Docks.
     var appleDockError: String?
