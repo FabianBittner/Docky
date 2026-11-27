@@ -534,3 +534,6 @@
 "notch.tab.shelf" = "Ablage";
 "notch.tab.clipboard" = "Zwischenablage";
 "notch.tab.timer" = "Timer";
+"notch.airDrop" = "AirDrop";
+"notch.shelf.clear" = "Ablage leeren (Dateien bleiben erhalten)";
+"notch.pin" = "Anheften";

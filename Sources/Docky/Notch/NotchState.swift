@@ -10,8 +10,8 @@ final class NotchState {
     /// Höhe und Breite der Aussparung.
     var cutout = CGSize(width: 190, height: 32)
     var tab = NotchTab.home
-    /// Etwas wird auf die Notch gezogen.
-    var isDropTarget = false
+    /// Dateien werden über die Notch gezogen.
+    var isDraggingFiles = false
 
     init(model: AppModel) {
         self.model = model
@@ -20,7 +20,15 @@ final class NotchState {
     var settings: NotchSettings { model.document.settings.notch }
 
     /// Seiten, die gerade etwas zu zeigen haben.
-    var tabs: [NotchTab] { [.home] }
+    var tabs: [NotchTab] {
+        NotchTab.allCases.filter { tab in
+            switch tab {
+            case .home: true
+            case .shelf: !model.shelf.shelf.entries.isEmpty
+            case .clipboard, .timer: false
+            }
+        }
+    }
 
     var currentTab: NotchTab { tabs.contains(tab) ? tab : .home }
 

@@ -534,3 +534,6 @@
 "notch.tab.shelf" = "Shelf";
 "notch.tab.clipboard" = "Clipboard";
 "notch.tab.timer" = "Timer";
+"notch.airDrop" = "AirDrop";
+"notch.shelf.clear" = "Clear shelf (files are kept)";
+"notch.pin" = "Pin";

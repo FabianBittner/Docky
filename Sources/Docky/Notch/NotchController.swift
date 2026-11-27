@@ -110,6 +110,15 @@ final class NotchWindow {
             overCollapsed: collapsed.contains(pointer), overExpanded: overExpanded,
             isHeld: !holds.isEmpty, opensOnHover: state.settings.opensOnHover || (dragging && NotchWindow.dragsFiles)
         ), now: ProcessInfo.processInfo.systemUptime)
+        // Beim Loslassen erst das Ziel bedienen, dann umschalten.
+        let files = dragging && overExpanded && NotchWindow.dragsFiles
+        if files {
+            state.isDraggingFiles = true
+        } else if state.isDraggingFiles {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak state] in
+                if NSEvent.pressedMouseButtons == 0 || !overExpanded { state?.isDraggingFiles = false }
+            }
+        }
         render()
     }
 

@@ -44,6 +44,10 @@ final class AppModel {
     }
     @ObservationIgnored let launcherPlaceSearch = PlaceSearch()
     @ObservationIgnored let notchPlaceSearch = PlaceSearch()
+    /// Die Ablage der Notch.
+    @ObservationIgnored private(set) lazy var shelf = ShelfService(
+        fileURL: store.fileURL.deletingLastPathComponent().appending(path: "shelf.json")
+    )
 
     /// Selbst gewählte Hintergrundbilder.
     var backgrounds: IconStore {

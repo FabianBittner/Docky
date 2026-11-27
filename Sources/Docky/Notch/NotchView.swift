@@ -1,6 +1,5 @@
 import DockyCore
 import SwiftUI
-import UniformTypeIdentifiers
 
 /// Oben bündig mit dem Bildschirm, unten abgerundet.
 struct NotchShape: Shape {
@@ -46,11 +45,6 @@ struct NotchView: View {
         .clipShape(NotchShape(radius: expanded ? 24 : 10))
         .foregroundStyle(.white)
         .environment(\.colorScheme, .dark)
-        .dropDestination(for: URL.self) { urls, _ in
-            guard state.currentTab == .home else { return false }
-            state.pin(urls.filter(\.isFileURL))
-            return true
-        }
     }
 
     /// Links und rechts der Aussparung: Seitenwahl.
@@ -76,9 +70,14 @@ struct NotchView: View {
     }
 
     @ViewBuilder private var content: some View {
-        switch state.currentTab {
-        case .home: NotchHomeView(state: state)
-        case .shelf, .clipboard, .timer: EmptyView()
+        if state.isDraggingFiles {
+            NotchDropZones(state: state)
+        } else {
+            switch state.currentTab {
+            case .home: NotchHomeView(state: state)
+            case .shelf: NotchShelfView(state: state)
+            case .clipboard, .timer: EmptyView()
+            }
         }
     }
 
