@@ -106,7 +106,10 @@ final class DockController {
         // Vor `evaluate`, das die Fenstergröße braucht.
         updateLayout()
         evaluate()
-        if isShown { layoutPanel() }
+        if isShown {
+            layoutPanel()
+            state.refreshTiles()
+        }
         folders.reload()
     }
 
@@ -367,6 +370,7 @@ final class DockController {
 
         guard visibility.isVisible != isShown else { return }
         isShown = visibility.isVisible
+        state.setVisible(isShown)
         if isShown {
             layoutPanel()
             panel.alphaValue = 0

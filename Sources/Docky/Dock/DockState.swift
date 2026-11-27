@@ -24,6 +24,10 @@ final class DockState {
     /// Platz des Ziehgriffs links neben den Einträgen, nur im schwebenden Modus.
     private(set) var handleWidth: CGFloat = 0
     private(set) var drag: Drag?
+    /// Das Dock ist zu sehen; sonst ruhen alle Aktualisierungen.
+    private(set) var isVisible = false
+    let systemTiles = SystemTiles()
+    @ObservationIgnored private var refreshTimer: Timer?
     /// Eintrag, mit dem gerade herangezogene Dateien geöffnet würden.
     var dropTarget: DockEntry.ID?
     private(set) var runningApps: [RunningApp] = []
@@ -43,6 +47,27 @@ final class DockState {
     func update(screenWidth: CGFloat) {
         self.screenWidth = screenWidth
         relayout()
+    }
+
+    func setVisible(_ visible: Bool) {
+        guard visible != isVisible else { return }
+        isVisible = visible
+        refreshTimer?.invalidate()
+        refreshTimer = nil
+        guard visible else { return }
+        refreshTiles()
+        let timer = Timer(timeInterval: 5, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refreshTiles() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        refreshTimer = timer
+    }
+
+    func refreshTiles() {
+        systemTiles.refresh(
+            downloads: entries.contains { $0.system == .downloads },
+            trash: entries.contains { $0.system == .trash }
+        )
     }
 
     func update(runningApps: [RunningApp]) {

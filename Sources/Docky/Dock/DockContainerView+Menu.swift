@@ -32,6 +32,7 @@ extension DockContainerView {
         menu.addItem(ActionMenuItem("menu.addSeparator") {
             model.document.insert([DockItem(kind: .separator)], at: index)
         })
+        menu.addItem(systemItemsMenu(at: index))
         menu.addItem(.separator())
         menu.addItem(ActionMenuItem("menu.dockSettings") { [weak self] in self?.onSettings?() })
         return menu
@@ -63,6 +64,23 @@ extension DockContainerView {
             menu.addItem(ActionMenuItem("menu.quitApp") {
                 AppActions.quit(bundleID: bundleID, path: path)
             })
+        }
+        if bundleID == AppActions.finderBundleID {
+            menu.addItem(.separator())
+            menu.addItem(ActionMenuItem("menu.showAllWindows") {
+                SystemActions.showAllWindows(bundleID: bundleID)
+            })
+            menu.addItem(ActionMenuItem("menu.hide") { SystemActions.hide(bundleID: bundleID) })
+            menu.addItem(.separator())
+        } else if bundleID == SystemActions.safariBundleID {
+            menu.addItem(.separator())
+            menu.addItem(ActionMenuItem("menu.safari.newWindow") {
+                SystemActions.openSafariWindow(isPrivate: false)
+            })
+            menu.addItem(ActionMenuItem("menu.safari.newPrivateWindow") {
+                SystemActions.openSafariWindow(isPrivate: true)
+            })
+            menu.addItem(.separator())
         }
         switch entry.content {
         case let .item(item):
@@ -100,9 +118,59 @@ extension DockContainerView {
             menu.addItem(ActionMenuItem("menu.showInFinder") {
                 NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: path)])
             })
-        case .app, .separator, .system, .widget:
+        case let .system(system):
+            menu.addItem(ActionMenuItem("menu.open") { [weak self] in
+                self?.onFolder?(item.id, true)
+            })
+            menu.addItem(ActionMenuItem("menu.showInFinder") {
+                let url = switch system {
+                case .downloads: SystemActions.downloadsURL
+                case .applications: SystemActions.applicationsURL
+                case .trash: SystemActions.trash.directory
+                }
+                NSWorkspace.shared.open(url)
+            })
+            if system == .trash {
+                menu.addItem(ActionMenuItem("menu.emptyTrash") { [weak self] in
+                    SystemActions.confirmEmptyTrash()
+                    self?.state.refreshTiles()
+                })
+            }
+        case .app, .separator, .widget:
             break
         }
+    }
+
+    /// Untermenü zum Anheften der Systemelemente; Vorhandene sind ausgegraut.
+    private func systemItemsMenu(at index: Int) -> NSMenuItem {
+        let model = state.model
+        let submenu = NSMenu()
+        let finderPath = "/System/Library/CoreServices/Finder.app"
+        let hasFinder = model.document.items.contains {
+            if case let .app(bundleID, _) = $0.kind { bundleID == AppActions.finderBundleID } else { false }
+        }
+        let finder = ActionMenuItem(title: AppActions.name(path: finderPath)) {
+            let item = DockItem(kind: .app(bundleID: AppActions.finderBundleID, path: finderPath))
+            model.document.insert([item], at: index)
+        }
+        if hasFinder { finder.action = nil }
+        submenu.addItem(finder)
+        let systems: [(SystemItemKind, String.LocalizationValue)] = [
+            (.downloads, "dock.item.downloads"), (.applications, "dock.item.applications"),
+            (.trash, "dock.item.trash"),
+        ]
+        for (system, key) in systems {
+            let item = ActionMenuItem(key) {
+                model.document.insert([DockItem(kind: .system(system))], at: index)
+            }
+            if model.document.items.contains(where: { $0.kind == .system(system) }) { item.action = nil }
+            submenu.addItem(item)
+        }
+        let item = NSMenuItem(
+            title: String(localized: "menu.addSystemItem", bundle: .docky), action: nil, keyEquivalent: ""
+        )
+        item.submenu = submenu
+        return item
     }
 
     /// Inhalt des Ordners „Aktive Apps“.

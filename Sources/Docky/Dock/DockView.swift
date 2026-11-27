@@ -20,6 +20,7 @@ struct DockView: View {
                     size: layout.iconSize,
                     showLabel: state.model.document.settings.showLabels,
                     icons: state.model.icons,
+                    systemTiles: state.systemTiles,
                     runningIcons: entry.id == .runningFolder
                         ? state.runningApps.prefix(9).map { NSWorkspace.shared.icon(forFile: $0.path) }
                         : []
@@ -76,6 +77,7 @@ private struct DockEntryView: View {
     let size: CGFloat
     let showLabel: Bool
     let icons: IconStore
+    let systemTiles: SystemTiles
     /// Symbole für die Kachel „Aktive Apps“.
     let runningIcons: [NSImage]
 
@@ -121,9 +123,11 @@ private struct DockEntryView: View {
             case let .item(item):
                 switch item.kind {
                 case let .folder(path): fileIcon(path)
-                case .system(.trash): symbol("trash")
-                case .system(.downloads): symbol("arrow.down.circle")
-                case .system(.applications): symbol("square.grid.2x2")
+                case .system(.trash): trashIcon
+                case .system(.downloads): DownloadsStack(images: systemTiles.downloads, size: size)
+                case .system(.applications):
+                    fileIcon(SystemActions.applicationsURL.path(percentEncoded: false))
+                        .padding(size * 0.06)
                 case .widget: symbol("square.dashed")
                 case let .appFolder(_, apps): folderIcon(apps)
                 case .app, .separator: EmptyView()
@@ -191,6 +195,14 @@ private struct DockEntryView: View {
         .frame(width: size, height: size)
     }
 
+    @ViewBuilder private var trashIcon: some View {
+        if let image = NSImage(named: systemTiles.trashIsFull ? NSImage.trashFullName : NSImage.trashEmptyName) {
+            Image(nsImage: image).resizable().scaledToFit().padding(size * 0.08)
+        } else {
+            symbol("trash")
+        }
+    }
+
     private func fileIcon(_ path: String) -> some View {
         Image(nsImage: NSWorkspace.shared.icon(forFile: path)).resizable()
     }
@@ -204,3 +216,35 @@ private struct DockEntryView: View {
     }
 }
 
+
+/// Die neuesten Downloads als Blätter, die aus einer Glasschale ragen.
+private struct DownloadsStack: View {
+    let images: [NSImage]
+    let size: CGFloat
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            // Hinten das älteste.
+            ForEach(Array(images.enumerated().reversed()), id: \.offset) { index, image in
+                Image(nsImage: image)
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+                    .frame(width: size * (0.62 - 0.07 * CGFloat(index)), height: size * 0.42)
+                    .clipShape(RoundedRectangle(cornerRadius: size * 0.07, style: .continuous))
+                    .shadow(radius: 1.5)
+                    .offset(y: -size * (0.24 + 0.11 * CGFloat(index)))
+            }
+            let tray = RoundedRectangle(cornerRadius: size * 0.14, style: .continuous)
+            tray
+                .fill(.ultraThinMaterial)
+                .overlay(tray.strokeBorder(.white.opacity(0.25)))
+                .overlay {
+                    Image(systemName: "arrow.down")
+                        .font(.system(size: size * 0.2, weight: .semibold))
+                }
+                .frame(width: size * 0.76, height: size * 0.4)
+                .padding(.bottom, size * 0.09)
+        }
+        .frame(width: size, height: size, alignment: .bottom)
+    }
+}

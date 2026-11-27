@@ -111,3 +111,26 @@
 "dock.theme" = "Erscheinung";
 "dock.theme.dark" = "Dunkles Glas";
 "dock.theme.system" = "Wie macOS";
+
+"menu.addSystemItem" = "Systemelement hinzufügen";
+"menu.showAllWindows" = "Alle Fenster zeigen";
+"menu.hide" = "Ausblenden";
+"menu.safari.newWindow" = "Neues Fenster";
+"menu.safari.newPrivateWindow" = "Neues privates Fenster";
+"safari.permission.title" = "Docky braucht die Bedienungshilfen-Berechtigung.";
+"safari.permission.detail" = "Damit Docky in Safari Fenster öffnen kann, erlaube es in den Systemeinstellungen unter Datenschutz & Sicherheit → Bedienungshilfen und wähle den Menüeintrag danach erneut.";
+"menu.putBack" = "Zurücklegen";
+"menu.deletePermanently" = "Endgültig löschen…";
+"menu.emptyTrash" = "Papierkorb leeren…";
+"trash.empty" = "Leeren…";
+"trash.isEmpty" = "Der Papierkorb ist leer.";
+"trash.noAccess" = "Um den Papierkorb anzuzeigen, braucht Docky Festplattenvollzugriff (Systemeinstellungen → Datenschutz & Sicherheit). Danach Docky neu starten.";
+"trash.originUnknown" = "Der alte Ort ist nicht bekannt.";
+"trash.irreversible" = "Das lässt sich nicht rückgängig machen.";
+"trash.delete.title %@" = "„%@“ endgültig löschen?";
+"trash.delete.confirm" = "Löschen";
+"trash.empty.title %lld" = "%lld Objekte im Papierkorb endgültig löschen?";
+"trash.empty.confirm" = "Papierkorb leeren";
+"trash.error.putBack" = "Zurücklegen fehlgeschlagen.";
+"trash.error.targetExists" = "Am alten Ort liegt bereits ein Objekt mit diesem Namen.";
+"trash.error.delete" = "Löschen fehlgeschlagen.";

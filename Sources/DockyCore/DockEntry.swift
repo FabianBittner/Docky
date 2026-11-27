@@ -74,9 +74,14 @@ public struct DockEntry: Equatable, Identifiable, Sendable {
     public var folderID: UUID? {
         guard case let .item(item) = content else { return nil }
         switch item.kind {
-        case .appFolder, .folder: return item.id
-        case .app, .separator, .system, .widget: return nil
+        case .appFolder, .folder, .system: return item.id
+        case .app, .separator, .widget: return nil
         }
+    }
+
+    public var system: SystemItemKind? {
+        guard case let .item(item) = content, case let .system(system) = item.kind else { return nil }
+        return system
     }
 
     /// Bundle-ID und Pfad, falls der Eintrag eine App ist.

@@ -79,6 +79,12 @@ final class FolderPanelController {
             showApps(apps, name: name, folderID: folderID)
         case let .folder(path):
             showFiles(in: URL(filePath: path, directoryHint: .isDirectory))
+        case .system(.downloads):
+            showDownloads()
+        case .system(.applications):
+            showApplications()
+        case .system(.trash):
+            showTrash()
         default:
             close()
         }
@@ -151,18 +157,128 @@ final class FolderPanelController {
 
     private func showFiles(in folder: URL) {
         let title = FileManager.default.displayName(atPath: folder.path(percentEncoded: false))
+        load(title: title, { try FolderListing.load(folder) }) { [weak self] listing in
+            self?.show(listing, folder: folder, title: title)
+        } failure: { [weak self] error in
+            self?.show(error, title: title)
+        }
+    }
+
+    private func load<Value: Sendable>(
+        title: String,
+        _ work: @escaping @Sendable () throws -> Value,
+        success: @escaping (Value) -> Void,
+        failure: @escaping (any Error) -> Void
+    ) {
         // Beim Neuladen den alten Inhalt stehen lassen, bis der neue da ist.
         if panel.contentView == nil { show(message: "folder.loading", title: title) }
         // Nicht auf dem Haupt-Thread: macOS fragt dabei unter Umständen nach der Berechtigung
         // und hält den Zugriff so lange an.
-        loading = Task { [weak self] in
-            let result = await Task.detached { Result { try FolderListing.load(folder) } }.value
-            guard let self, !Task.isCancelled else { return }
+        loading = Task {
+            let result = await Task.detached { Result { try work() } }.value
+            guard !Task.isCancelled else { return }
             switch result {
-            case let .success(listing): show(listing, folder: folder, title: title)
-            case let .failure(error): show(error, title: title)
+            case let .success(value): success(value)
+            case let .failure(error): failure(error)
             }
         }
+    }
+
+    // MARK: - Systemelemente
+
+    private func showDownloads() {
+        let folder = SystemActions.downloadsURL
+        let title = String(localized: "dock.item.downloads", bundle: .docky)
+        load(title: title, { try DownloadsListing.load(folder) }) { [weak self] listing in
+            self?.show(listing, folder: folder, title: title)
+        } failure: { [weak self] error in
+            self?.show(error, title: title)
+        }
+    }
+
+    private func showApplications() {
+        let folder = SystemActions.applicationsURL
+        let title = String(localized: "dock.item.applications", bundle: .docky)
+        load(title: title, { try FolderListing.load(folder, limit: 400) }) { [weak self] listing in
+            self?.show(listing, folder: folder, title: title)
+        } failure: { [weak self] error in
+            self?.show(error, title: title)
+        }
+    }
+
+    private func showTrash() {
+        let title = String(localized: "dock.item.trash", bundle: .docky)
+        let trash = SystemActions.trash
+        load(title: title, { try trash.entries() }) { [weak self] entries in
+            guard let self else { return }
+            guard !entries.isEmpty else {
+                show(message: "trash.isEmpty", title: title)
+                return
+            }
+            var cells = entries.prefix(200).map(trashCell)
+            if entries.count > 200 {
+                let more = FolderCell(
+                    title: String(localized: "folder.more \(entries.count - 200)", bundle: .docky),
+                    icon: NSImage(named: NSImage.trashFullName) ?? NSImage()
+                )
+                more.onClick = { [weak self] in
+                    self?.close()
+                    NSWorkspace.shared.open(trash.directory)
+                }
+                cells.append(more)
+            }
+            show(
+                FolderGridView(cells: cells, columns: min(cells.count, Self.maxColumns)),
+                title: title,
+                headerButton: ("trash.empty", { [weak self] in
+                    SystemActions.confirmEmptyTrash()
+                    self?.reload()
+                })
+            )
+        } failure: { [weak self] error in
+            // Ohne Festplattenvollzugriff verweigert macOS den Papierkorb.
+            self?.show(
+                message: "trash.noAccess", title: title,
+                button: ("folder.openPrivacy", { SystemActions.openFullDiskAccessSettings() })
+            )
+        }
+    }
+
+    private func trashCell(_ entry: Trash.Entry) -> FolderCell {
+        let url = entry.url
+        let path = url.path(percentEncoded: false)
+        let cell = FolderCell(
+            title: FileManager.default.displayName(atPath: path),
+            icon: NSWorkspace.shared.icon(forFile: path)
+        )
+        cell.draggableFile = url
+        cell.loadThumbnail(for: url)
+        cell.onClick = { [weak self] in self?.panel.showPreview(of: url) }
+        cell.makeMenu = { [weak self] in
+            let menu = NSMenu()
+            let putBack = ActionMenuItem("menu.putBack") {
+                SystemActions.putBack(entry)
+                self?.reload()
+            }
+            // Ohne gemerkten Ort graut macOS den Eintrag aus.
+            if entry.originalURL == nil {
+                putBack.action = nil
+                putBack.toolTip = String(localized: "trash.originUnknown", bundle: .docky)
+            }
+            menu.addItem(putBack)
+            menu.addItem(ActionMenuItem("menu.quickLook") { self?.panel.showPreview(of: url) })
+            menu.addItem(ActionMenuItem("menu.showInFinder") {
+                self?.close()
+                NSWorkspace.shared.activateFileViewerSelecting([url])
+            })
+            menu.addItem(.separator())
+            menu.addItem(ActionMenuItem("menu.deletePermanently") {
+                SystemActions.confirmDelete(entry)
+                self?.reload()
+            })
+            return menu
+        }
+        return cell
     }
 
     private func show(_ listing: FolderListing, folder: URL, title: String) {
@@ -252,7 +368,11 @@ final class FolderPanelController {
         show(view, title: title)
     }
 
-    private func show(_ content: NSView, title: String) {
+    private func show(
+        _ content: NSView,
+        title: String,
+        headerButton: (String.LocalizationValue, () -> Void)? = nil
+    ) {
         guard let screen else { return }
         let maxHeight = CGFloat(Self.maxRows) * FolderCell.size.height + 2 * FolderGridView.padding
         let width = max(content.frame.width, 220)
@@ -273,6 +393,16 @@ final class FolderPanelController {
         header.lineBreakMode = .byTruncatingMiddle
         header.frame = NSRect(x: 12, y: height + 6, width: width - 24, height: 18)
         background.addSubview(header)
+
+        if let (key, action) = headerButton {
+            let control = ActionButton(title: String(localized: key, bundle: .docky), handler: action)
+            control.controlSize = .small
+            control.sizeToFit()
+            control.setFrameOrigin(NSPoint(x: width - control.frame.width - 10, y: height + 3))
+            // Platz für den Knopf, auf beiden Seiten gleich, damit der Titel mittig bleibt.
+            header.frame = header.frame.insetBy(dx: control.frame.width + 4, dy: 0)
+            background.addSubview(control)
+        }
 
         let scroll = NSScrollView(frame: NSRect(
             x: (width - content.frame.width) / 2, y: 0,
