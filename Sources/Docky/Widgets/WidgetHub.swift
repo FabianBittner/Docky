@@ -10,12 +10,14 @@ final class WidgetHub {
     let calendar = CalendarService()
     /// Läuft unabhängig davon, ob das Dock zu sehen ist.
     let pomodoro: PomodoroService
+    let wallpaper: WallpaperService
     /// Arbeitet unabhängig davon, ob das Dock zu sehen ist.
     let clipboard: ClipboardService
 
     init(directory: URL) {
         clipboard = ClipboardService(directory: directory.appending(path: "Clipboard"))
         pomodoro = PomodoroService(fileURL: directory.appending(path: "pomodoro.json"))
+        wallpaper = WallpaperService(directory: directory)
         weather = WeatherService(cacheURL: directory.appending(path: "weather.json"))
     }
 

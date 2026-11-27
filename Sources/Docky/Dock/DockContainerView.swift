@@ -176,6 +176,16 @@ final class DockContainerView: NSView {
             if widget.needsSetup { onEditWidget?(item.id) }
             if case let .music(options) = widget { clickMusic(options, entry: entry, at: point) }
             if case let .pomodoro(options) = widget { clickPomodoro(options, entry: entry, at: point) }
+            if widget == .wallpaper {
+                // Ausgeschaltet führt der Klick zu den Einstellungen, sonst zum nächsten Motiv.
+                if state.model.document.settings.wallpaper.isActive {
+                    let settings = state.model.document.settings.wallpaper
+                    state.model.document.settings.wallpaper.design =
+                        (settings.design + 1) % GlowDesign.designs(settings.set).count
+                } else {
+                    onEditWidget?(item.id)
+                }
+            }
             if case let .calendar(options) = widget {
                 let calendar = state.widgets.calendar
                 if options.style.needsEvents, calendar.access != .granted {

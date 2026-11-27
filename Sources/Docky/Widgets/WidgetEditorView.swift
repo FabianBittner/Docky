@@ -38,6 +38,8 @@ struct WidgetEditorView: View {
                         GIFEditor(options: binding(options) { .gif($0) }, model: model)
                     case let .cat(options):
                         CatEditor(options: binding(options) { .cat($0) })
+                    case .wallpaper:
+                        WallpaperEditor(model: model)
                     }
                 }
                 .formStyle(.grouped)
@@ -315,5 +317,70 @@ private struct CatEditor: View {
         } label: {
             Text("cat.color", bundle: .docky)
         }
+    }
+}
+
+private struct WallpaperEditor: View {
+    @Bindable var model: AppModel
+
+    var body: some View {
+        let settings = $model.document.settings.wallpaper
+        let current = settings.wrappedValue
+        let service = model.widgets.wallpaper
+        Toggle(isOn: settings.isActive) { Text("wallpaper.active", bundle: .docky) }
+        Picker(selection: settings.kind) {
+            Text("wallpaper.glow", bundle: .docky).tag(WallpaperKind.glow)
+            Text("wallpaper.ring", bundle: .docky).tag(WallpaperKind.ring)
+        } label: {
+            Text("widget.style", bundle: .docky)
+        }
+        Picker(selection: settings.set) {
+            Text("wallpaper.bright", bundle: .docky).tag(GlowSet.bright)
+            Text("wallpaper.abstract", bundle: .docky).tag(GlowSet.abstract)
+        } label: {
+            Text("wallpaper.set", bundle: .docky)
+        }
+        Picker(selection: settings.design) {
+            ForEach(GlowDesign.designs(current.set).indices, id: \.self) { index in
+                Text(verbatim: "\(index + 1)").tag(index)
+            }
+        } label: {
+            Text("wallpaper.design", bundle: .docky)
+        }
+        .pickerStyle(.segmented)
+        if current.kind == .ring {
+            LabeledContent {
+                Button { chooseRing() } label: { Text("appearance.chooseImage", bundle: .docky) }
+            } label: {
+                Text("appearance.image", bundle: .docky)
+                if current.ringImage == nil { Text("appearance.noImage", bundle: .docky) }
+            }
+            Slider(value: settings.ringSize, in: WallpaperSettings.ringRange) {
+                Text("wallpaper.ringSize", bundle: .docky)
+            }
+        }
+        Slider(value: settings.brightness, in: WallpaperSettings.brightnessRange) {
+            Text("wallpaper.brightness", bundle: .docky)
+        }
+        Toggle(isOn: settings.autoBrightness) { Text("wallpaper.autoBrightness", bundle: .docky) }
+        Slider(value: settings.grain, in: 0...1) { Text("wallpaper.grain", bundle: .docky) }
+        Section {
+            if service.failed {
+                Text("wallpaper.failed", bundle: .docky).foregroundStyle(.red)
+            }
+            Button { model.document.settings.wallpaper.isActive = false } label: {
+                Text("wallpaper.restore", bundle: .docky)
+            }
+            .disabled(!current.isActive && !service.canRestore)
+        } footer: {
+            Text("wallpaper.hint", bundle: .docky)
+        }
+    }
+
+    private func chooseRing() {
+        guard let url = ImageChooser.choose(),
+              let name = try? model.widgets.wallpaper.ringImages.add(copyOf: url)
+        else { return }
+        model.document.settings.wallpaper.ringImage = name
     }
 }

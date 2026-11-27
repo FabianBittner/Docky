@@ -124,6 +124,7 @@ final class DockController {
         }
         appleDock?.update()
         model.widgets.clipboard.apply(settings.clipboard)
+        model.widgets.wallpaper.apply(settings.wallpaper)
         // Das Kürzel gilt, sobald der Verlauf läuft oder im Dock liegt.
         let usesClipboard = settings.clipboard.isEnabled
             || model.document.items.contains { $0.kind == .system(.clipboard) }
@@ -196,7 +197,7 @@ final class DockController {
                 AnyView(WeatherDetails(options: options, service: widgets.weather))
             case let .system(options):
                 AnyView(ProcessDetails(metric: options.metric, top: TopProcesses()))
-            case .clock, .music, .calendar, .pomodoro, .gif, .cat:
+            case .clock, .music, .calendar, .pomodoro, .gif, .cat, .wallpaper:
                 nil
             }
         }
@@ -206,7 +207,7 @@ final class DockController {
         switch widget {
         case let .weather(options): options.place.flatMap { model.widgets.weather.report(for: $0) } != nil
         case let .system(options): options.metric == .cpu || options.metric == .ram
-        case .clock, .music, .calendar, .pomodoro, .gif, .cat: false
+        case .clock, .music, .calendar, .pomodoro, .gif, .cat, .wallpaper: false
         }
     }
 

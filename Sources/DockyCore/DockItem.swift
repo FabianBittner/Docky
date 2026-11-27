@@ -90,6 +90,8 @@ public struct DockItem: Codable, Equatable, Identifiable, Sendable {
                 kind = .widget(.gif(container.tolerant(.options, GIFOptions())))
             case .cat:
                 kind = .widget(.cat(container.tolerant(.options, CatOptions())))
+            case .wallpaper:
+                kind = .widget(.wallpaper)
             }
         }
     }
@@ -128,6 +130,7 @@ public struct DockItem: Codable, Equatable, Identifiable, Sendable {
             case let .pomodoro(options): try container.encode(options, forKey: .options)
             case let .gif(options): try container.encode(options, forKey: .options)
             case let .cat(options): try container.encode(options, forKey: .options)
+            case .wallpaper: break
             }
         }
     }

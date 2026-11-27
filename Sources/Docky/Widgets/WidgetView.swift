@@ -60,6 +60,10 @@ struct WidgetView: View {
             GIFWidgetView(options: options, size: size, files: files ?? state?.model.gifs, isActive: isActive)
         case let .cat(options):
             CatWidgetView(options: options, size: size, isActive: isActive)
+        case .wallpaper:
+            WallpaperWidgetView(
+                size: size, settings: state?.model.document.settings.wallpaper ?? WallpaperSettings()
+            )
         }
     }
 
@@ -73,6 +77,7 @@ struct WidgetView: View {
         case .pomodoro: String(localized: "widget.pomodoro", bundle: .docky)
         case .gif: String(localized: "widget.gif", bundle: .docky)
         case .cat: String(localized: "widget.cat", bundle: .docky)
+        case .wallpaper: String(localized: "widget.wallpaper", bundle: .docky)
         }
     }
 }
