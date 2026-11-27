@@ -388,3 +388,17 @@
 "preset.confirm.title" = "Preset anwenden?";
 "preset.confirm.message" = "Farben und Widgets werden ersetzt. Apps, Ordner, Systemelemente und Trennstriche bleiben.";
 "common.cancel" = "Abbrechen";
+"tab.launcher" = "Launcher";
+"menu.launcher" = "Launcher öffnen";
+"dock.item.launcher" = "Launcher";
+"launcher.close.hint" = "Esc oder Klick schließt";
+"launcher.enabled" = "Launcher verwenden";
+"launcher.hotKeyEnabled" = "Mit Tastenkürzel öffnen";
+"launcher.hotKey.hint" = "Das Kürzel gilt in allen Apps und hat Vorrang vor deren Kürzeln.";
+"launcher.corner" = "Bildschirmecke";
+"corner.none" = "Keine";
+"corner.topLeft" = "Oben links";
+"corner.topRight" = "Oben rechts";
+"corner.bottomLeft" = "Unten links";
+"corner.bottomRight" = "Unten rechts";
+"launcher.gesture.hint" = "Eine Pinch-Geste mit mehreren Fingern lässt sich nur mit privaten Schnittstellen erkennen und fehlt deshalb.";

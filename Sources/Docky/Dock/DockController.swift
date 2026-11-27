@@ -23,6 +23,7 @@ final class DockController {
     /// Während am Griff gezogen wird, bleibt die Fensterposition unangetastet.
     private var isMoving = false
     private var mode: DockMode
+    private let showLauncher: () -> Void
     /// Offene Menüs und Popovers.
     private var holds: Set<ObjectIdentifier> = []
     private var timer: Timer?
@@ -33,8 +34,10 @@ final class DockController {
         model: AppModel,
         appleDock: AppleDockController? = nil,
         showSettings: @escaping () -> Void = {},
-        widgets: WidgetWindows? = nil
+        widgets: WidgetWindows? = nil,
+        showLauncher: @escaping () -> Void = {}
     ) {
+        self.showLauncher = showLauncher
         self.model = model
         self.appleDock = appleDock
         state = DockState(model: model)
@@ -85,7 +88,7 @@ final class DockController {
             let id = ObjectIdentifier(clipboard)
             open ? hold(id) : release(id)
         }
-        model.onChange = { [weak self] in
+        model.observe { [weak self] in
             // `didSet` soll fertig sein, bevor das Fenster neu rechnet.
             DispatchQueue.main.async { self?.apply() }
         }
@@ -156,6 +159,15 @@ final class DockController {
     }
 
     private func showFolder(_ id: DockItem.ID, toggle: Bool) {
+        if model.document.items.first(where: { $0.id == id })?.kind == .system(.launcher) {
+            // Beim Verweilen mit Dateien nicht aufspringen.
+            if toggle {
+                folders.close()
+                clipboard.close()
+                showLauncher()
+            }
+            return
+        }
         guard let screen, let frame = state.frame(of: .item(id)) else { return }
         let anchor = CGRect(
             x: panel.frame.minX + frame.minX, y: panel.frame.minY,

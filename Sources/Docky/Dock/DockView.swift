@@ -144,6 +144,7 @@ private struct DockEntryView: View {
                 switch item.kind {
                 case let .folder(path): fileIcon(path)
                 case .system(.clipboard): symbol("doc.on.clipboard.fill")
+                case .system(.launcher): symbol("square.grid.3x3.fill")
                 case .system(.trash): trashIcon
                 case .system(.downloads): DownloadsStack(images: systemTiles.downloads, size: size)
                 case .system(.applications):
@@ -181,6 +182,7 @@ private struct DockEntryView: View {
             switch item.kind {
             case let .folder(path): return FileManager.default.displayName(atPath: path)
             case .system(.clipboard): return localized("dock.item.clipboard")
+            case .system(.launcher): return localized("dock.item.launcher")
             case .system(.trash): return localized("dock.item.trash")
             case .system(.downloads): return localized("dock.item.downloads")
             case .system(.applications): return localized("dock.item.applications")

@@ -33,11 +33,15 @@ struct SettingsView: View {
                 .tabItem {
                     Label { Text("tab.clipboard", bundle: .docky) } icon: { Image(systemName: "doc.on.clipboard") }
                 }
+            LauncherTab(model: model)
+                .tabItem {
+                    Label { Text("tab.launcher", bundle: .docky) } icon: { Image(systemName: "square.grid.3x3") }
+                }
             InfoTab(model: model)
                 .tabItem {
                     Label { Text("tab.info", bundle: .docky) } icon: { Image(systemName: "info.circle") }
                 }
         }
-        .frame(width: 700, height: 580)
+        .frame(width: 840, height: 600)
     }
 }

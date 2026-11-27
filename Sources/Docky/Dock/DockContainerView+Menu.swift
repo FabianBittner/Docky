@@ -127,7 +127,7 @@ extension DockContainerView {
             case .downloads: SystemActions.downloadsURL
             case .applications: SystemActions.applicationsURL
             case .trash: SystemActions.trash.directory
-            case .clipboard: nil
+            case .clipboard, .launcher: nil
             }
             if let folder {
                 menu.addItem(ActionMenuItem("menu.showInFinder") { NSWorkspace.shared.open(folder) })
@@ -177,7 +177,7 @@ extension DockContainerView {
         submenu.addItem(finder)
         let systems: [(SystemItemKind, String.LocalizationValue)] = [
             (.downloads, "dock.item.downloads"), (.applications, "dock.item.applications"),
-            (.clipboard, "dock.item.clipboard"), (.trash, "dock.item.trash"),
+            (.clipboard, "dock.item.clipboard"), (.launcher, "dock.item.launcher"), (.trash, "dock.item.trash"),
         ]
         for (system, key) in systems {
             let item = ActionMenuItem(key) {

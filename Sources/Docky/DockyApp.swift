@@ -14,6 +14,7 @@ struct DockyApp: App {
                 showSettings: { appDelegate.settings.show() },
                 showWidgets: { appDelegate.widgets.showGallery() },
                 showClipboard: { appDelegate.showClipboard() },
+                showLauncher: { appDelegate.showLauncher() },
                 resetPosition: { appDelegate.resetDockPosition() }
             )
         }

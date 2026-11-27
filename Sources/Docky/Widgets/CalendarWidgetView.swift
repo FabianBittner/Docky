@@ -76,7 +76,7 @@ struct CalendarWidgetView: View {
                         text(day.map(String.init) ?? "", 0.105, day == today ? .heavy : .medium)
                             .monospacedDigit()
                             .frame(width: cell.width, height: cell.height)
-                            .background { if day == today { Circle().fill(.red.opacity(0.85)) } }
+                            .background { if day == today { Capsule().fill(.red.opacity(0.85)).padding(.horizontal, size * 0.012) } }
                     }
                 }
             }

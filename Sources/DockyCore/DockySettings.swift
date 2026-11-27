@@ -71,6 +71,7 @@ public struct DockySettings: Codable, Equatable, Sendable {
     public var appearance: AppearanceSettings
     public var pomodoro: PomodoroSettings
     public var wallpaper: WallpaperSettings
+    public var launcher: LauncherSettings
 
     public init(
         dockEnabled: Bool = true,
@@ -92,7 +93,8 @@ public struct DockySettings: Codable, Equatable, Sendable {
         clipboard: ClipboardSettings = ClipboardSettings(),
         appearance: AppearanceSettings = AppearanceSettings(),
         pomodoro: PomodoroSettings = PomodoroSettings(),
-        wallpaper: WallpaperSettings = WallpaperSettings()
+        wallpaper: WallpaperSettings = WallpaperSettings(),
+        launcher: LauncherSettings = LauncherSettings()
     ) {
         self.dockEnabled = dockEnabled
         self.position = position
@@ -114,6 +116,7 @@ public struct DockySettings: Codable, Equatable, Sendable {
         self.appearance = appearance
         self.pomodoro = pomodoro
         self.wallpaper = wallpaper
+        self.launcher = launcher
     }
 
     /// Fehlende oder unbrauchbare Felder (z. B. eine unbekannte Position) fallen auf die Defaults zurück.
@@ -144,7 +147,8 @@ public struct DockySettings: Codable, Equatable, Sendable {
             clipboard: value(.clipboard, defaults.clipboard),
             appearance: value(.appearance, defaults.appearance),
             pomodoro: value(.pomodoro, defaults.pomodoro),
-            wallpaper: value(.wallpaper, defaults.wallpaper)
+            wallpaper: value(.wallpaper, defaults.wallpaper),
+            launcher: value(.launcher, defaults.launcher)
         )
     }
 

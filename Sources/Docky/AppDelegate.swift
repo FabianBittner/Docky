@@ -6,6 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) lazy var settings = SettingsWindow(model: model)
     private(set) lazy var widgets = WidgetWindows(model: model)
     private var dockController: DockController?
+    private var launcher: LauncherController?
     private var appleDock: AppleDockController?
     private var signalSources: [any DispatchSourceSignal] = []
 
@@ -22,8 +23,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             model: model,
             appleDock: appleDock,
             showSettings: { [weak self] in self?.settings.show() },
-            widgets: widgets
+            widgets: widgets,
+            showLauncher: { [weak self] in self?.launcher?.toggle() }
         )
+        launcher = LauncherController(model: model)
         terminateOnSignals()
     }
 
@@ -53,6 +56,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func showClipboard() {
         dockController?.showClipboard()
+    }
+
+    func showLauncher() {
+        launcher?.open()
     }
 
     func resetDockPosition() {

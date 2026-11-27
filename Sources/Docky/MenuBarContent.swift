@@ -5,6 +5,7 @@ struct MenuBarContent: View {
     let showSettings: () -> Void
     let showWidgets: () -> Void
     let showClipboard: () -> Void
+    let showLauncher: () -> Void
     let resetPosition: () -> Void
 
     var body: some View {
@@ -24,6 +25,12 @@ struct MenuBarContent: View {
             Text("menu.resetPosition", bundle: .docky)
         }
         Divider()
+        Button {
+            showLauncher()
+        } label: {
+            Text("menu.launcher", bundle: .docky)
+        }
+        .disabled(!model.document.settings.launcher.isEnabled)
         Button {
             showClipboard()
         } label: {

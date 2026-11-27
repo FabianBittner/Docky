@@ -388,3 +388,17 @@
 "preset.confirm.title" = "Apply preset?";
 "preset.confirm.message" = "Colors and widgets will be replaced. Apps, folders, system items and separators stay.";
 "common.cancel" = "Cancel";
+"tab.launcher" = "Launcher";
+"menu.launcher" = "Open launcher";
+"dock.item.launcher" = "Launcher";
+"launcher.close.hint" = "Press Esc or click to close";
+"launcher.enabled" = "Use launcher";
+"launcher.hotKeyEnabled" = "Open with keyboard shortcut";
+"launcher.hotKey.hint" = "The shortcut works in every app and takes precedence over their shortcuts.";
+"launcher.corner" = "Screen corner";
+"corner.none" = "None";
+"corner.topLeft" = "Top left";
+"corner.topRight" = "Top right";
+"corner.bottomLeft" = "Bottom left";
+"corner.bottomRight" = "Bottom right";
+"launcher.gesture.hint" = "A multi-finger pinch gesture can only be detected with private interfaces and is therefore missing.";

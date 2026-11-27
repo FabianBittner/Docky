@@ -10,13 +10,13 @@ final class AppModel {
         didSet {
             if document != oldValue {
                 scheduleSave()
-                onChange?()
+                notify()
             }
         }
     }
     /// Während der Aufnahme eines Kürzels ist das globale Kürzel abgemeldet.
     var recordingHotKey: WritableKeyPath<DockySettings, HotKey>? {
-        didSet { onChange?() }
+        didSet { notify() }
     }
     var isRecordingHotKey: Bool { recordingHotKey != nil }
     /// Kein `@State` in der View: Dessen Makro fehlt in den Command Line Tools.
@@ -24,6 +24,7 @@ final class AppModel {
     /// macOS hat die Anmeldung abgelehnt, meist weil das Kürzel schon vergeben ist.
     var hotKeyUnavailable = false
     var clipboardHotKeyUnavailable = false
+    var launcherHotKeyUnavailable = false
     /// Warum ein gewähltes GIF abgelehnt wurde.
     var gifProblem: String?
     let status: DocumentStatus
@@ -56,8 +57,16 @@ final class AppModel {
     /// Vom `AppDelegate` gesetzt, damit die Einstellungen darauf zugreifen können.
     @ObservationIgnored weak var appleDock: AppleDockController?
 
-    /// Für die AppKit-Teile, die auf Änderungen reagieren müssen.
-    @ObservationIgnored var onChange: (() -> Void)?
+    /// Für die AppKit-Teile, die auf Änderungen reagieren müssen. Sie leben so lange wie die App.
+    @ObservationIgnored private var observers: [() -> Void] = []
+
+    func observe(_ observer: @escaping () -> Void) {
+        observers.append(observer)
+    }
+
+    private func notify() {
+        observers.forEach { $0() }
+    }
 
     @ObservationIgnored private let store: DocumentStore
     @ObservationIgnored private var pendingSave: Task<Void, Never>?
