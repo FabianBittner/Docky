@@ -10,6 +10,12 @@ final class HotKeyCenter {
     private var registration: EventHotKeyRef?
     private var registered: HotKey?
     private var handlerInstalled = false
+    /// Unterscheidet die Kürzel; jede Instanz braucht eine eigene Nummer.
+    private let id: UInt32
+
+    init(id: UInt32 = 1) {
+        self.id = id
+    }
 
     /// `nil` meldet nur ab. Liefert `false`, wenn macOS das Kürzel ablehnt.
     @discardableResult
@@ -29,7 +35,7 @@ final class HotKeyCenter {
         let status = RegisterEventHotKey(
             UInt32(hotKey.keyCode),
             UInt32(modifiers),
-            EventHotKeyID(signature: 0x444B_5921, id: 1),
+            EventHotKeyID(signature: 0x444B_5921, id: id),
             GetApplicationEventTarget(),
             0,
             &registration
@@ -45,13 +51,22 @@ final class HotKeyCenter {
         )
         let status = InstallEventHandler(
             GetApplicationEventTarget(),
-            { _, _, userData in
-                guard let userData else { return noErr }
+            { _, event, userData in
+                guard let userData else { return OSStatus(eventNotHandledErr) }
+                var pressed = EventHotKeyID()
+                guard GetEventParameter(
+                    event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID),
+                    nil, MemoryLayout<EventHotKeyID>.size, nil, &pressed
+                ) == noErr else { return OSStatus(eventNotHandledErr) }
+                let number = pressed.id
                 // Carbon ruft auf dem Haupt-Thread auf.
-                MainActor.assumeIsolated {
-                    Unmanaged<HotKeyCenter>.fromOpaque(userData).takeUnretainedValue().onPress?()
+                return MainActor.assumeIsolated {
+                    let center = Unmanaged<HotKeyCenter>.fromOpaque(userData).takeUnretainedValue()
+                    // Fremde Kürzel an die nächste Instanz weiterreichen.
+                    guard number == center.id else { return OSStatus(eventNotHandledErr) }
+                    center.onPress?()
+                    return noErr
                 }
-                return noErr
             },
             1,
             &event,

@@ -13,6 +13,7 @@ struct DockyApp: App {
                 model: appDelegate.model,
                 showSettings: { appDelegate.settings.show() },
                 showWidgets: { appDelegate.widgets.showGallery() },
+                showClipboard: { appDelegate.showClipboard() },
                 resetPosition: { appDelegate.resetDockPosition() }
             )
         }

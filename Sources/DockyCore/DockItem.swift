@@ -132,5 +132,5 @@ public enum DockItemKind: Equatable, Sendable {
 }
 
 public enum SystemItemKind: String, Codable, CaseIterable, Sendable {
-    case trash, downloads, applications
+    case trash, downloads, applications, clipboard
 }

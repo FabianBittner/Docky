@@ -39,6 +39,14 @@ Gebaut wird nur mit den Command Line Tools: Das SwiftUI-Makro `@State` ist dort 
 
 Die Vollbild-Erkennung (`FullScreenDetector`) beruht auf gemessenem Fensterverhalten, unter anderem auf dem Fenster des Apple-Docks. Wer das Apple-Dock verändert, muss sie prüfen.
 
+**Widgets.** Ein Widget ist `DockWidget` (nicht `Widget`, das ist ein SwiftUI-Protokoll) mit eigenen Options-Typen in `DockyCore`. Eine neue Art braucht: Case in `WidgetKind` und `DockWidget`, beide Codable-Methoden in `DockItem`, `WidgetView`, `WidgetTemplate`, Editor. Datenquellen liegen im `WidgetHub` (`model.widgets`); sie arbeiten nur bei sichtbarem Dock (`tick`/`pause`), nur der Zwischenablage-Verlauf läuft unabhängig davon. `WidgetView` ohne `state` ist die Vorschau und zeigt Beispieldaten, ohne Quellen anzusprechen.
+
+Widgets haben keine eigenen Gesten. Klickflächen stehen als Rechtecke in `DockyCore` (`MusicWidgetGeometry`), die View zeichnet an denselben Stellen.
+
+**Musik** läuft nur über `MusicProvider`. Player werden nie ungefragt gestartet oder nach Berechtigung gefragt (`MusicService.connect` ist die einzige Stelle).
+
+**Zum Ausprobieren** nie die echte Zwischenablage (`ClipboardService(pasteboard:)`), den echten Papierkorb (`Trash(directory:)`) oder die Datendatei (`DocumentStore(fileURL:)`) verwenden.
+
 **Apple-Dock.** Änderungen laufen nur über `AppleDockManager`: erst sichern, dann schreiben, die Sicherung erst nach nachgewiesener Wiederherstellung entfernen. Zum Ausprobieren `SystemDockPreferences(domain:restartsDock:)` mit einer Testdomäne verwenden, nie das echte Dock ohne Rückfrage ändern.
 
 **Schutz der Datendatei.** `DocumentStore.load()` liefert neben dem Dokument einen `DocumentStatus`. Eine kaputte Datei wird umbenannt (`docky.corrupt-<Zeit>.json`), nie gelöscht. Stammt sie von einer neueren Schema-Version oder lässt sie sich nicht sichern, ist der Status read-only und es wird nichts geschrieben. `InfoTab` zeigt den passenden Hinweis.

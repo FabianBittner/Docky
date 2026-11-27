@@ -25,11 +25,15 @@ struct SettingsView: View {
                 .tabItem {
                     Label { Text("tab.music", bundle: .docky) } icon: { Image(systemName: "music.note") }
                 }
+            ClipboardTab(model: model)
+                .tabItem {
+                    Label { Text("tab.clipboard", bundle: .docky) } icon: { Image(systemName: "doc.on.clipboard") }
+                }
             InfoTab(model: model)
                 .tabItem {
                     Label { Text("tab.info", bundle: .docky) } icon: { Image(systemName: "info.circle") }
                 }
         }
-        .frame(width: 560, height: 520)
+        .frame(width: 640, height: 540)
     }
 }
