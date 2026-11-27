@@ -21,8 +21,10 @@ final class LauncherState {
 
     var viewMode = LauncherViewMode.grid
     var page = 0
-    /// Einträge je Seite; ergibt sich aus der Fenstergröße.
-    @ObservationIgnored var pageSize = 35
+    /// Raster je Seite; ergibt sich aus der Fenstergröße.
+    @ObservationIgnored var columns_ = 7
+    @ObservationIgnored var rows_ = 5
+    @ObservationIgnored var editWidget: (UUID) -> Void = { _ in }
     var isSelecting = false
     var selection: Set<String> = []
     var openFolder: String?
@@ -70,6 +72,8 @@ final class LauncherState {
                     model.widgets.weather.refresh([place])
                 }
                 if appearance.background == .cover { model.widgets.music.refresh() }
+                // Daten für die Widgets im Launcher.
+                if !layout.widgets.isEmpty { model.widgets.tick(dockWidgets()) }
                 try? await Task.sleep(for: .seconds(5))
             }
         }
@@ -78,6 +82,7 @@ final class LauncherState {
     func closed() {
         backgroundTask?.cancel()
         backgroundTask = nil
+        if !layout.widgets.isEmpty { model.widgets.pause() }
         files.stop()
     }
 
@@ -227,9 +232,34 @@ final class LauncherState {
         model.document.insert([item], at: model.document.items.count)
     }
 
+    var pages: [LauncherPaging.Page] {
+        LauncherPaging.pages(itemCount: items.count, widgets: layout.widgets, columns: columns_, rows: rows_)
+    }
+
     func turnPage(by offset: Int) {
-        let count = LauncherLayout.pages(items, size: pageSize).count
-        page = min(max(page + offset, 0), count - 1)
+        page = min(max(page + offset, 0), pages.count - 1)
+    }
+
+    func addWidget(_ content: LauncherWidgetContent) {
+        let size: LauncherWidgetSize = switch content {
+        case .photoShape, .lamp: .small
+        case let .dock(item):
+            if case let .widget(widget) = item.kind, widget.widthFactor <= 1.2 { .small } else { .wide }
+        case .image, .quote: .wide
+        }
+        change { $0.addWidget(content, size: size, page: page, columns: columns_, rows: rows_) }
+        // Auf die Seite blättern, auf der es gelandet ist.
+        if let added = layout.widgets.last { page = added.page }
+    }
+
+    func removeWidget(_ id: UUID) {
+        change { $0.widgets.removeAll { $0.id == id } }
+    }
+
+    func dockWidgets() -> [DockWidget] {
+        layout.widgets.compactMap {
+            if case let .dock(item) = $0.content, case let .widget(widget) = item.kind { widget } else { nil }
+        }
     }
 
     /// Esc: erst Untergeordnetes schließen, dann den Launcher.

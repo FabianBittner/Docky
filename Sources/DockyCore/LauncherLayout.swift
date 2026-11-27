@@ -42,6 +42,7 @@ public struct LauncherLayout: Codable, Equatable, Sendable {
     public var opened: [String: Date] = [:]
     public var favoriteEmoji: [String] = []
     public var recentEmoji: [String] = []
+    public var widgets: [LauncherWidget] = []
 
     public init(items: [LauncherItem] = []) { self.items = items }
 
@@ -53,6 +54,7 @@ public struct LauncherLayout: Codable, Equatable, Sendable {
         opened = c.tolerant(.opened, [:])
         favoriteEmoji = c.tolerant(.favoriteEmoji, [])
         recentEmoji = c.tolerant(.recentEmoji, [])
+        widgets = c.tolerant(.widgets, [])
     }
 
     public func name(of app: InstalledApp) -> String { names[app.path] ?? app.name }

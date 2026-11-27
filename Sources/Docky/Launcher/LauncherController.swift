@@ -9,6 +9,7 @@ final class LauncherController {
     private let model: AppModel
     private let state: LauncherState
     private let window = LauncherWindow()
+    private let editor = LauncherWidgetEditorWindow()
     private let hotKey = HotKeyCenter(id: 3)
     private var corner = HotCornerDetector()
     private var monitors: [Any] = []
@@ -22,6 +23,11 @@ final class LauncherController {
         state = LauncherState(model: model)
         state.close = { [weak self] in self?.close() }
         window.onCancel = { [weak state] in state?.cancel() }
+        state.editWidget = { [weak self] id in
+            guard let self else { return }
+            close()
+            editor.show(id, state: state)
+        }
         state.showPreview = { [weak window] in window?.showPreview(of: $0) }
         hotKey.onPress = { [weak self] in self?.toggle() }
         model.observe { [weak self] in

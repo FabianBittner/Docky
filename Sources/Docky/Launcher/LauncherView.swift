@@ -83,6 +83,7 @@ private struct LauncherToolbar: View {
                     Label { Text("launcher.sort", bundle: .docky) } icon: { Image(systemName: "arrow.up.arrow.down") }
                 }
                 .fixedSize()
+                LauncherWidgetMenu(state: state)
                 Toggle(isOn: Binding(
                     get: { state.isSelecting },
                     set: { state.isSelecting = $0; if !$0 { state.selection = [] } }
@@ -194,6 +195,7 @@ struct LauncherItemMenu: View {
 
 private struct LauncherGrid: View {
     let state: LauncherState
+
     private var iconSize: CGFloat { state.model.document.settings.launcher.appearance.iconSize }
     private var cell: CGSize { CGSize(width: iconSize + 68, height: iconSize + 52) }
 
@@ -202,25 +204,126 @@ private struct LauncherGrid: View {
             GeometryReader { proxy in
                 let columns = max(3, min(9, Int((proxy.size.width - 160) / cell.width)))
                 let rows = max(2, min(6, Int(proxy.size.height / cell.height)))
-                let pages = LauncherLayout.pages(state.items, size: columns * rows)
+                let items = state.items
+                let pages = LauncherPaging.pages(
+                    itemCount: items.count, widgets: state.layout.widgets, columns: columns, rows: rows
+                )
                 let page = min(state.page, pages.count - 1)
                 HStack(spacing: 0) {
-                    edge(-1, visible: page > 0)
-                    LazyVGrid(
-                        columns: Array(repeating: GridItem(.fixed(cell.width), spacing: 0), count: columns),
-                        spacing: 0
-                    ) {
-                        ForEach(pages[page]) { item in tile(item) }
+                    edge(-1, visible: page > 0, pages: pages)
+                    ZStack(alignment: .topLeading) {
+                        ForEach(0..<(columns * rows), id: \.self) { index in
+                            let spot = GridCell(index % columns, index / columns)
+                            Group {
+                                if let item = pages[page].items[spot], items.indices.contains(item) {
+                                    tile(items[item])
+                                } else {
+                                    emptySpot(spot, page: page)
+                                }
+                            }
+                            .offset(x: CGFloat(spot.column) * cell.width, y: CGFloat(spot.row) * cell.height)
+                        }
+                        ForEach(pages[page].widgets) { widget in
+                            widgetTile(widget, page: page)
+                                .offset(x: CGFloat(widget.column) * cell.width, y: CGFloat(widget.row) * cell.height)
+                        }
                     }
-                    .frame(width: CGFloat(columns) * cell.width)
+                    .frame(
+                        width: CGFloat(columns) * cell.width, height: CGFloat(rows) * cell.height,
+                        alignment: .topLeading
+                    )
                     .frame(maxHeight: .infinity, alignment: .top)
-                    edge(1, visible: page < pages.count - 1)
+                    edge(1, visible: page < pages.count - 1, pages: pages)
                 }
                 .frame(maxWidth: .infinity)
-                .onAppear { state.pageSize = columns * rows }
-                .onChange(of: columns * rows) { _, size in state.pageSize = size }
+                .onAppear { (state.columns_, state.rows_) = (columns, rows) }
+                .onChange(of: GridCell(columns, rows)) { _, size in
+                    (state.columns_, state.rows_) = (size.column, size.row)
+                }
             }
             dots
+        }
+    }
+
+    private static let widgetPrefix = "widget:"
+
+    private func moveWidget(_ text: String, to spot: GridCell, page: Int) -> Bool {
+        guard text.hasPrefix(Self.widgetPrefix),
+              let id = UUID(uuidString: String(text.dropFirst(Self.widgetPrefix.count)))
+        else { return false }
+        var moved = false
+        state.change {
+            moved = $0.moveWidget(id, to: spot, page: page, columns: state.columns_, rows: state.rows_)
+        }
+        return moved
+    }
+
+    /// Freies Feld: nimmt Widgets auf; Apps wandern ans Ende.
+    private func emptySpot(_ spot: GridCell, page: Int) -> some View {
+        Color.clear
+            .frame(width: cell.width, height: cell.height)
+            .contentShape(Rectangle())
+            .onTapGesture { state.cancel() }
+            .dropDestination(for: String.self) { ids, _ in
+                guard let id = ids.first else { return false }
+                if moveWidget(id, to: spot, page: page) { return true }
+                guard state.layout.item(id) != nil else { return false }
+                state.change { $0.moveToEnd([id]) }
+                return true
+            }
+    }
+
+    private func widgetTile(_ widget: LauncherWidget, page: Int) -> some View {
+        let frame = CGSize(
+            width: CGFloat(widget.size.columns) * cell.width, height: CGFloat(widget.size.rows) * cell.height
+        )
+        let area = CGSize(width: frame.width - 20, height: frame.height - 20)
+        return LauncherWidgetView(model: state.model, widget: widget, area: area)
+            .frame(width: frame.width, height: frame.height)
+            .contentShape(Rectangle())
+            .onTapGesture { tap(widget) }
+            .draggable(Self.widgetPrefix + widget.id.uuidString)
+            // Innerhalb der eigenen Fläche darf es um ein Feld rücken.
+            .dropDestination(for: String.self) { ids, location in
+                guard let id = ids.first else { return false }
+                let spot = GridCell(
+                    widget.column + Int(location.x / cell.width), widget.row + Int(location.y / cell.height)
+                )
+                return moveWidget(id, to: spot, page: page)
+            }
+            .contextMenu {
+                Button { state.editWidget(widget.id) } label: { Text("menu.editWidget", bundle: .docky) }
+                Menu {
+                    ForEach(LauncherWidgetSize.allCases, id: \.self) { size in
+                        Button {
+                            state.change { layout in
+                                if let index = layout.widgets.firstIndex(where: { $0.id == widget.id }) {
+                                    layout.widgets[index].size = size
+                                }
+                            }
+                        } label: { Text(verbatim: AppearanceTab.name("widgetSize.\(size.rawValue)")) }
+                    }
+                } label: { Text("launcherWidget.size", bundle: .docky) }
+                Button { state.removeWidget(widget.id) } label: { Text("launcherWidget.remove", bundle: .docky) }
+            }
+    }
+
+    private func tap(_ widget: LauncherWidget) {
+        switch widget.content {
+        case let .lamp(color, brightness, isOn):
+            state.change { layout in
+                if let index = layout.widgets.firstIndex(where: { $0.id == widget.id }) {
+                    layout.widgets[index].content = .lamp(color: color, brightness: brightness, isOn: !isOn)
+                }
+            }
+        case let .dock(item):
+            if case let .widget(dock) = item.kind, dock.kind == .music, state.model.widgets.music.current != nil {
+                state.model.widgets.music.perform(.playPause)
+            } else {
+                state.editWidget(widget.id)
+            }
+        case .image, .photoShape, .quote:
+            state.editWidget(widget.id)
         }
     }
 
@@ -244,7 +347,7 @@ private struct LauncherGrid: View {
     }
 
     /// Seitenpfeil; beim Ziehen darüber blättert er.
-    private func edge(_ offset: Int, visible: Bool) -> some View {
+    private func edge(_ offset: Int, visible: Bool, pages: [LauncherPaging.Page]) -> some View {
         Button { state.turnPage(by: offset) } label: {
             Image(systemName: offset < 0 ? "chevron.left" : "chevron.right")
                 .font(.system(size: 26, weight: .semibold))
@@ -255,12 +358,14 @@ private struct LauncherGrid: View {
         .buttonStyle(.plain)
         .opacity(visible ? 0.7 : 0.05)
         .dropDestination(for: String.self) { ids, _ in
-            // Auf den Pfeil gelegt: ans Ende der Nachbarseite.
+            // Auf den Pfeil gelegt: ans Ende bzw. an den Anfang der Nachbarseite.
             guard let id = ids.first else { return false }
-            let pages = LauncherLayout.pages(state.items, size: state.pageSize)
             let target = min(max(state.page + offset, 0), pages.count - 1)
-            guard let anchor = (offset < 0 ? pages[target].last : pages[target].first) else { return false }
-            state.change { $0.move([id], next: anchor.id, after: offset < 0) }
+            let indices = pages[target].items.values
+            let items = state.items
+            guard let index = offset < 0 ? indices.max() : indices.min(), items.indices.contains(index)
+            else { return false }
+            state.change { $0.move([id], next: items[index].id, after: offset < 0) }
             state.page = target
             return true
         } isTargeted: { inside in
@@ -269,7 +374,7 @@ private struct LauncherGrid: View {
     }
 
     private var dots: some View {
-        let count = LauncherLayout.pages(state.items, size: state.pageSize).count
+        let count = state.pages.count
         return HStack(spacing: 10) {
             if count > 1 {
                 ForEach(0..<count, id: \.self) { index in

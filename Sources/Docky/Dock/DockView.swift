@@ -120,7 +120,9 @@ private struct DockEntryView: View {
     @ViewBuilder private var tile: some View {
         if let widget = entry.widget {
             WidgetView(
-                widget: widget, size: size, state: state, isHovered: state.hovered == entry.id
+                widget: widget, size: size,
+                context: WidgetContext(model: state.model, isActive: state.isVisible),
+                isHovered: state.hovered == entry.id
             )
         } else {
             icon

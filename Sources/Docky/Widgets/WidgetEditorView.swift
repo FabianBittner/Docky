@@ -6,15 +6,35 @@ import UniformTypeIdentifiers
 /// Stil und Einstellungen eines Widgets im Dock.
 struct WidgetEditorView: View {
     let model: AppModel
-    let itemID: DockItem.ID
     let search: PlaceSearch
+    let read: () -> DockWidget?
+    let write: (DockWidget) -> Void
+
+    init(model: AppModel, search: PlaceSearch, read: @escaping () -> DockWidget?, write: @escaping (DockWidget) -> Void) {
+        self.model = model
+        self.search = search
+        self.read = read
+        self.write = write
+    }
+
+    /// Bearbeitet ein Widget im Dock.
+    init(model: AppModel, itemID: DockItem.ID, search: PlaceSearch) {
+        self.init(model: model, search: search, read: {
+            guard case let .widget(widget) = model.document.items.first(where: { $0.id == itemID })?.kind
+            else { return nil }
+            return widget
+        }, write: { new in
+            guard let index = model.document.items.firstIndex(where: { $0.id == itemID }) else { return }
+            model.document.items[index].kind = .widget(new)
+        })
+    }
 
     var body: some View {
         Group {
             if let widget = current {
                 Form {
                     Section {
-                        WidgetView(widget: widget, size: 72, state: nil, files: model.gifs)
+                        WidgetView(widget: widget, size: 72, context: nil, files: model.gifs)
                             .frame(maxWidth: .infinity)
                     }
                     switch widget {
@@ -53,22 +73,12 @@ struct WidgetEditorView: View {
         .frame(width: 420, height: 440)
     }
 
-    private var current: DockWidget? {
-        guard case let .widget(widget) = model.document.items.first(where: { $0.id == itemID })?.kind
-        else { return nil }
-        return widget
-    }
+    private var current: DockWidget? { read() }
 
     private func binding<Options: Sendable>(
         _ options: Options, wrap: @escaping (Options) -> DockWidget
     ) -> Binding<Options> {
-        Binding(
-            get: { options },
-            set: { new in
-                guard let index = model.document.items.firstIndex(where: { $0.id == itemID }) else { return }
-                model.document.items[index].kind = .widget(wrap(new))
-            }
-        )
+        Binding(get: { options }, set: { write(wrap($0)) })
     }
 }
 

@@ -1,19 +1,26 @@
 import DockyCore
 import SwiftUI
 
-/// Ein Widget als Kachel; im Dock und als Vorschau in der Galerie.
+/// Woher ein gezeigtes Widget seine Daten nimmt.
+struct WidgetContext {
+    let model: AppModel
+    let isActive: Bool
+}
+
+/// Ein Widget als Kachel; im Dock, im Launcher und als Vorschau in der Galerie.
 struct WidgetView: View {
     let widget: DockWidget
     /// Symbolgröße des Docks, also die Höhe der Kachel.
     let size: CGFloat
     /// `nil` in der Vorschau, dort zeigen die Widgets Beispieldaten.
-    let state: DockState?
+    let context: WidgetContext?
     var isHovered = false
     /// Für Vorschauen ohne `state`.
     var files: IconStore?
 
     /// In der Vorschau immer lebendig, im Dock nur, solange es zu sehen ist.
-    private var isActive: Bool { state?.isVisible ?? true }
+    private var isActive: Bool { context?.isActive ?? true }
+    private var hub: WidgetHub? { context?.model.widgets }
 
     var body: some View {
         content
@@ -21,21 +28,21 @@ struct WidgetView: View {
             .modifier(WidgetSurface(
                 size: size,
                 background: showsCover ? SurfaceBackground() : surface,
-                images: state?.model.backgrounds
+                images: context?.model.backgrounds
             ))
     }
 
     private var surface: SurfaceBackground {
-        state?.model.document.settings.appearance.widgets ?? SurfaceBackground()
+        context?.model.document.settings.appearance.widgets ?? SurfaceBackground()
     }
 
     /// Cover bringen ihre eigenen dunklen Farben mit.
     private var showsCover: Bool {
-        widget.kind == .music && state?.widgets.music.current != nil
+        widget.kind == .music && hub?.music.current != nil
     }
 
     private var widthFactor: CGFloat {
-        if widget.kind == .music, let state, state.widgets.music.current == nil { return 1 }
+        if widget.kind == .music, let hub, hub.music.current == nil { return 1 }
         return widget.widthFactor
     }
 
@@ -44,30 +51,30 @@ struct WidgetView: View {
         case let .clock(options):
             ClockWidgetView(options: options, size: size, isActive: isActive)
         case let .weather(options):
-            WeatherWidgetView(options: options, size: size, service: state?.widgets.weather)
+            WeatherWidgetView(options: options, size: size, service: hub?.weather)
         case let .system(options):
-            SystemWidgetView(options: options, size: size, monitor: state?.widgets.system)
+            SystemWidgetView(options: options, size: size, monitor: hub?.system)
         case let .music(options):
             MusicWidgetView(
-                options: options, size: size, service: state?.widgets.music,
+                options: options, size: size, service: hub?.music,
                 isActive: isActive, isHovered: isHovered
             )
         case let .calendar(options):
-            CalendarWidgetView(options: options, size: size, service: state?.widgets.calendar, isActive: isActive)
+            CalendarWidgetView(options: options, size: size, service: hub?.calendar, isActive: isActive)
         case let .pomodoro(options):
-            PomodoroWidgetView(options: options, size: size, service: state?.widgets.pomodoro)
+            PomodoroWidgetView(options: options, size: size, service: hub?.pomodoro)
         case let .gif(options):
-            GIFWidgetView(options: options, size: size, files: files ?? state?.model.gifs, isActive: isActive)
+            GIFWidgetView(options: options, size: size, files: files ?? context?.model.gifs, isActive: isActive)
         case let .cat(options):
             CatWidgetView(options: options, size: size, isActive: isActive)
         case let .toolbar(options):
             ToolBarWidgetView(
-                options: options, size: size, controls: state?.widgets.controls,
-                isPlaying: state?.widgets.music.current?.isPlaying == true
+                options: options, size: size, controls: hub?.controls,
+                isPlaying: hub?.music.current?.isPlaying == true
             )
         case .wallpaper:
             WallpaperWidgetView(
-                size: size, settings: state?.model.document.settings.wallpaper ?? WallpaperSettings()
+                size: size, settings: context?.model.document.settings.wallpaper ?? WallpaperSettings()
             )
         }
     }
