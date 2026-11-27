@@ -37,6 +37,10 @@ struct SettingsView: View {
                 .tabItem {
                     Label { Text("tab.launcher", bundle: .docky) } icon: { Image(systemName: "square.grid.3x3") }
                 }
+            NotchSettingsTab(model: model)
+                .tabItem {
+                    Label { Text("tab.notch", bundle: .docky) } icon: { Image(systemName: "rectangle.topthird.inset.filled") }
+                }
             InfoTab(model: model)
                 .tabItem {
                     Label { Text("tab.info", bundle: .docky) } icon: { Image(systemName: "info.circle") }

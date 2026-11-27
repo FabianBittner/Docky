@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) lazy var widgets = WidgetWindows(model: model)
     private var dockController: DockController?
     private var launcher: LauncherController?
+    private var notch: NotchController?
     private var appleDock: AppleDockController?
     private var signalSources: [any DispatchSourceSignal] = []
 
@@ -27,6 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             showLauncher: { [weak self] in self?.launcher?.toggle() }
         )
         launcher = LauncherController(model: model)
+        notch = NotchController(model: model)
         terminateOnSignals()
     }
 

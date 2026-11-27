@@ -1,0 +1,161 @@
+import CoreGraphics
+import Foundation
+
+/// Was die zugeklappte Notch zeigt, wenn nichts Dringenderes ansteht.
+public enum NotchIdle: String, Codable, CaseIterable, Sendable {
+    case nothing, playback, weather, time
+}
+
+public enum NotchBackground: String, Codable, CaseIterable, Sendable {
+    case black, glass, image
+}
+
+public enum NotchTab: String, CaseIterable, Sendable {
+    case home, shelf, clipboard, timer
+}
+
+public struct NotchSettings: Codable, Equatable, Sendable {
+    public static let widthRange: ClosedRange<Double> = 420...820
+    public static let heightRange: ClosedRange<Double> = 150...320
+
+    public var isEnabled: Bool
+    /// Beim Darüberfahren aufklappen, sonst erst beim Klick.
+    public var opensOnHover: Bool
+    public var idle: NotchIdle
+    public var background: NotchBackground
+    /// Dateiname im Hintergrundordner.
+    public var image: String?
+    public var width: Double
+    public var height: Double
+    /// Bildschirm; `nil` nimmt den mit Kameraaussparung.
+    public var screen: String?
+    public var hidesInFullScreen: Bool
+    public var hidesFromCapture: Bool
+    /// Widgets, Apps und Ordner auf der Startseite.
+    public var items: [DockItem]
+    public var weatherPlace: WeatherPlace?
+
+    public static var defaultItems: [DockItem] {
+        // Feste Kennung, damit zwei Standardeinstellungen gleich sind.
+        [DockItem(
+            id: UUID(uuid: (0xD0, 0xC4, 0, 0, 0, 0, 0x40, 0, 0x80, 0, 0, 0, 0, 0, 0, 1)),
+            kind: .widget(.clock(ClockOptions(style: .standard)))
+        )]
+    }
+
+    public init(
+        isEnabled: Bool = true, opensOnHover: Bool = true, idle: NotchIdle = .playback,
+        background: NotchBackground = .black, image: String? = nil, width: Double = 580, height: Double = 190,
+        screen: String? = nil, hidesInFullScreen: Bool = true, hidesFromCapture: Bool = false,
+        items: [DockItem] = NotchSettings.defaultItems, weatherPlace: WeatherPlace? = nil
+    ) {
+        func clamp(_ v: Double, _ r: ClosedRange<Double>) -> Double { min(max(v, r.lowerBound), r.upperBound) }
+        self.isEnabled = isEnabled
+        self.opensOnHover = opensOnHover
+        self.idle = idle
+        self.background = background
+        self.image = image
+        self.width = clamp(width, Self.widthRange)
+        self.height = clamp(height, Self.heightRange)
+        self.screen = screen
+        self.hidesInFullScreen = hidesInFullScreen
+        self.hidesFromCapture = hidesFromCapture
+        self.items = items
+        self.weatherPlace = weatherPlace
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = NotchSettings()
+        let items: [DockItem] = (try? c.decodeIfPresent([TolerantDockItem].self, forKey: .items))
+            .flatMap { $0 }?.compactMap(\.item) ?? d.items
+        self.init(
+            isEnabled: c.tolerant(.isEnabled, d.isEnabled), opensOnHover: c.tolerant(.opensOnHover, d.opensOnHover),
+            idle: c.tolerant(.idle, d.idle), background: c.tolerant(.background, d.background),
+            image: c.tolerant(.image, nil), width: c.tolerant(.width, d.width),
+            height: c.tolerant(.height, d.height), screen: c.tolerant(.screen, nil),
+            hidesInFullScreen: c.tolerant(.hidesInFullScreen, d.hidesInFullScreen),
+            hidesFromCapture: c.tolerant(.hidesFromCapture, d.hidesFromCapture),
+            items: items, weatherPlace: c.tolerant(.weatherPlace, nil)
+        )
+    }
+}
+
+/// Lage der Notch auf einem Bildschirm, in AppKit-Koordinaten (y nach oben).
+public enum NotchGeometry {
+    /// Breite der Flügel links und rechts neben der Aussparung.
+    public static let wing: CGFloat = 76
+
+    /// Die Kameraaussparung aus den freien Flächen links und rechts davon; `nil` ohne.
+    public static func cutout(screen: CGRect, topInset: CGFloat, leftArea: CGRect?, rightArea: CGRect?) -> CGRect? {
+        guard topInset > 0, let leftArea, let rightArea else { return nil }
+        let width = screen.width - leftArea.width - rightArea.width
+        guard width > 0 else { return nil }
+        return CGRect(x: screen.minX + leftArea.width, y: screen.maxY - topInset, width: width, height: topInset)
+    }
+
+    public static func collapsed(cutout: CGRect, showsWings: Bool) -> CGRect {
+        showsWings ? cutout.insetBy(dx: -wing, dy: 0) : cutout
+    }
+
+    public static func expanded(cutout: CGRect, screen: CGRect, width: CGFloat, height: CGFloat) -> CGRect {
+        let width = min(max(width, cutout.width + 40), screen.width)
+        let total = cutout.height + height
+        let x = min(max(cutout.midX - width / 2, screen.minX), screen.maxX - width)
+        return CGRect(x: x, y: screen.maxY - total, width: width, height: total)
+    }
+}
+
+/// Entscheidet, wann die Notch auf- und zuklappt. Zeiten in Sekunden.
+public struct NotchVisibility: Equatable, Sendable {
+    public static let openDelay: TimeInterval = 0.12
+    public static let closeDelay: TimeInterval = 0.45
+
+    public struct Input: Equatable, Sendable {
+        public var overCollapsed: Bool
+        public var overExpanded: Bool
+        /// Menü offen, Datei wird gezogen, Textfeld aktiv.
+        public var isHeld: Bool
+        public var opensOnHover: Bool
+
+        public init(overCollapsed: Bool = false, overExpanded: Bool = false, isHeld: Bool = false, opensOnHover: Bool = true) {
+            self.overCollapsed = overCollapsed
+            self.overExpanded = overExpanded
+            self.isHeld = isHeld
+            self.opensOnHover = opensOnHover
+        }
+    }
+
+    public private(set) var isExpanded = false
+    /// Wann sich ohne weitere Ereignisse etwas ändert.
+    public private(set) var deadline: TimeInterval?
+
+    public init() {}
+
+    public mutating func update(_ input: Input, now: TimeInterval) {
+        let wantsChange = isExpanded
+            ? !input.overExpanded && !input.isHeld
+            : input.overCollapsed && input.opensOnHover
+        guard wantsChange else {
+            deadline = nil
+            return
+        }
+        let due = deadline ?? now + (isExpanded ? Self.closeDelay : Self.openDelay)
+        if now >= due {
+            isExpanded.toggle()
+            deadline = nil
+        } else {
+            deadline = due
+        }
+    }
+
+    public mutating func expand() {
+        isExpanded = true
+        deadline = nil
+    }
+
+    public mutating func collapse() {
+        isExpanded = false
+        deadline = nil
+    }
+}

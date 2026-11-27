@@ -1,0 +1,70 @@
+import AppKit
+import DockyCore
+import Observation
+
+/// Zustand einer Notch; kein `@State`, siehe CLAUDE.md.
+@MainActor @Observable
+final class NotchState {
+    @ObservationIgnored let model: AppModel
+    var isExpanded = false
+    /// Höhe und Breite der Aussparung.
+    var cutout = CGSize(width: 190, height: 32)
+    var tab = NotchTab.home
+    /// Etwas wird auf die Notch gezogen.
+    var isDropTarget = false
+
+    init(model: AppModel) {
+        self.model = model
+    }
+
+    var settings: NotchSettings { model.document.settings.notch }
+
+    /// Seiten, die gerade etwas zu zeigen haben.
+    var tabs: [NotchTab] { [.home] }
+
+    var currentTab: NotchTab { tabs.contains(tab) ? tab : .home }
+
+    /// Ob die Flügel neben der Aussparung etwas anzeigen.
+    var showsWings: Bool {
+        switch settings.idle {
+        case .nothing: false
+        case .playback: model.widgets.music.current?.isPlaying == true
+        case .weather: settings.weatherPlace.flatMap { model.widgets.weather.report(for: $0) } != nil
+        case .time: true
+        }
+    }
+
+    var widgets: [DockWidget] {
+        settings.items.compactMap {
+            if case let .widget(widget) = $0.kind { widget } else { nil }
+        }
+    }
+
+    /// Hält die Datenquellen aktuell.
+    func refresh() {
+        let music = model.widgets.music
+        if settings.idle == .weather, let place = settings.weatherPlace {
+            model.widgets.weather.refresh([place])
+        }
+        if isExpanded, !widgets.isEmpty { model.widgets.tick(widgets) }
+        if settings.idle == .playback { music.refresh() }
+    }
+
+    /// Hängt Apps und Ordner an die Startseite.
+    func pin(_ urls: [URL]) {
+        var items = settings.items
+        for url in urls {
+            let path = url.path(percentEncoded: false)
+            var isDirectory: ObjCBool = false
+            guard FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory) else { continue }
+            let item = DockItem.app(at: url)
+                ?? DockItem(kind: isDirectory.boolValue ? .folder(path: path) : .file(path: path))
+            if !items.contains(where: { $0.kind == item.kind }) { items.append(item) }
+        }
+        model.document.settings.notch.items = items
+    }
+
+    func unpin(_ id: DockItem.ID) {
+        model.document.settings.notch.items.removeAll { $0.id == id }
+    }
+}

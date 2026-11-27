@@ -43,6 +43,7 @@ final class AppModel {
         IconStore(directory: store.fileURL.deletingLastPathComponent().appending(path: "LauncherBackgrounds"))
     }
     @ObservationIgnored let launcherPlaceSearch = PlaceSearch()
+    @ObservationIgnored let notchPlaceSearch = PlaceSearch()
 
     /// Selbst gewählte Hintergrundbilder.
     var backgrounds: IconStore {
