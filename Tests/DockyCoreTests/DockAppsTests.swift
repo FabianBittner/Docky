@@ -109,7 +109,7 @@ private func running(_ name: String) -> RunningApp {
 
     @Test func labelsMakeTheDockLarger() {
         let layout = DockLayout(
-            isSeparator: [false, true], iconSize: 48, maxWidth: 500, autoFit: true, showLabels: true
+            isSeparator: [false, true], iconSize: 48, maxLength: 500, autoFit: true, showLabels: true
         )
         #expect(layout.frames.map(\.width) == [68, 12])
         #expect(layout.size == CGSize(width: 108, height: 84))

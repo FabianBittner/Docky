@@ -28,7 +28,9 @@ Bildschirmrand berührt, oder mit ⌃⌥⌘D (änderbar unter Einstellungen → 
 Einträge lassen sich durch Ziehen sortieren. Apps zieht man aus dem Finder ins Dock oder fügt sie
 über das Kontextmenü hinzu; eine Datei, auf eine App gezogen, wird mit ihr geöffnet.
 
-Unter Einstellungen → Dock lässt sich das Dock frei schwebend aufstellen und am Griff links
+Unter Einstellungen → Dock steht das Dock unten, links oder rechts; seitlich ist es senkrecht,
+blendet sich an diesem Rand ein und ist so breit wie das breiteste Widget.
+Dort lässt es sich auch frei schwebend aufstellen und am Griff links
 verschieben; jede Position gilt je Monitor. Andere Fenster können das schwebende Dock überdecken;
 das Tastenkürzel holt es nach vorn.
 

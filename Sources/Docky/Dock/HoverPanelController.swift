@@ -23,7 +23,7 @@ final class HoverPanelController {
     /// `content` wird erst beim Erscheinen gebaut.
     func schedule(
         _ id: DockEntry.ID, anchor: CGRect, visible: CGRect,
-        theme: DockTheme, content: @escaping @MainActor () -> AnyView?
+        theme: DockTheme, side: DockPosition, content: @escaping @MainActor () -> AnyView?
     ) {
         guard id != self.id else { return }
         hide()
@@ -31,20 +31,20 @@ final class HoverPanelController {
         let timer = Timer(timeInterval: Self.delay, repeats: false) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self, let view = content() else { return }
-                self.show(view, anchor: anchor, visible: visible, theme: theme)
+                self.show(view, anchor: anchor, visible: visible, theme: theme, side: side)
             }
         }
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
     }
 
-    private func show(_ view: AnyView, anchor: CGRect, visible: CGRect, theme: DockTheme) {
+    private func show(_ view: AnyView, anchor: CGRect, visible: CGRect, theme: DockTheme, side: DockPosition) {
         let hosting = NSHostingView(rootView: view.dockBackground(radius: DockStyle.panelRadius, theme: theme))
         let size = hosting.fittingSize
         guard size.width > 0, size.height > 0 else { return }
         panel.contentView = hosting
         panel.setFrame(
-            DockGeometry.popupFrame(size: size, anchor: anchor, visible: visible),
+            DockGeometry.popupFrame(size: size, anchor: anchor, visible: visible, dock: side),
             display: true
         )
         panel.orderFrontRegardless()

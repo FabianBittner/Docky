@@ -21,9 +21,20 @@ public struct AppleDockInfo: Equatable, Sendable {
 
     /// So viel Platz lässt Docky unten frei, wenn beide Docks parallel laufen.
     public func reservedBottom(screen: CGRect, visible: CGRect, isSuppressed: Bool) -> CGFloat {
-        guard edge == .bottom, !isSuppressed else { return 0 }
+        reserved(at: .bottom, screen: screen, visible: visible, isSuppressed: isSuppressed)
+    }
+
+    /// Dasselbe für die Seite, an der Docky steht.
+    public func reserved(at position: DockPosition, screen: CGRect, visible: CGRect, isSuppressed: Bool) -> CGFloat {
+        guard edge == position, !isSuppressed else { return 0 }
         // Ein eingeblendetes Dock zieht macOS vom sichtbaren Bereich ab.
-        return isAutoHidden ? revealedThickness : max(visible.minY - screen.minY, 0)
+        if isAutoHidden { return revealedThickness }
+        let taken = switch position {
+        case .bottom: visible.minY - screen.minY
+        case .left: visible.minX - screen.minX
+        case .right: screen.maxX - visible.maxX
+        }
+        return max(taken, 0)
     }
 
     /// Berührt der Zeiger den Rand, an dem das Apple-Dock erscheint?

@@ -18,6 +18,8 @@ final class FolderPanelController {
     private var monitors: [Any] = []
     private var outsidePress: NSPoint?
 
+    /// Seite, an der das Dock steht; das Fenster öffnet zur Mitte hin.
+    var side = DockPosition.bottom
     /// Offen oder geschlossen.
     var onOpenChange: ((Bool) -> Void)?
     var appearance: NSAppearance? {
@@ -416,7 +418,7 @@ final class FolderPanelController {
 
         panel.contentView = background
         panel.setFrame(
-            DockGeometry.popupFrame(size: size, anchor: anchor, visible: screen.visibleFrame),
+            DockGeometry.popupFrame(size: size, anchor: anchor, visible: screen.visibleFrame, dock: side),
             display: true
         )
         if content.isFlipped { content.scroll(.zero) }

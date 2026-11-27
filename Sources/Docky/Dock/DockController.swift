@@ -23,6 +23,7 @@ final class DockController {
     /// Während am Griff gezogen wird, bleibt die Fensterposition unangetastet.
     private var isMoving = false
     private var mode: DockMode
+    private var position: DockPosition
     private let showLauncher: () -> Void
     /// Offene Menüs und Popovers.
     private var holds: Set<ObjectIdentifier> = []
@@ -43,6 +44,7 @@ final class DockController {
         state = DockState(model: model)
         content = DockContainerView(state: state)
         mode = model.document.settings.mode
+        position = model.document.settings.position
         folders = FolderPanelController(model: model)
         clipboard = ClipboardPanelController(model: model)
         clipboard.showSettings = showSettings
@@ -139,6 +141,17 @@ final class DockController {
         if model.clipboardHotKeyUnavailable != clipboardUnavailable, !model.isRecordingHotKey {
             model.clipboardHotKeyUnavailable = clipboardUnavailable
         }
+        folders.side = settings.position
+        clipboard.side = settings.position
+        if settings.position != position {
+            position = settings.position
+            // Das Dock soll an die neue Seite wandern; die gemerkten Stellen passen nicht mehr.
+            if !model.document.settings.floatingPositions.isEmpty {
+                model.document.settings.floatingPositions = [:]
+            }
+            visibility = DockVisibility()
+            folders.close()
+        }
         if settings.mode != mode {
             mode = settings.mode
             visibility = DockVisibility()
@@ -173,10 +186,7 @@ final class DockController {
             return
         }
         guard let screen, let frame = state.frame(of: .item(id)) else { return }
-        let anchor = CGRect(
-            x: panel.frame.minX + frame.minX, y: panel.frame.minY,
-            width: frame.width, height: panel.frame.height
-        )
+        let anchor = anchor(for: frame)
         if model.document.items.first(where: { $0.id == id })?.kind == .system(.clipboard) {
             // Beim Verweilen mit Dateien nicht aufspringen.
             guard toggle else { return }
@@ -200,13 +210,11 @@ final class DockController {
             hover.hide()
             return
         }
-        let anchor = CGRect(
-            x: panel.frame.minX + frame.minX, y: panel.frame.minY,
-            width: frame.width, height: panel.frame.height
-        )
+        let anchor = anchor(for: frame)
         let widgets = model.widgets
         hover.schedule(
-            entry.id, anchor: anchor, visible: screen.visibleFrame, theme: model.document.settings.theme
+            entry.id, anchor: anchor, visible: screen.visibleFrame, theme: model.document.settings.theme,
+            side: position
         ) {
             switch widget {
             case let .weather(options):
@@ -217,6 +225,19 @@ final class DockController {
                 nil
             }
         }
+    }
+
+    /// Der Eintrag in Bildschirmkoordinaten, quer zum Dock so dick wie das ganze Fenster.
+    private func anchor(for frame: CGRect) -> CGRect {
+        position == .bottom
+            ? CGRect(
+                x: panel.frame.minX + frame.minX, y: panel.frame.minY,
+                width: frame.width, height: panel.frame.height
+            )
+            : CGRect(
+                x: panel.frame.minX, y: panel.frame.maxY - frame.maxY,
+                width: panel.frame.width, height: frame.height
+            )
     }
 
     private func hasDetails(_ widget: DockWidget) -> Bool {
@@ -385,7 +406,7 @@ final class DockController {
         if mode == .edge, !visibility.isVisible {
             let pointer = NSEvent.mouseLocation
             if let touched = NSScreen.screens.first(where: {
-                DockGeometry.isAtBottomEdge(pointer, screen: $0.frame)
+                DockGeometry.isAtEdge(pointer, screen: $0.frame, position: position)
             }), touched != screen {
                 screen = touched
                 updateLayout()
@@ -427,9 +448,10 @@ final class DockController {
             )
         }
         let pointer = NSEvent.mouseLocation
-        let atEdge = DockGeometry.isAtBottomEdge(pointer, screen: screen.frame)
-        let inKeepArea = visibility.isVisible
-            && DockGeometry.isInKeepArea(pointer, panel: panelFrame(on: screen), screen: screen.frame)
+        let atEdge = DockGeometry.isAtEdge(pointer, screen: screen.frame, position: position)
+        let inKeepArea = visibility.isVisible && DockGeometry.isInKeepArea(
+            pointer, panel: panelFrame(on: screen), screen: screen.frame, position: position
+        )
         // Die Fensterliste nur abfragen, wenn es darauf ankommt.
         let needsCheck = atEdge || visibility.isVisible
         return .init(
@@ -513,31 +535,39 @@ final class DockController {
 
     private func updateLayout() {
         guard let screen = screen ?? NSScreen.main else { return }
-        state.update(screenWidth: screen.frame.width)
+        // Seitlich bleibt die Menüleiste frei.
+        state.update(screenSize: CGSize(width: screen.frame.width, height: screen.visibleFrame.height))
     }
 
     private func panelFrame(on screen: NSScreen) -> CGRect {
         let settings = model.document.settings
         switch mode {
         case .edge:
-            // Dem Apple-Dock ausweichen, unten mit Abstand und seitlich innerhalb des Rests.
-            let reserved = appleDock?.info.reservedBottom(
+            // Dem Apple-Dock ausweichen, mit Abstand zum Rand und innerhalb des Rests.
+            let reserved = appleDock?.info.reserved(
+                at: settings.position,
                 screen: screen.frame,
                 visible: screen.visibleFrame,
                 isSuppressed: settings.appleDock == .suppressed
             ) ?? 0
             var frame = DockGeometry.panelFrame(
                 size: state.size, screen: screen.frame,
-                bottomMargin: reserved + settings.bottomMargin
+                bottomMargin: reserved + settings.bottomMargin,
+                position: settings.position, visible: screen.visibleFrame
             )
             let visible = screen.visibleFrame
-            frame.origin.x = max(min(frame.minX, visible.maxX - frame.width), visible.minX)
+            if settings.position == .bottom {
+                frame.origin.x = max(min(frame.minX, visible.maxX - frame.width), visible.minX)
+            } else {
+                frame.origin.y = max(min(frame.minY, visible.maxY - frame.height), visible.minY)
+            }
             return frame
         case .floating:
             return FloatingPlacement.frame(
                 size: state.size,
                 anchor: settings.floatingPositions[screen.identifier],
-                visible: screen.visibleFrame
+                visible: screen.visibleFrame,
+                position: settings.position
             )
         }
     }

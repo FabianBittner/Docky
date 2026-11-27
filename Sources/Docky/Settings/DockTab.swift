@@ -21,6 +21,9 @@ struct DockTab: View {
                 Text("dock.position", bundle: .docky)
             }
             .pickerStyle(.segmented)
+            if model.document.settings.position != .bottom {
+                Text("dock.position.hint", bundle: .docky).font(.caption).foregroundStyle(.secondary)
+            }
 
             LabeledContent {
                 HStack {

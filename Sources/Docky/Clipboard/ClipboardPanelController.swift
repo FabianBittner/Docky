@@ -23,6 +23,8 @@ final class ClipboardPanelController {
         backing: .buffered, defer: true
     )
     private(set) var isOpen = false
+    /// Seite, an der das Dock steht; das Fenster öffnet zur Mitte hin.
+    var side = DockPosition.bottom
     var onOpenChange: ((Bool) -> Void)?
     var showSettings: () -> Void = {}
 
@@ -60,9 +62,11 @@ final class ClipboardPanelController {
         .dockBackground(radius: DockStyle.panelRadius, theme: theme)
         panel.contentView = NSHostingView(rootView: view)
         let visible = screen.visibleFrame
+        // Ohne Eintrag immer mittig unten.
+        let dock = anchor == nil ? .bottom : side
         let anchor = anchor ?? CGRect(x: visible.midX, y: visible.minY, width: 0, height: 60)
         panel.setFrame(
-            DockGeometry.popupFrame(size: ClipboardView.size, anchor: anchor, visible: visible),
+            DockGeometry.popupFrame(size: ClipboardView.size, anchor: anchor, visible: visible, dock: dock),
             display: true
         )
         panel.makeKeyAndOrderFront(nil)

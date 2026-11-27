@@ -32,7 +32,7 @@
 
 "dock.autoFit" = "Automatic height (shrink until everything fits)";
 "dock.maxLength" = "Maximum length";
-"dock.bottomMargin" = "Distance to bottom edge";
+"dock.bottomMargin" = "Distance to screen edge";
 "menu.addSeparator" = "Add separator";
 "menu.removeSeparator" = "Remove separator";
 
@@ -591,3 +591,4 @@
 "player.glow.colors" = "Colors";
 "player.glow.privacy" = "Docky only computes the loudness on this Mac. Audio is never stored or sent.";
 "music.open %@" = "Open %@";
+"dock.position.hint" = "On the left and right entries are stacked; the widest one sets the width of the dock.";

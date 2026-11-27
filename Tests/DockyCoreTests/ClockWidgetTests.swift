@@ -59,10 +59,10 @@ struct ClockWidgetTests {
 
     @Test func widgetsAreWider() {
         let layout = DockLayout(
-            widthFactors: [1, nil, 2], iconSize: 50, maxWidth: 1000, autoFit: true
+            widthFactors: [1, nil, 2], iconSize: 50, maxLength: 1000, autoFit: true
         )
         #expect(layout.frames.map(\.width) == [50, 12, 100])
-        let squeezed = DockLayout(widthFactors: [1, 3], iconSize: 100, maxWidth: 228, autoFit: true)
+        let squeezed = DockLayout(widthFactors: [1, 3], iconSize: 100, maxLength: 228, autoFit: true)
         #expect(squeezed.iconSize == 50)
         #expect(squeezed.size.width == 228)
     }

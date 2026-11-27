@@ -7,10 +7,10 @@ import Observation
 final class DockState {
     struct Drag: Equatable {
         let id: DockItem.ID
-        /// Abstand des Zeigers zur linken Kante des gezogenen Eintrags.
+        /// Abstand des Zeigers zum Anfang des gezogenen Eintrags.
         let grabOffset: CGFloat
-        /// Zeiger in Fensterkoordinaten.
-        var x: CGFloat
+        /// Zeiger entlang des Docks, in Fensterkoordinaten von links bzw. oben.
+        var position: CGFloat
         /// Zielposition unter den gespeicherten Einträgen.
         var index: Int
         /// Eintrag, auf den beim Loslassen gelegt wird.
@@ -19,10 +19,10 @@ final class DockState {
 
     let model: AppModel
     private(set) var entries: [DockEntry] = []
-    private(set) var layout = DockLayout(isSeparator: [], iconSize: 48, maxWidth: 0, autoFit: false)
+    private(set) var layout = DockLayout(isSeparator: [], iconSize: 48, maxLength: 0, autoFit: false)
     private(set) var scrollOffset: CGFloat = 0
-    /// Platz des Ziehgriffs links neben den Einträgen, nur im schwebenden Modus.
-    private(set) var handleWidth: CGFloat = 0
+    /// Platz des Ziehgriffs vor den Einträgen (links bzw. oben), nur im schwebenden Modus.
+    private(set) var handleLength: CGFloat = 0
     private(set) var drag: Drag?
     /// Das Dock ist zu sehen; sonst ruhen alle Aktualisierungen.
     private(set) var isVisible = false
@@ -34,7 +34,7 @@ final class DockState {
     /// Eintrag unter dem Zeiger.
     var hovered: DockEntry.ID?
     private(set) var runningApps: [RunningApp] = []
-    @ObservationIgnored private var screenWidth: CGFloat = 0
+    @ObservationIgnored private var screenSize = CGSize.zero
 
     init(model: AppModel) {
         self.model = model
@@ -42,13 +42,17 @@ final class DockState {
 
     /// Größe des ganzen Docks samt Griff.
     var size: CGSize {
-        CGSize(width: layout.size.width + handleWidth, height: layout.size.height)
+        isVertical
+            ? CGSize(width: layout.size.width, height: layout.size.height + handleLength)
+            : CGSize(width: layout.size.width + handleLength, height: layout.size.height)
     }
+
+    var isVertical: Bool { layout.isVertical }
 
     private static let handle: CGFloat = 16
 
-    func update(screenWidth: CGFloat) {
-        self.screenWidth = screenWidth
+    func update(screenSize: CGSize) {
+        self.screenSize = screenSize
         relayout()
     }
 
@@ -103,65 +107,70 @@ final class DockState {
             items.insert(item, at: min(drag.index, items.count))
         }
         entries = DockEntry.entries(items: items, running: runningApps, display: settings.runningApps)
-        handleWidth = settings.mode == .floating ? Self.handle : 0
+        let isVertical = settings.position != .bottom
+        handleLength = settings.mode == .floating ? Self.handle : 0
         layout = DockLayout(
             widthFactors: entries.map { $0.widthFactor(hasTrack: widgets.music.current != nil) },
             iconSize: settings.iconSize,
-            maxWidth: screenWidth * settings.maxLength - handleWidth,
+            maxLength: (isVertical ? screenSize.height : screenSize.width) * settings.maxLength - handleLength,
             autoFit: settings.autoFit,
-            showLabels: settings.showLabels
+            showLabels: settings.showLabels,
+            isVertical: isVertical
         )
         scrollOffset = layout.clampedScrollOffset(scrollOffset)
     }
 
     func scroll(by delta: CGFloat) {
         scrollOffset = layout.clampedScrollOffset(scrollOffset + delta)
-        if let drag { moveDrag(to: drag.x) }
+        if let drag { moveDrag(to: drag.position) }
     }
 
-    /// Rechnet eine Fensterkoordinate in den scrollbaren Inhalt um.
-    private func contentX(_ x: CGFloat) -> CGFloat { x - handleWidth + scrollOffset }
+    /// Rechnet eine Stelle entlang des Fensters in den scrollbaren Inhalt um.
+    private func contentPosition(_ position: CGFloat) -> CGFloat { position - handleLength + scrollOffset }
 
-    /// Eintrag an der Fensterkoordinate `x`.
-    func entry(at x: CGFloat) -> DockEntry? {
-        guard x >= handleWidth else { return nil }
-        return layout.index(at: contentX(x)).map { entries[$0] }
+    /// Eintrag an der Stelle `position` entlang des Docks.
+    func entry(at position: CGFloat) -> DockEntry? {
+        guard position >= handleLength else { return nil }
+        return layout.index(at: contentPosition(position)).map { entries[$0] }
     }
 
-    /// Linke Kante und Breite eines Eintrags in Fensterkoordinaten.
+    /// Rahmen eines Eintrags in Fensterkoordinaten, Ursprung oben links.
     func frame(of id: DockEntry.ID) -> CGRect? {
-        entries.firstIndex { $0.id == id }
-            .map { layout.frames[$0].offsetBy(dx: handleWidth - scrollOffset, dy: 0) }
+        let offset = handleLength - scrollOffset
+        return entries.firstIndex { $0.id == id }.map {
+            layout.frames[$0].offsetBy(dx: isVertical ? 0 : offset, dy: isVertical ? offset : 0)
+        }
     }
 
-    /// Stelle unter den gespeicherten Einträgen, an der etwas bei `x` eingefügt würde.
-    func insertionIndex(at x: CGFloat) -> Int {
-        min(layout.insertionIndex(at: contentX(x)), model.document.items.count)
+    /// Stelle unter den gespeicherten Einträgen, an der etwas bei `position` eingefügt würde.
+    func insertionIndex(at position: CGFloat) -> Int {
+        min(layout.insertionIndex(at: contentPosition(position)), model.document.items.count)
     }
 
     // MARK: - Verschieben
 
     /// Nur gespeicherte Einträge lassen sich verschieben.
-    func beginDrag(_ id: DockEntry.ID, at x: CGFloat) -> Bool {
+    func beginDrag(_ id: DockEntry.ID, at position: CGFloat) -> Bool {
         guard case let .item(itemID) = id, let index = entries.firstIndex(where: { $0.id == id })
         else { return false }
-        let grabOffset = contentX(x) - layout.frames[index].minX
-        drag = Drag(id: itemID, grabOffset: grabOffset, x: x, index: index)
+        let grabOffset = contentPosition(position) - layout.along(layout.frames[index]).minX
+        drag = Drag(id: itemID, grabOffset: grabOffset, position: position, index: index)
         return true
     }
 
-    func moveDrag(to x: CGFloat) {
+    func moveDrag(to position: CGFloat) {
         guard var drag, let current = entries.firstIndex(where: { $0.id == .item(drag.id) })
         else { return }
-        drag.x = x
+        drag.position = position
         // Mit der Mitte des gezogenen Eintrags an den übrigen gespeicherten messen.
-        let center = contentX(x) - drag.grabOffset + layout.frames[current].width / 2
+        let center = contentPosition(position) - drag.grabOffset
+            + layout.along(layout.frames[current]).width / 2
         let items = model.document.items
         let isApp = items.first { $0.id == drag.id }?.isApp == true
         let pinned = entries.prefix(items.count)
         let result = DockDragResolver.resolve(
             center: center,
-            frames: Array(layout.frames.prefix(items.count)),
+            frames: layout.frames.prefix(items.count).map(layout.along),
             current: current,
             mergeable: pinned.map { isApp && $0.acceptsApps }
         )

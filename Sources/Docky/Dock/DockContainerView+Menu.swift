@@ -3,10 +3,10 @@ import DockyCore
 
 extension DockContainerView {
     override func menu(for event: NSEvent) -> NSMenu? {
-        let x = x(of: event)
+        let position = position(of: event)
         let model = state.model
-        let entry = state.entry(at: x)
-        let index = state.insertionIndex(at: x)
+        let entry = state.entry(at: position)
+        let index = state.insertionIndex(at: position)
         let menu = NSMenu()
 
         if let entry, let app = entry.app {

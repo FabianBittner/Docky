@@ -5,9 +5,9 @@ import Testing
 
 @Suite struct DockLayoutTests {
     private func layout(
-        _ separators: [Bool], iconSize: CGFloat = 48, maxWidth: CGFloat = 1000, autoFit: Bool = false
+        _ separators: [Bool], iconSize: CGFloat = 48, maxLength: CGFloat = 1000, autoFit: Bool = false
     ) -> DockLayout {
-        DockLayout(isSeparator: separators, iconSize: iconSize, maxWidth: maxWidth, autoFit: autoFit)
+        DockLayout(isSeparator: separators, iconSize: iconSize, maxLength: maxLength, autoFit: autoFit)
     }
 
     @Test func placesItemsInARow() {
@@ -23,23 +23,23 @@ import Testing
     }
 
     @Test func scrollsWithoutAutoFit() {
-        let result = layout(Array(repeating: false, count: 10), maxWidth: 300)
+        let result = layout(Array(repeating: false, count: 10), maxLength: 300)
         #expect(result.iconSize == 48)
         #expect(result.size.width == 300)
-        #expect(result.maxScrollOffset == result.contentWidth - 300)
+        #expect(result.maxScrollOffset == result.contentLength - 300)
         #expect(result.clampedScrollOffset(-5) == 0)
         #expect(result.clampedScrollOffset(10_000) == result.maxScrollOffset)
     }
 
     @Test func autoFitShrinksIcons() {
-        let result = layout(Array(repeating: false, count: 10), maxWidth: 400, autoFit: true)
+        let result = layout(Array(repeating: false, count: 10), maxLength: 400, autoFit: true)
         #expect(result.iconSize == 30)
-        #expect(result.contentWidth <= 400)
+        #expect(result.contentLength <= 400)
         #expect(result.size.height == 50)
     }
 
     @Test func autoFitStopsAtSmallestSizeAndScrolls() {
-        let result = layout(Array(repeating: false, count: 40), maxWidth: 400, autoFit: true)
+        let result = layout(Array(repeating: false, count: 40), maxLength: 400, autoFit: true)
         #expect(result.iconSize == 24)
         #expect(result.maxScrollOffset > 0)
     }

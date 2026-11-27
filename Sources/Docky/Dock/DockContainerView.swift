@@ -11,7 +11,7 @@ final class DockContainerView: NSView {
     let state: DockState
     /// Die laufenden Apps für den Ordner „Aktive Apps“.
     var runningApps: () -> [RunningApp] = { [] }
-    private var pressed: (id: DockEntry.ID, x: CGFloat)?
+    private var pressed: (id: DockEntry.ID, position: CGFloat)?
     private var autoScrollTimer: Timer?
     /// Beginn und Ende eines Ziehvorgangs.
     var onDragging: ((Bool) -> Void)?
@@ -61,7 +61,7 @@ final class DockContainerView: NSView {
     }
 
     override func mouseMoved(with event: NSEvent) {
-        let entry = state.entry(at: x(of: event))
+        let entry = state.entry(at: position(of: event))
         state.hovered = entry?.id
         onHover?(entry)
     }
@@ -74,9 +74,16 @@ final class DockContainerView: NSView {
     /// Das Fenster wird nie aktiv, deshalb muss schon der erste Klick zählen.
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
-    func x(of event: NSEvent) -> CGFloat {
-        convert(event.locationInWindow, from: nil).x
+    /// Stelle entlang des Docks: von links, im senkrechten Dock von oben.
+    func position(of event: NSEvent) -> CGFloat {
+        position(convert(event.locationInWindow, from: nil))
     }
+
+    private func position(_ point: NSPoint) -> CGFloat {
+        state.isVertical ? bounds.height - point.y : point.x
+    }
+
+    private var length: CGFloat { state.isVertical ? bounds.height : bounds.width }
 
     override func mouseDown(with event: NSEvent) {
         cancelDrag()
@@ -85,8 +92,8 @@ final class DockContainerView: NSView {
             rightMouseDown(with: event)
             return
         }
-        let x = x(of: event)
-        if x < state.handleWidth, let window {
+        let position = position(of: event)
+        if position < state.handleLength, let window {
             let pointer = NSEvent.mouseLocation
             moveOffset = CGSize(
                 width: pointer.x - window.frame.minX, height: pointer.y - window.frame.minY
@@ -94,7 +101,7 @@ final class DockContainerView: NSView {
             onMoving?(true)
             return
         }
-        pressed = state.entry(at: x).map { ($0.id, x) }
+        pressed = state.entry(at: position).map { ($0.id, position) }
     }
 
     override func mouseDragged(with event: NSEvent) {
@@ -105,14 +112,14 @@ final class DockContainerView: NSView {
             ))
             return
         }
-        let x = x(of: event)
+        let position = position(of: event)
         if state.drag != nil {
-            state.moveDrag(to: x)
-        } else if let pressed, abs(x - pressed.x) >= Self.dragThreshold {
+            state.moveDrag(to: position)
+        } else if let pressed, abs(position - pressed.position) >= Self.dragThreshold {
             // Auch wenn sich der Eintrag nicht verschieben lässt, ist es kein Klick mehr.
             self.pressed = nil
-            guard state.beginDrag(pressed.id, at: pressed.x) else { return }
-            state.moveDrag(to: x)
+            guard state.beginDrag(pressed.id, at: pressed.position) else { return }
+            state.moveDrag(to: position)
             onDragging?(true)
             startAutoScroll()
         }
@@ -124,7 +131,7 @@ final class DockContainerView: NSView {
             return
         }
         finishDrag(commit: true)
-        if let pressed, let entry = state.entry(at: x(of: event)), entry.id == pressed.id {
+        if let pressed, let entry = state.entry(at: position(of: event)), entry.id == pressed.id {
             click(entry, at: convert(event.locationInWindow, from: nil))
         }
         pressed = nil
@@ -159,7 +166,10 @@ final class DockContainerView: NSView {
     private func pointInTile(_ point: NSPoint, entry: DockEntry) -> CGPoint? {
         guard let frame = state.frame(of: entry.id) else { return nil }
         let size = state.layout.iconSize
-        return CGPoint(x: (point.x - frame.minX) / size, y: (bounds.height - point.y - frame.minY) / size)
+        // Mit Namen oder im senkrechten Dock kann der Eintrag breiter sein als die Kachel darin.
+        let tileWidth = size * (entry.widthFactor(hasTrack: state.widgets.music.current != nil) ?? 1)
+        let left = frame.minX + (frame.width - tileWidth) / 2
+        return CGPoint(x: (point.x - left) / size, y: (bounds.height - point.y - frame.minY) / size)
     }
 
     private func click(_ entry: DockEntry, at point: NSPoint) {
@@ -203,8 +213,13 @@ final class DockContainerView: NSView {
         } else if entry.id == .runningFolder, let frame = state.frame(of: entry.id) {
             let menu = NSMenu()
             addRunningAppItems(to: menu)
-            // Über dem Symbol aufklappen: Die Position gilt für die linke obere Ecke.
-            let origin = NSPoint(x: frame.minX, y: bounds.height + menu.size.height + 4)
+            // Zur Bildschirmmitte hin aufklappen: Die Position gilt für die linke obere Ecke.
+            let top = bounds.height - frame.minY
+            let origin = switch state.model.document.settings.position {
+            case .bottom: NSPoint(x: frame.minX, y: bounds.height + menu.size.height + 4)
+            case .left: NSPoint(x: bounds.width + 4, y: top)
+            case .right: NSPoint(x: -menu.size.width - 4, y: top)
+            }
             menu.popUp(positioning: nil, at: origin, in: self)
         }
     }
@@ -233,10 +248,10 @@ final class DockContainerView: NSView {
     private func startAutoScroll() {
         let timer = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
-                guard let self, let x = self.state.drag?.x else { return }
-                if x < Self.autoScrollZone {
+                guard let self, let position = self.state.drag?.position else { return }
+                if position < Self.autoScrollZone {
                     self.state.scroll(by: -6)
-                } else if x > self.bounds.width - Self.autoScrollZone {
+                } else if position > self.length - Self.autoScrollZone {
                     self.state.scroll(by: 6)
                 }
             }
@@ -246,7 +261,7 @@ final class DockContainerView: NSView {
     }
 
     override func scrollWheel(with event: NSEvent) {
-        // Trackpad wischt waagerecht, das Mausrad dreht senkrecht; beides scrollt das Dock.
+        // Wischen in beide Richtungen und das Mausrad scrollen das Dock.
         var delta = abs(event.scrollingDeltaX) >= abs(event.scrollingDeltaY)
             ? event.scrollingDeltaX : event.scrollingDeltaY
         if !event.hasPreciseScrollingDeltas { delta *= 16 }
@@ -267,13 +282,13 @@ final class DockContainerView: NSView {
         return [NSDragOperation.generic, .copy, .link].first { allowed.contains($0) } ?? []
     }
 
-    private func drop(for info: any NSDraggingInfo) -> (action: DockDrop?, x: CGFloat) {
-        let x = convert(info.draggingLocation, from: nil).x
-        let entry = state.entry(at: x)
+    private func drop(for info: any NSDraggingInfo) -> (action: DockDrop?, position: CGFloat) {
+        let position = position(convert(info.draggingLocation, from: nil))
+        let entry = state.entry(at: position)
         let onCenter = entry.flatMap { state.frame(of: $0.id) }
-            .map { DockDragResolver.isOnCenter(x, of: $0) } ?? false
+            .map { DockDragResolver.isOnCenter(position, of: state.layout.along($0)) } ?? false
         let action = DockDrop.action(for: Self.fileURLs(info), target: entry, onCenter: onCenter)
-        return (action, x)
+        return (action, position)
     }
 
     override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
@@ -282,25 +297,25 @@ final class DockContainerView: NSView {
     }
 
     override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation {
-        let (action, x) = drop(for: sender)
-        if x < Self.autoScrollZone {
+        let (action, position) = drop(for: sender)
+        if position < Self.autoScrollZone {
             state.scroll(by: -6)
-        } else if x > bounds.width - Self.autoScrollZone {
+        } else if position > length - Self.autoScrollZone {
             state.scroll(by: 6)
         }
         switch action {
         case let .open(_, target): state.dropTarget = target
         case let .merge(_, target): state.dropTarget = .item(target)
-        case .trash: state.dropTarget = state.entry(at: x)?.id
+        case .trash: state.dropTarget = state.entry(at: position)?.id
         case .add, nil: state.dropTarget = nil
         }
-        updateSpring(at: x)
+        updateSpring(at: position)
         return action == nil ? [] : Self.operation(for: sender)
     }
 
     /// Wer mit einer Datei auf einem Ordner verweilt, öffnet ihn.
-    private func updateSpring(at x: CGFloat) {
-        let folderID = state.entry(at: x)?.folderID
+    private func updateSpring(at position: CGFloat) {
+        let folderID = state.entry(at: position)?.folderID
         guard folderID != spring?.id else { return }
         cancelSpring()
         guard let folderID else { return }
@@ -335,10 +350,10 @@ final class DockContainerView: NSView {
     }
 
     override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
-        let (action, x) = drop(for: sender)
+        let (action, position) = drop(for: sender)
         switch action {
         case let .add(urls):
-            let index = state.insertionIndex(at: x)
+            let index = state.insertionIndex(at: position)
             let apps = urls.compactMap(DockItem.app(at:))
             state.model.document.addApps(apps, at: index)
             state.model.document.insert(urls.compactMap(DockItem.folder(at:)), at: index + apps.count)

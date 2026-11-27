@@ -13,8 +13,8 @@ struct DockView: View {
             ForEach(Array(zip(state.entries, layout.frames)), id: \.0.id) { entry, frame in
                 let drag = state.drag.flatMap { entry.id == .item($0.id) ? $0 : nil }
                 // Der gezogene Eintrag folgt dem Zeiger.
-                let x = drag.map { $0.x - state.handleWidth - $0.grabOffset }
-                    ?? frame.minX - state.scrollOffset
+                let along = drag.map { $0.position - state.handleLength - $0.grabOffset }
+                    ?? layout.along(frame).minX - state.scrollOffset
                 DockEntryView(
                     entry: entry,
                     size: layout.iconSize,
@@ -27,12 +27,14 @@ struct DockView: View {
                     state: state
                 )
                 .frame(width: frame.width, height: frame.height)
-                .overlay(alignment: .bottom) {
+                .overlay(alignment: layout.isVertical ? .center : .bottom) {
                     if entry.isRunning {
+                        // Am Rand zum Bildschirm hin.
+                        let length = layout.iconSize * 0.24
                         Capsule()
                             .fill(.primary.opacity(0.75))
-                            .frame(width: layout.iconSize * 0.24, height: 3)
-                            .offset(y: 7)
+                            .frame(width: layout.isVertical ? 3 : length, height: layout.isVertical ? length : 3)
+                            .offset(runningDotOffset(layout))
                     }
                 }
                 .background {
@@ -46,7 +48,7 @@ struct DockView: View {
                     }
                 }
                 .scaleEffect(drag == nil ? 1 : 1.08)
-                .offset(x: x, y: frame.minY)
+                .offset(x: layout.isVertical ? frame.minX : along, y: layout.isVertical ? along : frame.minY)
                 .zIndex(drag == nil ? 0 : 1)
                 .animation(drag == nil ? .snappy(duration: 0.18) : nil, value: frame)
             }
@@ -55,14 +57,18 @@ struct DockView: View {
         .clipShape(RoundedRectangle(
             cornerRadius: DockStyle.dockRadius(layout.iconSize), style: .continuous
         ))
-        .padding(.leading, state.handleWidth)
-        .overlay(alignment: .leading) {
-            if state.handleWidth > 0 {
+        .padding(layout.isVertical ? .top : .leading, state.handleLength)
+        .overlay(alignment: layout.isVertical ? .top : .leading) {
+            if state.handleLength > 0 {
+                let length = (layout.isVertical ? layout.size.width : layout.size.height) * 0.45
                 Capsule()
                     .fill(.secondary.opacity(0.6))
-                    .frame(width: 5, height: layout.size.height * 0.45)
-                    .frame(width: state.handleWidth)
-                    .padding(.leading, 3)
+                    .frame(width: layout.isVertical ? length : 5, height: layout.isVertical ? 5 : length)
+                    .frame(
+                        width: layout.isVertical ? nil : state.handleLength,
+                        height: layout.isVertical ? state.handleLength : nil
+                    )
+                    .padding(layout.isVertical ? .top : .leading, 3)
                     .accessibilityLabel(Text("dock.handle", bundle: .docky))
             }
         }
@@ -71,6 +77,17 @@ struct DockView: View {
             theme: state.model.document.settings.theme,
             background: state.model.document.settings.appearance.dock,
             images: state.model.backgrounds
+        )
+    }
+
+    /// Senkrecht steht der Punkt neben dem Symbol, zum Bildschirmrand hin.
+    private func runningDotOffset(_ layout: DockLayout) -> CGSize {
+        guard layout.isVertical else { return CGSize(width: 0, height: 7) }
+        let beside = layout.iconSize / 2 + 5.5
+        let labels = state.model.document.settings.showLabels
+        return CGSize(
+            width: state.model.document.settings.position == .left ? -beside : beside,
+            height: labels ? -DockLayout.labelHeight / 2 : 0
         )
     }
 }
@@ -86,7 +103,13 @@ private struct DockEntryView: View {
     let state: DockState
 
     var body: some View {
-        if entry.isSeparator {
+        if entry.isSeparator, state.isVertical {
+            Capsule()
+                .fill(.secondary.opacity(0.5))
+                .frame(height: 1)
+                .padding(.horizontal, size * 0.1)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if entry.isSeparator {
             Capsule()
                 .fill(.secondary.opacity(0.5))
                 .frame(width: 1, height: size * 0.8)

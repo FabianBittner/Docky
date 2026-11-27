@@ -17,9 +17,9 @@ import Testing
 
     @Test func edgeAndKeepArea() {
         let panel = CGRect(x: 400, y: 8, width: 200, height: 60)
-        #expect(DockGeometry.isAtBottomEdge(CGPoint(x: 5, y: 0), screen: screen))
-        #expect(!DockGeometry.isAtBottomEdge(CGPoint(x: 5, y: 10), screen: screen))
-        #expect(!DockGeometry.isAtBottomEdge(CGPoint(x: 1200, y: 0), screen: screen))
+        #expect(DockGeometry.isAtEdge(CGPoint(x: 5, y: 0), screen: screen))
+        #expect(!DockGeometry.isAtEdge(CGPoint(x: 5, y: 10), screen: screen))
+        #expect(!DockGeometry.isAtEdge(CGPoint(x: 1200, y: 0), screen: screen))
         #expect(DockGeometry.isInKeepArea(CGPoint(x: 500, y: 2), panel: panel, screen: screen))
         #expect(DockGeometry.isInKeepArea(CGPoint(x: 500, y: 75), panel: panel, screen: screen))
         #expect(!DockGeometry.isInKeepArea(CGPoint(x: 500, y: 100), panel: panel, screen: screen))

@@ -16,15 +16,21 @@ public struct DockAnchor: Codable, Equatable, Sendable {
 public enum FloatingPlacement {
     public static let defaultBottomMargin: CGFloat = 8
 
-    /// Immer vollständig im sichtbaren Bereich, ohne gemerkte Stelle unten mittig.
-    public static func frame(size: CGSize, anchor: DockAnchor?, visible: CGRect) -> CGRect {
+    /// Immer vollständig im sichtbaren Bereich, ohne gemerkte Stelle mittig an der gewählten Seite.
+    public static func frame(
+        size: CGSize, anchor: DockAnchor?, visible: CGRect, position: DockPosition = .bottom
+    ) -> CGRect {
         let center = if let anchor {
             CGPoint(
                 x: visible.minX + visible.width * anchor.x,
                 y: visible.minY + visible.height * anchor.y
             )
         } else {
-            CGPoint(x: visible.midX, y: visible.minY + defaultBottomMargin + size.height / 2)
+            switch position {
+            case .bottom: CGPoint(x: visible.midX, y: visible.minY + defaultBottomMargin + size.height / 2)
+            case .left: CGPoint(x: visible.minX + defaultBottomMargin + size.width / 2, y: visible.midY)
+            case .right: CGPoint(x: visible.maxX - defaultBottomMargin - size.width / 2, y: visible.midY)
+            }
         }
         let frame = CGRect(
             x: (center.x - size.width / 2).rounded(),
