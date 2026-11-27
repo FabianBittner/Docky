@@ -54,6 +54,7 @@ Neubau erneut verlangen.
 | Dateien und Ordner | Inhalte von Ordnern, Downloads, Screenshots |
 | Festplattenvollzugriff | Papierkorb ansehen und zurücklegen |
 | Bedienungshilfen | Safari: neues (privates) Fenster |
+| Kalender | Termine im Kalender-Widget |
 | Automation | Spotify und Apple Music (Einstellungen → Musik → „Verbinden“) |
 | Aus anderen Apps einsetzen | Verlauf der Zwischenablage |
 

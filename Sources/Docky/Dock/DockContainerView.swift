@@ -163,6 +163,14 @@ final class DockContainerView: NSView {
         } else if let widget = entry.widget, case let .item(item) = entry.content {
             if widget.needsSetup { onEditWidget?(item.id) }
             if case let .music(options) = widget { clickMusic(options, entry: entry, at: point) }
+            if case let .calendar(options) = widget {
+                let calendar = state.widgets.calendar
+                if options.style.needsEvents, calendar.access != .granted {
+                    calendar.requestAccess()
+                } else {
+                    calendar.openCalendarApp()
+                }
+            }
         } else if entry.id == .runningFolder, let frame = state.frame(of: entry.id) {
             let menu = NSMenu()
             addRunningAppItems(to: menu)

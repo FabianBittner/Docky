@@ -43,6 +43,25 @@ struct WidgetTemplate: Identifiable {
                     widget: .music(MusicOptions(style: $0))
                 )
             }
+        case .calendar:
+            CalendarStyle.allCases.map {
+                WidgetTemplate(
+                    id: "calendar.\($0.rawValue)", kind: kind, title: title($0),
+                    widget: .calendar(CalendarOptions(style: $0))
+                )
+            }
+        }
+    }
+
+    static func title(_ style: CalendarStyle) -> String {
+        switch style {
+        case .date: text("style.date")
+        case .month: text("style.month")
+        case .events: text("style.events")
+        case .agenda: text("style.agenda")
+        case .today: text("style.today")
+        case .split: text("style.split")
+        case .dots: text("style.dots")
         }
     }
 
@@ -87,6 +106,7 @@ struct WidgetTemplate: Identifiable {
         case .weather: "cloud.sun"
         case .system: "cpu"
         case .music: "music.note"
+        case .calendar: "calendar"
         }
     }
 

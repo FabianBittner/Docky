@@ -28,6 +28,8 @@ struct WidgetEditorView: View {
                         SystemEditor(options: binding(options) { .system($0) })
                     case let .music(options):
                         MusicEditor(options: binding(options) { .music($0) })
+                    case let .calendar(options):
+                        CalendarEditor(options: binding(options) { .calendar($0) }, service: model.widgets.calendar)
                     }
                 }
                 .formStyle(.grouped)
@@ -128,5 +130,65 @@ private struct MusicEditor: View {
             Text("widget.style", bundle: .docky)
         }
         Text("music.editor.hint", bundle: .docky).font(.caption).foregroundStyle(.secondary)
+    }
+}
+
+private struct CalendarEditor: View {
+    let options: Binding<CalendarOptions>
+    let service: CalendarService
+
+    var body: some View {
+        Picker(selection: options.style) {
+            ForEach(CalendarStyle.allCases, id: \.self) { style in
+                Text(verbatim: WidgetTemplate.title(style)).tag(style)
+            }
+        } label: {
+            Text("widget.style", bundle: .docky)
+        }
+        if options.wrappedValue.style == .dots {
+            Picker(selection: options.dots) {
+                Text("calendar.dots.month", bundle: .docky).tag(DotsRange.month)
+                Text("calendar.dots.year", bundle: .docky).tag(DotsRange.year)
+            } label: {
+                Text("calendar.dots", bundle: .docky)
+            }
+        }
+        if options.wrappedValue.style.needsEvents {
+            Section {
+                if service.access == .granted {
+                    ForEach(service.calendars) { calendar in
+                        Toggle(isOn: shown(calendar.id)) {
+                            Label {
+                                Text(verbatim: calendar.title)
+                                Text(verbatim: calendar.account)
+                            } icon: {
+                                Circle().fill(Color(calendar.color)).frame(width: 10, height: 10)
+                            }
+                        }
+                    }
+                } else {
+                    Text("calendar.permission", bundle: .docky).foregroundStyle(.secondary)
+                    Button { service.requestAccess() } label: {
+                        Text(service.access == .denied ? "calendar.openSettings" : "calendar.grant", bundle: .docky)
+                    }
+                }
+            } header: {
+                Text("calendar.calendars", bundle: .docky)
+            }
+            .onAppear { service.refresh(force: true) }
+        }
+    }
+
+    private func shown(_ id: String) -> Binding<Bool> {
+        Binding(
+            get: { !options.wrappedValue.hiddenCalendars.contains(id) },
+            set: { visible in
+                if visible {
+                    options.wrappedValue.hiddenCalendars.remove(id)
+                } else {
+                    options.wrappedValue.hiddenCalendars.insert(id)
+                }
+            }
+        )
     }
 }

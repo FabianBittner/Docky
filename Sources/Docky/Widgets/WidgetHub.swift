@@ -7,6 +7,7 @@ final class WidgetHub {
     let weather: WeatherService
     let system = SystemMonitor()
     let music = MusicService()
+    let calendar = CalendarService()
     /// Arbeitet unabhängig davon, ob das Dock zu sehen ist.
     let clipboard: ClipboardService
 
@@ -24,6 +25,9 @@ final class WidgetHub {
         widgets.contains { $0.kind == .system } ? system.start() : system.stop()
         music.isActive = widgets.contains { $0.kind == .music }
         if music.isActive { music.refresh() }
+        if widgets.contains(where: { if case let .calendar(o) = $0 { o.style.needsEvents } else { false } }) {
+            calendar.refresh()
+        }
     }
 
     /// Das Dock ist verschwunden.

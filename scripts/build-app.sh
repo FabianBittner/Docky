@@ -52,6 +52,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <string>Docky zeigt den Inhalt von Ordnern, die du ins Dock legst.</string>
     <key>NSNetworkVolumesUsageDescription</key>
     <string>Docky zeigt den Inhalt von Ordnern, die du ins Dock legst.</string>
+    <key>NSCalendarsFullAccessUsageDescription</key>
+    <string>Docky zeigt deine nächsten Termine im Kalender-Widget.</string>
     <key>NSAppleEventsUsageDescription</key>
     <string>Docky zeigt den laufenden Titel und steuert die Wiedergabe in Spotify und Apple Music.</string>
     <key>LSUIElement</key>
@@ -67,14 +69,18 @@ for LANGUAGE in de en; do
     if [ "$LANGUAGE" = de ]; then
         REASON="Docky zeigt den Inhalt von Ordnern, die du ins Dock legst."
         MUSIC="Docky zeigt den laufenden Titel und steuert die Wiedergabe in Spotify und Apple Music."
+        CALENDAR="Docky zeigt deine nächsten Termine im Kalender-Widget."
     else
         REASON="Docky shows the contents of folders you add to the dock."
         MUSIC="Docky shows the current track and controls playback in Spotify and Apple Music."
+        CALENDAR="Docky shows your upcoming events in the calendar widget."
     fi
     mkdir -p "$APP/Contents/Resources/$LANGUAGE.lproj"
     for KEY in NSDesktopFolderUsageDescription NSDocumentsFolderUsageDescription NSDownloadsFolderUsageDescription NSRemovableVolumesUsageDescription NSNetworkVolumesUsageDescription; do
         printf '"%s" = "%s";\n' "$KEY" "$REASON"
     done > "$APP/Contents/Resources/$LANGUAGE.lproj/InfoPlist.strings"
+    printf '"NSCalendarsFullAccessUsageDescription" = "%s";\n' "$CALENDAR" \
+        >> "$APP/Contents/Resources/$LANGUAGE.lproj/InfoPlist.strings"
     printf '"NSAppleEventsUsageDescription" = "%s";\n' "$MUSIC" \
         >> "$APP/Contents/Resources/$LANGUAGE.lproj/InfoPlist.strings"
 done
