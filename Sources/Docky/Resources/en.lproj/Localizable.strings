@@ -182,3 +182,19 @@
 "weather.showers" = "Showers";
 "weather.thunderstorm" = "Thunderstorm";
 "weather.unknown" = "Unknown";
+
+"widget.system" = "System";
+"style.value" = "Value";
+"style.graph" = "Graph";
+"system.cpu" = "CPU";
+"system.ram" = "Memory";
+"system.network" = "Network";
+"system.disk" = "Disk";
+"system.temperature" = "Temperature";
+"system.metric" = "Metric";
+"system.free" = "free";
+"system.thermal.0" = "Normal";
+"system.thermal.1" = "Fair";
+"system.thermal.2" = "Serious";
+"system.thermal.3" = "Critical";
+"system.thermal.hint" = "macOS doesn’t expose degrees without administrator rights. Docky shows the thermal state macOS reports.";

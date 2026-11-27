@@ -24,6 +24,8 @@ struct WidgetEditorView: View {
                             service: model.widgets.weather,
                             search: search
                         )
+                    case let .system(options):
+                        SystemEditor(options: binding(options) { .system($0) })
                     }
                 }
                 .formStyle(.grouped)
@@ -84,6 +86,30 @@ private struct ClockEditor: View {
             }
         } label: {
             Text("clock.timeZone", bundle: .docky)
+        }
+    }
+}
+
+private struct SystemEditor: View {
+    let options: Binding<SystemOptions>
+
+    var body: some View {
+        Picker(selection: options.metric) {
+            ForEach(SystemMetric.allCases, id: \.self) { metric in
+                Text(verbatim: SystemWidgetView.title(metric)).tag(metric)
+            }
+        } label: {
+            Text("system.metric", bundle: .docky)
+        }
+        Picker(selection: options.style) {
+            ForEach(SystemStyle.allCases, id: \.self) { style in
+                Text(verbatim: WidgetTemplate.title(style)).tag(style)
+            }
+        } label: {
+            Text("widget.style", bundle: .docky)
+        }
+        if options.wrappedValue.metric == .temperature {
+            Text("system.thermal.hint", bundle: .docky).font(.caption).foregroundStyle(.secondary)
         }
     }
 }

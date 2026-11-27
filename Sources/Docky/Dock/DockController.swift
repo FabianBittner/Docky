@@ -153,6 +153,8 @@ final class DockController {
             switch widget {
             case let .weather(options):
                 AnyView(WeatherDetails(options: options, service: widgets.weather))
+            case let .system(options):
+                AnyView(ProcessDetails(metric: options.metric, top: TopProcesses()))
             case .clock:
                 nil
             }
@@ -162,6 +164,7 @@ final class DockController {
     private func hasDetails(_ widget: DockWidget) -> Bool {
         switch widget {
         case let .weather(options): options.place.flatMap { model.widgets.weather.report(for: $0) } != nil
+        case let .system(options): options.metric == .cpu || options.metric == .ram
         case .clock: false
         }
     }
