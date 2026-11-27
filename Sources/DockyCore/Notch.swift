@@ -142,6 +142,27 @@ public enum NotchGeometry {
     }
 }
 
+/// Erkennt, ob gerade Dateien gezogen werden. Die Zieh-Zwischenablage behält ihren Inhalt nach
+/// dem Loslassen; nur eine Änderung seit dem Drücken der Taste ist ein neuer Zug.
+public struct FileDragDetector: Equatable, Sendable {
+    private var baseline: Int?
+
+    public init() {}
+
+    /// Beim Drücken der Taste, auch wenn das vorige Loslassen nicht ankam.
+    public mutating func press(changeCount: Int) {
+        baseline = changeCount
+    }
+
+    public mutating func isDragging(buttonDown: Bool, changeCount: Int, hasFiles: Bool) -> Bool {
+        guard buttonDown, let baseline else {
+            baseline = changeCount
+            return false
+        }
+        return changeCount != baseline && hasFiles
+    }
+}
+
 /// Entscheidet, wann die Notch auf- und zuklappt. Zeiten in Sekunden.
 public struct NotchVisibility: Equatable, Sendable {
     public static let openDelay: TimeInterval = 0.12

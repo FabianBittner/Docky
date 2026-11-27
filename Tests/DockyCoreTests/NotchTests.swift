@@ -54,6 +54,31 @@ struct NotchTests {
     }
 }
 
+struct FileDragDetectorTests {
+    @Test func clickAfterEarlierFileDragIsNoDrag() {
+        var drag = FileDragDetector()
+        drag.press(changeCount: 7)
+        let dragging = drag.isDragging(buttonDown: true, changeCount: 7, hasFiles: true)
+        #expect(!dragging)
+    }
+
+    @Test func newFileDragIsRecognizedUntilRelease() {
+        var drag = FileDragDetector()
+        drag.press(changeCount: 7)
+        let during = drag.isDragging(buttonDown: true, changeCount: 8, hasFiles: true)
+        let released = drag.isDragging(buttonDown: false, changeCount: 8, hasFiles: true)
+        let nextClick = drag.isDragging(buttonDown: true, changeCount: 8, hasFiles: true)
+        #expect(during && !released && !nextClick)
+    }
+
+    @Test func otherContentAndUnknownStartAreNoDrag() {
+        var drag = FileDragDetector()
+        let first = drag.isDragging(buttonDown: true, changeCount: 3, hasFiles: true)
+        let text = drag.isDragging(buttonDown: true, changeCount: 4, hasFiles: false)
+        #expect(!first && !text)
+    }
+}
+
 struct IslandTests {
     private let screen = CGRect(x: 1512, y: 0, width: 2560, height: 1440)
 

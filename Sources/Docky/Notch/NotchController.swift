@@ -29,6 +29,7 @@ final class NotchWindow {
     private(set) var screen: NSScreen
     private var cutout: CGRect
     private var visibility = NotchVisibility()
+    private var fileDrag = FileDragDetector()
     private var timer: Timer?
     private var holds: Set<ObjectIdentifier> = []
     /// Ausgeblendet wegen Vollbild.
@@ -104,6 +105,11 @@ final class NotchWindow {
         evaluate()
     }
 
+    /// Eine Maustaste wurde gedrückt.
+    func mouseDown() {
+        fileDrag.press(changeCount: NSPasteboard(name: .drag).changeCount)
+    }
+
     func evaluate() {
         guard !isSuppressed else { return }
         let pointer = NSEvent.mouseLocation
@@ -111,13 +117,17 @@ final class NotchWindow {
         let collapsed = collapsedFrame.insetBy(dx: -2, dy: -1)
         let overExpanded = expandedFrame.insetBy(dx: -12, dy: -12).contains(pointer)
         // Mit gedrückter Taste (Datei ziehen) auch ohne Hover-Modus aufklappen.
-        let dragging = NSEvent.pressedMouseButtons != 0
+        let pasteboard = NSPasteboard(name: .drag)
+        let dragsFiles = fileDrag.isDragging(
+            buttonDown: NSEvent.pressedMouseButtons != 0, changeCount: pasteboard.changeCount,
+            hasFiles: pasteboard.types?.contains(.fileURL) == true
+        )
         visibility.update(.init(
             overCollapsed: collapsed.contains(pointer), overExpanded: overExpanded,
-            isHeld: !holds.isEmpty, opensOnHover: state.settings.opensOnHover || (dragging && NotchWindow.dragsFiles)
+            isHeld: !holds.isEmpty, opensOnHover: state.settings.opensOnHover || dragsFiles
         ), now: ProcessInfo.processInfo.systemUptime)
         // Beim Loslassen erst das Ziel bedienen, dann umschalten.
-        let files = dragging && overExpanded && NotchWindow.dragsFiles
+        let files = dragsFiles && overExpanded
         if files {
             state.isDraggingFiles = true
         } else if state.isDraggingFiles {
@@ -126,11 +136,6 @@ final class NotchWindow {
             }
         }
         render()
-    }
-
-    /// Ob gerade Dateien gezogen werden.
-    static var dragsFiles: Bool {
-        NSPasteboard(name: .drag).types?.contains(.fileURL) == true
     }
 
     private func render() {
@@ -241,16 +246,19 @@ final class NotchController {
             return
         }
         let mask: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged, .leftMouseUp, .leftMouseDown]
-        let evaluate: @MainActor () -> Void = { [weak self] in
-            self?.windows.values.forEach { $0.evaluate() }
+        let evaluate: @MainActor (NSEvent) -> Void = { [weak self] event in
+            self?.windows.values.forEach {
+                if event.type == .leftMouseDown { $0.mouseDown() }
+                $0.evaluate()
+            }
         }
-        if let monitor = NSEvent.addGlobalMonitorForEvents(matching: mask, handler: { _ in
-            MainActor.assumeIsolated { evaluate() }
+        if let monitor = NSEvent.addGlobalMonitorForEvents(matching: mask, handler: { event in
+            MainActor.assumeIsolated { evaluate(event) }
         }) {
             monitors.append(monitor)
         }
         if let monitor = NSEvent.addLocalMonitorForEvents(matching: mask, handler: { event in
-            MainActor.assumeIsolated { evaluate() }
+            MainActor.assumeIsolated { evaluate(event) }
             return event
         }) {
             monitors.append(monitor)
