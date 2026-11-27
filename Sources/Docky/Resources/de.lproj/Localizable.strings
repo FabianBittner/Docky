@@ -198,3 +198,13 @@
 "system.thermal.2" = "Heiß";
 "system.thermal.3" = "Kritisch";
 "system.thermal.hint" = "macOS gibt ohne Administratorrechte keine Grad-Werte heraus. Docky zeigt den Wärmezustand, den macOS meldet.";
+
+"tab.music" = "Musik";
+"music.connect" = "Verbinden";
+"music.connected" = "Verbunden";
+"music.notRunning" = "Nicht gestartet";
+"music.denied" = "Zugriff abgelehnt";
+"music.previous" = "Vorheriger Titel";
+"music.playPause" = "Wiedergabe/Pause";
+"music.next" = "Nächster Titel";
+"music.otherSources" = "Andere Quellen wie Browser kann Docky nicht anzeigen: macOS bietet dafür keine öffentliche Schnittstelle.";

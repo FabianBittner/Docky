@@ -198,3 +198,13 @@
 "system.thermal.2" = "Serious";
 "system.thermal.3" = "Critical";
 "system.thermal.hint" = "macOS doesn’t expose degrees without administrator rights. Docky shows the thermal state macOS reports.";
+
+"tab.music" = "Music";
+"music.connect" = "Connect";
+"music.connected" = "Connected";
+"music.notRunning" = "Not running";
+"music.denied" = "Access denied";
+"music.previous" = "Previous track";
+"music.playPause" = "Play/Pause";
+"music.next" = "Next track";
+"music.otherSources" = "Docky can’t show other sources such as browsers: macOS offers no public interface for that.";

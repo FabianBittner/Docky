@@ -6,6 +6,7 @@ import Foundation
 final class WidgetHub {
     let weather: WeatherService
     let system = SystemMonitor()
+    let music = MusicService()
 
     init(directory: URL) {
         weather = WeatherService(cacheURL: directory.appending(path: "weather.json"))
