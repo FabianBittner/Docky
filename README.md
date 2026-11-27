@@ -1,15 +1,16 @@
 # Docky
 
-Eigenes Dock für macOS: Leiste mit Apps, Ordnern, Systemelementen und Widgets.
-Funktional angelehnt an den Dock-Modus bekannter Launcher-Apps, mit eigenem Namen, Design und eigenen Grafiken.
+Eigenes Dock für macOS: Leiste mit Apps, Ordnern, Systemelementen und Widgets, dazu ein
+Vollbild-Launcher und eine Notch. Funktional angelehnt an bekannte Launcher-Apps, mit eigenem Namen, Design und eigenen Grafiken.
 
-## Umfang (v1)
-- Dock: Basis, Anordnen, frei schwebend, Umgang mit dem Apple-Dock, Apps, Ordner, Systemelemente
-- Widgets: Uhr, Wetter, System, Musik (Spotify)
+## Umfang
+- Dock: Basis, Anordnen, frei schwebend, Umgang mit dem Apple-Dock, Apps, Ordner, Dateien, Systemelemente
+- Aussehen: Hintergründe, Farbpaletten, Presets
+- Widgets: Uhr, Wetter, System, Musik, Kalender, Pomodoro, GIF, Katzen, Hintergrundbild, Tool-Bar
 - Zwischenablage-Verlauf und Screenshots
-- Musiksteuerung: Spotify, Apple Music, andere (soweit macOS es zulässt)
-
-Aufgaben stehen als GitHub-Issues in der Reihenfolge ihrer Nummern.
+- Vollbild-Launcher: Raster, Ordner, Kategorien, Suche, Rechner, Emoji, Aussehen, Widgets
+- Notch bzw. Pille: Widgets, Ablage mit AirDrop, Zwischenablage, Timer, Musik, Hinweise
+- Musiksteuerung (Spotify, Apple Music), Vollbild-Player und Leuchtrand
 
 ## Bauen
 Benötigt macOS 15 oder neuer und Swift 6 (Xcode oder Command Line Tools).
@@ -44,6 +45,23 @@ Von jeder Widget-Art sind mehrere möglich; „Widget bearbeiten…“ ändert S
 Der Verlauf der Zwischenablage ist ausgeschaltet, bis man ihn einschaltet, und öffnet sich über
 den Dock-Eintrag oder mit ⌃⌥⌘V.
 
+Unter Einstellungen → Aussehen stehen Hintergründe, Farbpaletten und Presets.
+
+## Launcher
+Öffnet mit ⌘4, über die Menüleiste, einen Dock-Eintrag oder eine Bildschirmecke (Einstellungen →
+Launcher). Das Kürzel gilt in allen Apps und lässt sich ändern oder abschalten. Tippen sucht,
+Tab wechselt zwischen Apps, Dateien, Zwischenablage und Emoji, Esc schließt.
+
+## Notch
+Sitzt an der Kameraaussparung, auf anderen Bildschirmen als Pille, und klappt beim Darüberfahren
+auf. Unter Einstellungen → Notch je Bildschirm abschaltbar.
+
+## Grenzen
+- Keine privaten APIs. Deshalb fehlen die Pinch-Geste, die Bildschirmhelligkeit, der Fokus-Status
+  und Nachrichten in der Notch.
+- Das Hintergrundbild lässt sich nur für den sichtbaren Space setzen.
+- „Bei Aufnahme ausblenden“ wird nicht von allen Aufnahmeprogrammen beachtet.
+
 ## Berechtigungen
 Docky fragt erst, wenn eine Funktion sie braucht. Ohne Berechtigung bleibt die Funktion sichtbar
 und zeigt einen Hinweis. Weil das Bundle ad-hoc signiert ist, kann macOS Freigaben nach einem
@@ -64,6 +82,8 @@ Netzzugriffe: Wetter von [Open-Meteo.com](https://open-meteo.com) (Suchbegriff u
 des gewählten Orts) und Cover von Spotify. Sonst nichts.
 
 Die Daten (Dock-Einträge und Einstellungen) liegen in `~/Library/Application Support/Docky/docky.json`.
-Selbst gewählte Symbole werden nach `Icons/` daneben kopiert. Daneben liegen auch der
-Wetter-Zwischenspeicher `weather.json` und der Zwischenablage-Verlauf in `Clipboard/`.
+Selbst gewählte Symbole, Bilder und GIFs werden daneben kopiert (`Icons/`, `Backgrounds/`,
+`GIFs/`, `LauncherBackgrounds/`, `Wallpapers/`). Daneben liegen auch `launcher.json` (Anordnung),
+`shelf.json` (Ablage), `pomodoro.json`, `countdown.json`, `wallpaper-backup.json` (bisheriges
+Schreibtischbild), der Wetter-Zwischenspeicher `weather.json` und der Verlauf in `Clipboard/`.
 Eine beschädigte Datei wird als `docky.corrupt-<Zeitstempel>.json` daneben aufgehoben.

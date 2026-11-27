@@ -43,6 +43,18 @@ Die Vollbild-Erkennung (`FullScreenDetector`) beruht auf gemessenem Fensterverha
 
 Widgets haben keine eigenen Gesten. Klickflächen stehen als Rechtecke in `DockyCore` (`MusicWidgetGeometry`), die View zeichnet an denselben Stellen.
 
+**Weitere Oberflächen.** `LauncherController` (Anordnung in `launcher.json`, nicht im Dokument),
+`NotchController` (je Bildschirm ein `NotchWindow`) und `PlayerController` hängen wie das Dock an
+`AppModel.observe`. `WidgetView` zeigt Widgets in allen dreien; ihre Daten kommen aus dem
+`WidgetContext`.
+
+**Systemzustand** ändern außer dem Apple-Dock nur `WallpaperManager` (sichert vorher das
+Schreibtischbild) und die Tool-Bar. Zum Ausprobieren `WallpaperService(directory:desktop:)` mit
+einem Ersatz verwenden.
+
+**Berechtigungen.** Neue brauchen einen Begründungstext in `scripts/build-app.sh`; der Code fragt
+nur, wenn der Eintrag im Info.plist steht, und nur auf Wunsch des Benutzers.
+
 **Musik** läuft nur über `MusicProvider`. Player werden nie ungefragt gestartet oder nach Berechtigung gefragt (`MusicService.connect` ist die einzige Stelle).
 
 **Zum Ausprobieren** nie die echte Zwischenablage (`ClipboardService(pasteboard:)`), den echten Papierkorb (`Trash(directory:)`) oder die Datendatei (`DocumentStore(fileURL:)`) verwenden.
