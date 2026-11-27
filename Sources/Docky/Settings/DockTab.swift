@@ -13,6 +13,13 @@ struct DockTab: View {
                 Text("dock.mode", bundle: .docky)
             }
 
+            Picker(selection: $model.document.settings.theme) {
+                Text("dock.theme.dark", bundle: .docky).tag(DockTheme.dark)
+                Text("dock.theme.system", bundle: .docky).tag(DockTheme.system)
+            } label: {
+                Text("dock.theme", bundle: .docky)
+            }
+
             Picker(selection: $model.document.settings.position) {
                 ForEach(DockPosition.allCases, id: \.self) { position in
                     title(for: position).tag(position)

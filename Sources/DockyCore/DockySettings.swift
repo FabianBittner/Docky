@@ -21,9 +21,16 @@ public enum DockMode: String, Codable, CaseIterable, Sendable {
     case floating
 }
 
+/// Farbwelt von Dock und Fenstern darüber.
+public enum DockTheme: String, Codable, CaseIterable, Sendable {
+    case dark
+    /// Folgt Hell und Dunkel von macOS.
+    case system
+}
+
 public struct DockySettings: Codable, Equatable, Sendable {
     public static let iconSizeRange: ClosedRange<Double> = 24...128
-    public static let defaultIconSize: Double = 48
+    public static let defaultIconSize: Double = 56
     public static let maxLengthRange: ClosedRange<Double> = 0.2...1
     public static let bottomMarginRange: ClosedRange<Double> = 0...100
 
@@ -58,6 +65,7 @@ public struct DockySettings: Codable, Equatable, Sendable {
     public var importsAppleDockApps: Bool
     /// Blendet das Dock ein und aus.
     public var hotKey: HotKey
+    public var theme: DockTheme
 
     public init(
         dockEnabled: Bool = true,
@@ -74,7 +82,8 @@ public struct DockySettings: Codable, Equatable, Sendable {
         floatingScreen: String? = nil,
         appleDock: AppleDockMode = .parallel,
         showWithAppleDock: Bool = false,
-        importsAppleDockApps: Bool = false
+        importsAppleDockApps: Bool = false,
+        theme: DockTheme = .dark
     ) {
         self.dockEnabled = dockEnabled
         self.position = position
@@ -91,6 +100,7 @@ public struct DockySettings: Codable, Equatable, Sendable {
         self.appleDock = appleDock
         self.showWithAppleDock = showWithAppleDock
         self.importsAppleDockApps = importsAppleDockApps
+        self.theme = theme
     }
 
     /// Fehlende oder unbrauchbare Felder (z. B. eine unbekannte Position) fallen auf die Defaults zurück.
@@ -116,7 +126,8 @@ public struct DockySettings: Codable, Equatable, Sendable {
             floatingScreen: value(.floatingScreen, defaults.floatingScreen),
             appleDock: value(.appleDock, defaults.appleDock),
             showWithAppleDock: value(.showWithAppleDock, defaults.showWithAppleDock),
-            importsAppleDockApps: value(.importsAppleDockApps, defaults.importsAppleDockApps)
+            importsAppleDockApps: value(.importsAppleDockApps, defaults.importsAppleDockApps),
+            theme: value(.theme, defaults.theme)
         )
     }
 

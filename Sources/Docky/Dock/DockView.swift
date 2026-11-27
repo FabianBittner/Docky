@@ -19,23 +19,28 @@ struct DockView: View {
                     entry: entry,
                     size: layout.iconSize,
                     showLabel: state.model.document.settings.showLabels,
-                    icons: state.model.icons
+                    icons: state.model.icons,
+                    runningIcons: entry.id == .runningFolder
+                        ? state.runningApps.prefix(9).map { NSWorkspace.shared.icon(forFile: $0.path) }
+                        : []
                 )
                 .frame(width: frame.width, height: frame.height)
                 .overlay(alignment: .bottom) {
                     if entry.isRunning {
-                        Circle()
-                            .fill(.primary.opacity(0.7))
-                            .frame(width: 4, height: 4)
+                        Capsule()
+                            .fill(.primary.opacity(0.75))
+                            .frame(width: layout.iconSize * 0.24, height: 3)
                             .offset(y: 7)
                     }
                 }
                 .background {
                     if state.dropTarget == entry.id
                         || state.drag?.mergeTarget.map(DockEntry.ID.item) == entry.id {
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(.tint.opacity(0.35))
-                            .padding(-4)
+                        RoundedRectangle(
+                            cornerRadius: DockStyle.tileRadius(layout.iconSize) + 3, style: .continuous
+                        )
+                        .fill(.tint.opacity(0.45))
+                        .padding(-3)
                     }
                 }
                 .scaleEffect(drag == nil ? 1 : 1.08)
@@ -45,7 +50,9 @@ struct DockView: View {
             }
         }
         .frame(width: layout.size.width, height: layout.size.height, alignment: .topLeading)
-        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .clipShape(RoundedRectangle(
+            cornerRadius: DockStyle.dockRadius(layout.iconSize), style: .continuous
+        ))
         .padding(.leading, state.handleWidth)
         .overlay(alignment: .leading) {
             if state.handleWidth > 0 {
@@ -57,7 +64,10 @@ struct DockView: View {
                     .accessibilityLabel(Text("dock.handle", bundle: .docky))
             }
         }
-        .dockBackground()
+        .dockBackground(
+            radius: DockStyle.dockRadius(layout.iconSize),
+            theme: state.model.document.settings.theme
+        )
     }
 }
 
@@ -66,6 +76,8 @@ private struct DockEntryView: View {
     let size: CGFloat
     let showLabel: Bool
     let icons: IconStore
+    /// Symbole für die Kachel „Aktive Apps“.
+    let runningIcons: [NSImage]
 
     var body: some View {
         if entry.isSeparator {
@@ -77,6 +89,9 @@ private struct DockEntryView: View {
         } else {
             VStack(spacing: 0) {
                 icon.frame(width: size, height: size)
+                    .background {
+                        DockTile(size: size)
+                    }
                 if showLabel {
                     Text(verbatim: name)
                         .font(.system(size: 11))
@@ -96,6 +111,7 @@ private struct DockEntryView: View {
         } else if let app = entry.app {
             if let url = AppActions.url(bundleID: app.bundleID, path: app.path) {
                 fileIcon(url.path(percentEncoded: false))
+                    .padding(size * 0.04)
             } else {
                 // Die App ist verschwunden.
                 symbol("questionmark.app")
@@ -112,7 +128,12 @@ private struct DockEntryView: View {
                 case let .appFolder(_, apps): folderIcon(apps)
                 case .app, .separator: EmptyView()
                 }
-            case .runningFolder: symbol("square.stack.3d.up")
+            case .runningFolder:
+                if runningIcons.isEmpty {
+                    symbol("square.stack.3d.up")
+                } else {
+                    miniGrid(runningIcons)
+                }
             case .running, .runningSeparator: EmptyView()
             }
         }
@@ -150,22 +171,24 @@ private struct DockEntryView: View {
         String(localized: key, bundle: .docky)
     }
 
-    /// Die ersten vier Apps als kleines Raster.
+    /// Die ersten neun Apps als kleines Raster auf der Kachel.
     private func folderIcon(_ apps: [DockItem]) -> some View {
-        let cell = size * 0.34
+        miniGrid(apps.prefix(9).map { AppActions.icon(for: $0, icons: icons) })
+    }
+
+    private func miniGrid(_ images: [NSImage]) -> some View {
+        let columns = images.count > 4 ? 3 : 2
+        let cell = size * (columns == 3 ? 0.25 : 0.36)
+        let spacing = size * 0.035
         return LazyVGrid(
-            columns: Array(repeating: GridItem(.fixed(cell), spacing: size * 0.04), count: 2),
-            spacing: size * 0.04
+            columns: Array(repeating: GridItem(.fixed(cell), spacing: spacing), count: columns),
+            spacing: spacing
         ) {
-            ForEach(apps.prefix(4)) { app in
-                Image(nsImage: AppActions.icon(for: app, icons: icons))
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: cell, height: cell)
+            ForEach(Array(images.enumerated()), id: \.offset) { _, image in
+                Image(nsImage: image).resizable().scaledToFit().frame(width: cell, height: cell)
             }
         }
-        .frame(width: size * 0.86, height: size * 0.86)
-        .background(.quaternary, in: RoundedRectangle(cornerRadius: size * 0.22))
+        .frame(width: size, height: size)
     }
 
     private func fileIcon(_ path: String) -> some View {
@@ -176,21 +199,8 @@ private struct DockEntryView: View {
         Image(systemName: name)
             .resizable()
             .scaledToFit()
-            .padding(size * 0.18)
+            .padding(size * 0.24)
             .frame(width: size, height: size)
-            .background(.quaternary, in: RoundedRectangle(cornerRadius: size * 0.22))
     }
 }
 
-extension View {
-    /// Liquid Glass ab macOS 26, sonst ein Material.
-    @ViewBuilder fileprivate func dockBackground() -> some View {
-        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
-        if #available(macOS 26, *) {
-            glassEffect(.regular, in: shape)
-        } else {
-            background(.regularMaterial, in: shape)
-                .overlay(shape.strokeBorder(.separator))
-        }
-    }
-}

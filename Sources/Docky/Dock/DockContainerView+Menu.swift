@@ -32,6 +32,8 @@ extension DockContainerView {
         menu.addItem(ActionMenuItem("menu.addSeparator") {
             model.document.insert([DockItem(kind: .separator)], at: index)
         })
+        menu.addItem(.separator())
+        menu.addItem(ActionMenuItem("menu.dockSettings") { [weak self] in self?.onSettings?() })
         return menu
     }
 

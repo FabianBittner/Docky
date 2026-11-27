@@ -25,7 +25,11 @@ final class DockController {
     private var eventMonitors: [Any] = []
     private var fullScreenCache: (screen: CGRect, time: TimeInterval, value: Bool)?
 
-    init(model: AppModel, appleDock: AppleDockController? = nil) {
+    init(
+        model: AppModel,
+        appleDock: AppleDockController? = nil,
+        showSettings: @escaping () -> Void = {}
+    ) {
         self.model = model
         self.appleDock = appleDock
         state = DockState(model: model)
@@ -33,6 +37,7 @@ final class DockController {
         mode = model.document.settings.mode
         folders = FolderPanelController(model: model)
         panel.contentView = content
+        content.onSettings = showSettings
         content.onDragging = { [weak self] dragging in self?.setDragging(dragging) }
         content.onFolder = { [weak self] id, toggle in self?.showFolder(id, toggle: toggle) }
         content.onMoving = { [weak self] moving in self?.setMoving(moving) }
@@ -83,6 +88,9 @@ final class DockController {
 
     private func apply() {
         let settings = model.document.settings
+        let appearance = DockStyle.appearance(for: settings.theme)
+        panel.appearance = appearance
+        folders.appearance = appearance
         let wanted = settings.dockEnabled && !model.isRecordingHotKey ? settings.hotKey : nil
         let unavailable = !hotKeys.register(wanted)
         if model.hotKeyUnavailable != unavailable, !model.isRecordingHotKey {
