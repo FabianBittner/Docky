@@ -19,10 +19,13 @@ final class WidgetHub {
             if case let .weather(options) = $0 { options.place } else { nil }
         })
         widgets.contains { $0.kind == .system } ? system.start() : system.stop()
+        music.isActive = widgets.contains { $0.kind == .music }
+        if music.isActive { music.refresh() }
     }
 
     /// Das Dock ist verschwunden.
     func pause() {
         system.stop()
+        music.isActive = false
     }
 }

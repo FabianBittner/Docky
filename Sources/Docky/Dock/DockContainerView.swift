@@ -61,10 +61,13 @@ final class DockContainerView: NSView {
     }
 
     override func mouseMoved(with event: NSEvent) {
-        onHover?(state.entry(at: x(of: event)))
+        let entry = state.entry(at: x(of: event))
+        state.hovered = entry?.id
+        onHover?(entry)
     }
 
     override func mouseExited(with event: NSEvent) {
+        state.hovered = nil
         onHover?(nil)
     }
 
@@ -122,12 +125,36 @@ final class DockContainerView: NSView {
         }
         finishDrag(commit: true)
         if let pressed, let entry = state.entry(at: x(of: event)), entry.id == pressed.id {
-            click(entry)
+            click(entry, at: convert(event.locationInWindow, from: nil))
         }
         pressed = nil
     }
 
-    private func click(_ entry: DockEntry) {
+    /// Klick ins Musik-Widget: je nach Stelle steuern; läuft nichts, verbinden oder öffnen.
+    private func clickMusic(_ options: MusicOptions, entry: DockEntry, at point: NSPoint) {
+        let music = state.widgets.music
+        guard let track = music.current else {
+            let source = MusicSource.allCases.first { music.statuses[$0] == .needsPermission }
+                ?? MusicSource.allCases.first {
+                    NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0.bundleID) != nil
+                }
+            if let source { music.connect(source) }
+            return
+        }
+        guard let frame = state.frame(of: entry.id) else { return }
+        // In Vielfachen der Kachelhöhe, von oben gemessen.
+        let size = state.layout.iconSize
+        let inTile = CGPoint(
+            x: (point.x - frame.minX) / size, y: (bounds.height - point.y - frame.minY) / size
+        )
+        if let command = MusicWidgetGeometry.command(
+            at: inTile, style: options.style, duration: track.duration
+        ) {
+            music.perform(command)
+        }
+    }
+
+    private func click(_ entry: DockEntry, at point: NSPoint) {
         if entry.folderID == nil { onOtherClick?() }
         if let app = entry.app {
             AppActions.open(bundleID: app.bundleID, path: app.path)
@@ -135,6 +162,7 @@ final class DockContainerView: NSView {
             onFolder?(folderID, true)
         } else if let widget = entry.widget, case let .item(item) = entry.content {
             if widget.needsSetup { onEditWidget?(item.id) }
+            if case let .music(options) = widget { clickMusic(options, entry: entry, at: point) }
         } else if entry.id == .runningFolder, let frame = state.frame(of: entry.id) {
             let menu = NSMenu()
             addRunningAppItems(to: menu)

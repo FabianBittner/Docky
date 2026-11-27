@@ -26,6 +26,8 @@ struct WidgetEditorView: View {
                         )
                     case let .system(options):
                         SystemEditor(options: binding(options) { .system($0) })
+                    case let .music(options):
+                        MusicEditor(options: binding(options) { .music($0) })
                     }
                 }
                 .formStyle(.grouped)
@@ -111,5 +113,20 @@ private struct SystemEditor: View {
         if options.wrappedValue.metric == .temperature {
             Text("system.thermal.hint", bundle: .docky).font(.caption).foregroundStyle(.secondary)
         }
+    }
+}
+
+private struct MusicEditor: View {
+    let options: Binding<MusicOptions>
+
+    var body: some View {
+        Picker(selection: options.style) {
+            ForEach(MusicStyle.allCases, id: \.self) { style in
+                Text(verbatim: WidgetTemplate.title(style)).tag(style)
+            }
+        } label: {
+            Text("widget.style", bundle: .docky)
+        }
+        Text("music.editor.hint", bundle: .docky).font(.caption).foregroundStyle(.secondary)
     }
 }

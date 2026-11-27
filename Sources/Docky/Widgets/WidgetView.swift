@@ -8,13 +8,14 @@ struct WidgetView: View {
     let size: CGFloat
     /// `nil` in der Vorschau, dort zeigen die Widgets Beispieldaten.
     let state: DockState?
+    var isHovered = false
 
     /// In der Vorschau immer lebendig, im Dock nur, solange es zu sehen ist.
     private var isActive: Bool { state?.isVisible ?? true }
 
     var body: some View {
         content
-            .frame(width: size * widget.widthFactor, height: size)
+            .frame(width: size * widthFactor, height: size)
             .background(Color.black.opacity(0.55))
             .clipShape(RoundedRectangle(
                 cornerRadius: DockStyle.tileRadius(size), style: .continuous
@@ -22,6 +23,11 @@ struct WidgetView: View {
             // Die Kacheln sind immer dunkel, unabhängig vom Erscheinungsbild.
             .environment(\.colorScheme, .dark)
             .foregroundStyle(.white)
+    }
+
+    private var widthFactor: CGFloat {
+        if widget.kind == .music, let state, state.widgets.music.current == nil { return 1 }
+        return widget.widthFactor
     }
 
     @ViewBuilder private var content: some View {
@@ -32,6 +38,11 @@ struct WidgetView: View {
             WeatherWidgetView(options: options, size: size, service: state?.widgets.weather)
         case let .system(options):
             SystemWidgetView(options: options, size: size, monitor: state?.widgets.system)
+        case let .music(options):
+            MusicWidgetView(
+                options: options, size: size, service: state?.widgets.music,
+                isActive: isActive, isHovered: isHovered
+            )
         }
     }
 
@@ -40,6 +51,7 @@ struct WidgetView: View {
         case .clock: String(localized: "widget.clock", bundle: .docky)
         case .weather: String(localized: "widget.weather", bundle: .docky)
         case .system: String(localized: "widget.system", bundle: .docky)
+        case .music: String(localized: "widget.music", bundle: .docky)
         }
     }
 }

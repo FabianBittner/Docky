@@ -31,6 +31,8 @@ final class DockState {
     @ObservationIgnored private var refreshTimer: Timer?
     /// Eintrag, mit dem gerade herangezogene Dateien geöffnet würden.
     var dropTarget: DockEntry.ID?
+    /// Eintrag unter dem Zeiger.
+    var hovered: DockEntry.ID?
     private(set) var runningApps: [RunningApp] = []
     @ObservationIgnored private var screenWidth: CGFloat = 0
 
@@ -56,6 +58,7 @@ final class DockState {
         refreshTimer?.invalidate()
         refreshTimer = nil
         guard visible else {
+            hovered = nil
             widgets.pause()
             return
         }
@@ -81,6 +84,11 @@ final class DockState {
         )
     }
 
+    /// Die Breite eines Widgets hat sich geändert.
+    func widgetsChanged() {
+        relayout()
+    }
+
     func update(runningApps: [RunningApp]) {
         self.runningApps = runningApps
         relayout()
@@ -97,7 +105,7 @@ final class DockState {
         entries = DockEntry.entries(items: items, running: runningApps, display: settings.runningApps)
         handleWidth = settings.mode == .floating ? Self.handle : 0
         layout = DockLayout(
-            widthFactors: entries.map(\.widthFactor),
+            widthFactors: entries.map { $0.widthFactor(hasTrack: widgets.music.current != nil) },
             iconSize: settings.iconSize,
             maxWidth: screenWidth * settings.maxLength - handleWidth,
             autoFit: settings.autoFit,
