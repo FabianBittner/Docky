@@ -15,6 +15,8 @@ final class GalleryState {
 struct WidgetGalleryView: View {
     let model: AppModel
     @Bindable var gallery: GalleryState
+    /// Für Widgets, die ohne weitere Angaben leer blieben.
+    let edit: (DockItem.ID) -> Void
 
     var body: some View {
         HStack(spacing: 0) {
@@ -99,7 +101,9 @@ struct WidgetGalleryView: View {
 
     private func add(_ template: WidgetTemplate) {
         let index = min(gallery.insertIndex, model.document.items.count)
-        model.document.insert([DockItem(kind: .widget(template.widget))], at: index)
+        let item = DockItem(kind: .widget(template.widget))
+        model.document.insert([item], at: index)
+        if template.widget.needsSetup { edit(item.id) }
         gallery.insertIndex = index + 1
         gallery.lastAdded = template.id
     }

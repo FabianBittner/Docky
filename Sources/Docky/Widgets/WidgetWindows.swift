@@ -19,18 +19,21 @@ final class WidgetWindows {
         gallery.insertIndex = index ?? model.document.items.count
         gallery.lastAdded = nil
         let window = galleryWindow
-            ?? makeWindow(WidgetGalleryView(model: model, gallery: gallery), title: "gallery.title")
+            ?? makeWindow(
+                WidgetGalleryView(model: model, gallery: gallery) { [weak self] in self?.edit($0) },
+                title: "gallery.title"
+            )
         galleryWindow = window
         show(window)
     }
 
     func edit(_ id: DockItem.ID) {
-        let view = NSHostingController(rootView: WidgetEditorView(model: model, itemID: id))
+        let view = WidgetEditorView(model: model, itemID: id, search: PlaceSearch())
         if let editorWindow {
-            editorWindow.contentViewController = view
+            editorWindow.contentViewController = NSHostingController(rootView: view)
             show(editorWindow)
         } else {
-            let window = makeWindow(WidgetEditorView(model: model, itemID: id), title: "widget.editor.title")
+            let window = makeWindow(view, title: "widget.editor.title")
             editorWindow = window
             show(window)
         }

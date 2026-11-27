@@ -19,6 +19,21 @@ struct WidgetTemplate: Identifiable {
                     widget: .clock(ClockOptions(style: $0))
                 )
             }
+        case .weather:
+            WeatherStyle.allCases.map {
+                WidgetTemplate(
+                    id: "weather.\($0.rawValue)", kind: kind, title: title($0),
+                    widget: .weather(WeatherOptions(style: $0))
+                )
+            }
+        }
+    }
+
+    static func title(_ style: WeatherStyle) -> String {
+        switch style {
+        case .compact: text("style.compact")
+        case .detail: text("style.detail")
+        case .forecast: text("style.forecast")
         }
     }
 
@@ -35,6 +50,7 @@ struct WidgetTemplate: Identifiable {
     static func symbol(_ kind: WidgetKind) -> String {
         switch kind {
         case .clock: "clock"
+        case .weather: "cloud.sun"
         }
     }
 

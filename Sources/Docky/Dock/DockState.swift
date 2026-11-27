@@ -27,6 +27,7 @@ final class DockState {
     /// Das Dock ist zu sehen; sonst ruhen alle Aktualisierungen.
     private(set) var isVisible = false
     let systemTiles = SystemTiles()
+    var widgets: WidgetHub { model.widgets }
     @ObservationIgnored private var refreshTimer: Timer?
     /// Eintrag, mit dem gerade herangezogene Dateien geöffnet würden.
     var dropTarget: DockEntry.ID?
@@ -55,12 +56,19 @@ final class DockState {
         refreshTimer?.invalidate()
         refreshTimer = nil
         guard visible else { return }
-        refreshTiles()
+        refresh()
         let timer = Timer(timeInterval: 5, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.refreshTiles() }
+            MainActor.assumeIsolated { self?.refresh() }
         }
         RunLoop.main.add(timer, forMode: .common)
         refreshTimer = timer
+    }
+
+    /// Alles, was nur bei sichtbarem Dock aktuell sein muss.
+    func refresh() {
+        guard isVisible else { return }
+        refreshTiles()
+        widgets.tick(entries.compactMap(\.widget))
     }
 
     func refreshTiles() {
