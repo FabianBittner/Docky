@@ -4,7 +4,7 @@ public enum NoticeKind: String, Codable, CaseIterable, Sendable {
     case battery, network, bluetooth, events, downloads
 
     /// Ohne zusätzliche Berechtigung sofort nutzbar.
-    public static let defaults: Set<NoticeKind> = [.battery, .network, .downloads]
+    public static let defaults: Set<NoticeKind> = [.battery, .network]
 }
 
 /// Ein kurzer Hinweis in der Notch.
