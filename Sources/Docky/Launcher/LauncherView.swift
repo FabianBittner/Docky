@@ -17,10 +17,15 @@ struct LauncherView: View {
                     return true
                 }
             VStack(spacing: 16) {
-                LauncherToolbar(state: state)
-                switch state.viewMode {
-                case .grid: LauncherGrid(state: state)
-                case .categories: LauncherCategories(state: state)
+                LauncherSearchField(state: state)
+                if state.isShowingResults {
+                    LauncherResults(state: state)
+                } else {
+                    LauncherToolbar(state: state)
+                    switch state.viewMode {
+                    case .grid: LauncherGrid(state: state)
+                    case .categories: LauncherCategories(state: state)
+                    }
                 }
             }
             .padding(.top, state.topInset + 20)

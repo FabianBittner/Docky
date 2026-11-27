@@ -67,7 +67,7 @@ public struct DockEntry: Equatable, Identifiable, Sendable {
         guard case let .item(item) = content else { return false }
         switch item.kind {
         case .app, .appFolder: return true
-        case .folder, .separator, .system, .widget: return false
+        case .folder, .file, .separator, .system, .widget: return false
         }
     }
 
@@ -76,7 +76,7 @@ public struct DockEntry: Equatable, Identifiable, Sendable {
         guard case let .item(item) = content else { return nil }
         switch item.kind {
         case .appFolder, .folder, .system: return item.id
-        case .app, .separator, .widget: return nil
+        case .app, .file, .separator, .widget: return nil
         }
     }
 

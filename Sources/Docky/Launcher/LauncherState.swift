@@ -31,6 +31,13 @@ final class LauncherState {
     var renameText = ""
     var dropTarget: String?
 
+    var query = "" { didSet { if query != oldValue { queryChanged() } } }
+    var searchMode = LauncherSearchMode.apps { didSet { if searchMode != oldValue { queryChanged() } } }
+    var highlight = 0
+    var emojiSection = EmojiSection.category(.smileys)
+    let files = FileSearch()
+    @ObservationIgnored var showPreview: (URL) -> Void = { _ in }
+
     init(model: AppModel) {
         self.model = model
         store = LauncherStore(fileURL: model.fileURL.deletingLastPathComponent().appending(path: "launcher.json"))
@@ -45,6 +52,9 @@ final class LauncherState {
         openFolder = nil
         renaming = nil
         viewMode = .grid
+        query = ""
+        searchMode = .apps
+        highlight = 0
         rescan()
     }
 
@@ -208,6 +218,10 @@ final class LauncherState {
         } else if isSelecting {
             isSelecting = false
             selection = []
+        } else if !query.isEmpty {
+            query = ""
+        } else if searchMode != .apps {
+            searchMode = .apps
         } else {
             close()
         }

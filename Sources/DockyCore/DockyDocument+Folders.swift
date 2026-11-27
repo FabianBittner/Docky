@@ -23,7 +23,7 @@ extension DockyDocument {
         case let .appFolder(oldName, oldApps):
             name = oldName
             apps = oldApps
-        case .folder, .separator, .system, .widget:
+        case .folder, .file, .separator, .system, .widget:
             return
         }
         for app in moving where !apps.contains(where: { $0.isSameApp(as: app) }) {

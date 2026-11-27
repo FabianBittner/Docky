@@ -143,6 +143,11 @@ extension DockContainerView {
             menu.addItem(ActionMenuItem("menu.editWidget") { [weak self] in
                 self?.onEditWidget?(item.id)
             })
+        case let .file(path):
+            menu.addItem(ActionMenuItem("menu.open") { NSWorkspace.shared.open(URL(filePath: path)) })
+            menu.addItem(ActionMenuItem("menu.showInFinder") {
+                NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: path)])
+            })
         case .app, .separator:
             break
         }

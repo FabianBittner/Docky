@@ -1,5 +1,6 @@
 import AppKit
 import DockyCore
+import Quartz
 import SwiftUI
 
 /// Öffnet und schließt den Launcher: Kürzel, Bildschirmecke, Menü und Dock-Eintrag.
@@ -21,6 +22,7 @@ final class LauncherController {
         state = LauncherState(model: model)
         state.close = { [weak self] in self?.close() }
         window.onCancel = { [weak state] in state?.cancel() }
+        state.showPreview = { [weak window] in window?.showPreview(of: $0) }
         hotKey.onPress = { [weak self] in self?.toggle() }
         model.observe { [weak self] in
             DispatchQueue.main.async { self?.apply() }
@@ -99,8 +101,15 @@ final class LauncherController {
     }
 
     private func handle(_ event: NSEvent) -> Bool {
-        guard event.window === window, state.viewMode == .grid, state.openFolder == nil, state.renaming == nil
-        else { return false }
+        guard event.window === window, state.openFolder == nil, state.renaming == nil else { return false }
+        if event.type == .keyDown,
+           state.handleSearchKey(
+               event.keyCode, command: event.modifierFlags.contains(.command),
+               shift: event.modifierFlags.contains(.shift)
+           ) {
+            return true
+        }
+        guard state.viewMode == .grid, !state.isShowingResults else { return false }
         if event.type == .keyDown {
             switch event.keyCode {
             case 123: state.turnPage(by: -1)
@@ -131,6 +140,8 @@ final class LauncherController {
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
         keyMonitor = nil
         state.finishRenaming()
+        state.files.stop()
+        window.closePreview()
         window.orderOut(nil)
         // Nichts weiterzeichnen, solange er zu ist.
         window.contentView = nil
@@ -140,6 +151,7 @@ final class LauncherController {
         // Eigene Dialoge, Menüs und Popovers behalten den Launcher offen.
         DispatchQueue.main.async { [weak self] in
             guard let self, isOpen, !window.isKeyWindow, NSApp.modalWindow == nil else { return }
+            if QLPreviewPanel.sharedPreviewPanelExists(), QLPreviewPanel.shared().isVisible { return }
             if let key = NSApp.keyWindow, key !== window, key.parent === window || key.sheetParent === window {
                 return
             }

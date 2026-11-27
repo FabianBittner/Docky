@@ -142,7 +142,7 @@ private struct DockEntryView: View {
             switch entry.content {
             case let .item(item):
                 switch item.kind {
-                case let .folder(path): fileIcon(path)
+                case let .folder(path), let .file(path): fileIcon(path)
                 case .system(.clipboard): symbol("doc.on.clipboard.fill")
                 case .system(.launcher): symbol("square.grid.3x3.fill")
                 case .system(.trash): trashIcon
@@ -180,7 +180,7 @@ private struct DockEntryView: View {
         switch entry.content {
         case let .item(item):
             switch item.kind {
-            case let .folder(path): return FileManager.default.displayName(atPath: path)
+            case let .folder(path), let .file(path): return FileManager.default.displayName(atPath: path)
             case .system(.clipboard): return localized("dock.item.clipboard")
             case .system(.launcher): return localized("dock.item.launcher")
             case .system(.trash): return localized("dock.item.trash")

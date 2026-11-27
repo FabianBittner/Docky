@@ -32,7 +32,7 @@ public enum DockDrop: Equatable, Sendable {
         if onlyApps, onCenter, case let .item(item) = target?.content {
             switch item.kind {
             case .app, .appFolder: return .merge(urls, into: item.id)
-            case .folder, .separator, .system, .widget: break
+            case .folder, .file, .separator, .system, .widget: break
             }
         }
         // Nur mittig auf dem Papierkorb, damit daneben noch angeheftet werden kann.

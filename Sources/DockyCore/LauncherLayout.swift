@@ -40,6 +40,8 @@ public struct LauncherLayout: Codable, Equatable, Sendable {
     /// Eigene Namen, die nur im Launcher gelten.
     public var names: [String: String] = [:]
     public var opened: [String: Date] = [:]
+    public var favoriteEmoji: [String] = []
+    public var recentEmoji: [String] = []
 
     public init(items: [LauncherItem] = []) { self.items = items }
 
@@ -49,6 +51,8 @@ public struct LauncherLayout: Codable, Equatable, Sendable {
         hidden = c.tolerant(.hidden, [])
         names = c.tolerant(.names, [:])
         opened = c.tolerant(.opened, [:])
+        favoriteEmoji = c.tolerant(.favoriteEmoji, [])
+        recentEmoji = c.tolerant(.recentEmoji, [])
     }
 
     public func name(of app: InstalledApp) -> String { names[app.path] ?? app.name }
@@ -248,6 +252,20 @@ public struct LauncherLayout: Codable, Equatable, Sendable {
             return dates.max().map { (app, $0) }
         }
         return dated.sorted { $0.1 > $1.1 }.prefix(limit).map(\.0)
+    }
+
+    public mutating func useEmoji(_ character: String, limit: Int = 32) {
+        recentEmoji.removeAll { $0 == character }
+        recentEmoji.insert(character, at: 0)
+        recentEmoji = Array(recentEmoji.prefix(limit))
+    }
+
+    public mutating func toggleFavoriteEmoji(_ character: String) {
+        if favoriteEmoji.contains(character) {
+            favoriteEmoji.removeAll { $0 == character }
+        } else {
+            favoriteEmoji.append(character)
+        }
     }
 
     public static func pages<T>(_ items: [T], size: Int) -> [[T]] {

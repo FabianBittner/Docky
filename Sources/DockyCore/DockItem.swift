@@ -45,7 +45,7 @@ public struct DockItem: Codable, Equatable, Identifiable, Sendable {
     }
 
     private enum TypeName: String, Codable {
-        case app, folder, appFolder, separator, system, widget
+        case app, folder, appFolder, separator, system, widget, file
     }
 
     public init(from decoder: any Decoder) throws {
@@ -70,6 +70,8 @@ public struct DockItem: Codable, Equatable, Identifiable, Sendable {
             )
         case .separator:
             kind = .separator
+        case .file:
+            kind = .file(path: try container.decode(String.self, forKey: .path))
         case .system:
             kind = .system(try container.decode(SystemItemKind.self, forKey: .system))
         case .widget:
@@ -117,6 +119,9 @@ public struct DockItem: Codable, Equatable, Identifiable, Sendable {
             try container.encode(apps, forKey: .apps)
         case .separator:
             try container.encode(TypeName.separator, forKey: .type)
+        case let .file(path):
+            try container.encode(TypeName.file, forKey: .type)
+            try container.encode(path, forKey: .path)
         case let .system(system):
             try container.encode(TypeName.system, forKey: .type)
             try container.encode(system, forKey: .system)
@@ -145,6 +150,8 @@ public enum DockItemKind: Equatable, Sendable {
     /// Selbst zusammengestellter Ordner; enthält nur Apps.
     case appFolder(name: String, apps: [DockItem])
     case separator
+    /// Eine einzelne Datei, die beim Anklicken geöffnet wird.
+    case file(path: String)
     case system(SystemItemKind)
     case widget(DockWidget)
 }

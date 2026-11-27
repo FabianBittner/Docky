@@ -170,6 +170,8 @@ final class DockContainerView: NSView {
         if entry.folderID == nil { onOtherClick?() }
         if let app = entry.app {
             AppActions.open(bundleID: app.bundleID, path: app.path)
+        } else if case let .item(item) = entry.content, case let .file(path) = item.kind {
+            NSWorkspace.shared.open(URL(filePath: path))
         } else if let folderID = entry.folderID {
             onFolder?(folderID, true)
         } else if let widget = entry.widget, case let .item(item) = entry.content {
