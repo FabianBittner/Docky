@@ -122,9 +122,13 @@ public enum NotchGeometry {
     public static let islandGap: CGFloat = 3
     public static let islandWidth: CGFloat = 130
 
+    /// Mindestens so hoch, dass man das Cover darin erkennt; unter einer schmalen Menüleiste ragt
+    /// die Pille etwas darüber hinaus.
+    public static let islandHeights: ClosedRange<CGFloat> = 36...40
+
     /// Platz der Pille auf einem Bildschirm ohne Aussparung, angepasst an die Menüleiste.
     public static func island(screen: CGRect, menuBarHeight: CGFloat) -> CGRect {
-        let height = min(max(menuBarHeight - 2 * islandGap, 22), 32)
+        let height = min(max(menuBarHeight - 2 * islandGap, islandHeights.lowerBound), islandHeights.upperBound)
         return CGRect(
             x: screen.midX - islandWidth / 2, y: screen.maxY - islandGap - height,
             width: islandWidth, height: height

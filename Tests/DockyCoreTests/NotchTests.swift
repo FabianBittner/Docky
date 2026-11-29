@@ -87,10 +87,11 @@ struct IslandTests {
             screenID: "x", screen: screen, cutout: nil, menuBarHeight: 30, settings: NotchSettings()
         ))
         #expect(placed.isIsland)
-        #expect(placed.frame.maxY == 1437 && placed.frame.height == 24 && placed.frame.midX == screen.midX)
+        #expect(placed.frame.maxY == 1437 && placed.frame.height == 36 && placed.frame.midX == screen.midX)
         let open = NotchGeometry.expanded(cutout: placed.frame, screen: screen, width: 500, height: 200)
         #expect(open.maxY == placed.frame.maxY)
-        #expect(NotchGeometry.island(screen: screen, menuBarHeight: 0).height == 22)
+        #expect(NotchGeometry.island(screen: screen, menuBarHeight: 0).height == 36)
+        #expect(NotchGeometry.island(screen: screen, menuBarHeight: 60).height == 40)
     }
 
     @Test func screensCanBeSwitchedOff() {

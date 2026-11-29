@@ -178,8 +178,11 @@ private struct NotchCompactView: View {
             let music = state.model.widgets.music
             if leading {
                 if let artwork = music.artwork {
+                    // In der Pille mit 4 pt Rand oben und unten.
+                    let side = state.isIsland ? state.cutout.height - 8 : 22
                     Image(nsImage: artwork).resizable().scaledToFill()
-                        .frame(width: 22, height: 22).clipShape(RoundedRectangle(cornerRadius: 5))
+                        .frame(width: side, height: side)
+                        .clipShape(RoundedRectangle(cornerRadius: state.isIsland ? 8 : 5, style: .continuous))
                 } else {
                     Image(systemName: "music.note")
                 }
