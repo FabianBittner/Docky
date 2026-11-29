@@ -1,6 +1,7 @@
 import AppKit
 import ApplicationServices
 import DockyCore
+import OSAKit
 import os
 
 /// Spotify und Apple Music über AppleScript. Ein Player wird nur angesprochen, wenn er läuft,
@@ -8,8 +9,7 @@ import os
 @MainActor
 final class ScriptedMusicProvider: MusicProvider {
     let source: MusicSource
-    private var compiled: [String: NSAppleScript] = [:]
-    private let logger = Logger(subsystem: "local.docky.Docky", category: "music")
+    private let runner = ScriptRunner()
 
     init(source: MusicSource) {
         self.source = source
@@ -28,8 +28,11 @@ final class ScriptedMusicProvider: MusicProvider {
         case .denied: return .denied
         case .granted: break
         }
-        guard let output = run(MusicScript.status(source))?.stringValue else { return .idle }
-        return MusicScript.parse(output, source: source, now: Date())
+        let asked = Date()
+        guard let output = await run(MusicScript.status(source))?.text else { return .idle }
+        // Die Position gilt für einen Zeitpunkt während der Abfrage, nicht für deren Ende.
+        let sampled = asked.addingTimeInterval(Date().timeIntervalSince(asked) / 2)
+        return MusicScript.parse(output, source: source, now: sampled)
     }
 
     func requestAccess() async {
@@ -45,7 +48,7 @@ final class ScriptedMusicProvider: MusicProvider {
 
     func perform(_ command: MusicCommand) async {
         guard await access(prompt: false) == .granted else { return }
-        run(MusicScript.command(command, for: source), cache: command.isCacheable)
+        await run(MusicScript.command(command, for: source), cache: command.isCacheable)
     }
 
     func artwork(for track: NowPlaying) async -> Data? {
@@ -53,7 +56,7 @@ final class ScriptedMusicProvider: MusicProvider {
             return try? await URLSession.shared.data(from: url).0
         }
         guard source == .appleMusic, await access(prompt: false) == .granted else { return nil }
-        let data = run(MusicScript.appleMusicArtwork)?.data
+        let data = await run(MusicScript.appleMusicArtwork)?.data
         return data?.isEmpty == false ? data : nil
     }
 
@@ -78,18 +81,40 @@ final class ScriptedMusicProvider: MusicProvider {
     }
 
     @discardableResult
-    private func run(_ text: String, cache: Bool = true) -> NSAppleEventDescriptor? {
+    private func run(_ text: String, cache: Bool = true) async -> ScriptRunner.Output? {
         // Zwischen Prüfung und Aufruf kann der Player beendet worden sein.
         guard isRunning else { return nil }
-        guard let script = compiled[text] ?? NSAppleScript(source: text) else { return nil }
-        if cache { compiled[text] = script }
+        return await runner.run(text, cache: cache)
+    }
+}
+
+/// Führt AppleScript abseits des Haupt-Threads aus: Ein Aufruf wartet auf die Antwort des
+/// Players, oft Zehntelsekunden, und ließe sonst alle Animationen stocken.
+private actor ScriptRunner {
+    struct Output: Sendable {
+        let text: String?
+        let data: Data
+    }
+
+    private let queue = DispatchSerialQueue(label: "local.docky.music", qos: .utility)
+    nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
+
+    private var compiled: [String: OSAScript] = [:]
+    /// Eine eigene Instanz; die gemeinsame gehört dem Haupt-Thread.
+    private lazy var instance = OSALanguage(forName: "AppleScript").map { OSALanguageInstance(language: $0) }
+    private let logger = Logger(subsystem: "local.docky.Docky", category: "music")
+
+    func run(_ source: String, cache: Bool) -> Output? {
+        guard let instance else { return nil }
+        let script = compiled[source]
+            ?? OSAScript(source: source, from: nil, languageInstance: instance, using: [])
+        if cache { compiled[source] = script }
         var error: NSDictionary?
-        let result = script.executeAndReturnError(&error)
-        if let error {
+        guard let result = script.executeAndReturnError(&error) else {
             logger.debug("AppleScript: \(String(describing: error), privacy: .private)")
             return nil
         }
-        return result
+        return Output(text: result.stringValue, data: result.data)
     }
 }
 

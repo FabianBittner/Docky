@@ -10,6 +10,9 @@ final class MusicService {
     /// Hauptfarbe des Covers für die Hintergründe.
     private(set) var tint: NSColor?
 
+    /// Dreht die Schallplatten.
+    private(set) var spin = SpinClock()
+
     var current: NowPlaying? { MusicSelection.current(statuses) }
 
     /// Der Titel oder die Breite eines Widgets können sich geändert haben.
@@ -20,6 +23,7 @@ final class MusicService {
     @ObservationIgnored private let providers: [MusicProvider]
     @ObservationIgnored private var refreshing: Task<Void, Never>?
     @ObservationIgnored private var artworkID: String?
+    @ObservationIgnored private var commands = 0
 
     init(providers: [MusicProvider] = MusicSource.allCases.map { ScriptedMusicProvider(source: $0) }) {
         self.providers = providers
@@ -43,10 +47,14 @@ final class MusicService {
     }
 
     private func load() async {
+        let sent = commands
         var next: [MusicSource: MusicStatus] = [:]
         for provider in providers { next[provider.source] = await provider.status() }
+        // Kam währenddessen ein Befehl, ist die Antwort überholt.
+        guard sent == commands else { return }
         let before = current
         statuses = next
+        updateSpin()
         if current?.trackID != before?.trackID || (current == nil) != (before == nil) { onChange?() }
         await loadArtwork()
     }
@@ -101,6 +109,7 @@ final class MusicService {
     /// Wirkt auf die Quelle des gezeigten Titels.
     func perform(_ command: MusicCommand) {
         guard let source = current?.source else { return }
+        commands += 1
         // Die Anzeige sofort nachziehen, der Player meldet sich erst später.
         if var track = current {
             track.position = track.position(at: Date())
@@ -111,12 +120,19 @@ final class MusicService {
             case .next, .previous: break
             }
             statuses[source] = .track(track)
+            updateSpin()
         }
         Task {
             await provider(source)?.perform(command)
             try? await Task.sleep(for: .milliseconds(300))
             refresh()
         }
+    }
+
+    private func updateSpin() {
+        var next = spin
+        next.set(playing: current?.isPlaying == true, at: Date())
+        if next != spin { spin = next }
     }
 
     private func provider(_ source: MusicSource) -> MusicProvider? {

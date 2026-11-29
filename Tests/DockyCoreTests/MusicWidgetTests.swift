@@ -60,3 +60,19 @@ struct MusicWidgetTests {
         #expect(try JSONDecoder().decode(DockItem.self, from: JSONEncoder().encode(item)) == item)
     }
 }
+
+@Suite struct SpinClockTests {
+    @Test func turnsOnlyWhilePlayingAndKeepsItsAngle() {
+        let start = Date(timeIntervalSinceReferenceDate: 1000)
+        var clock = SpinClock()
+        #expect(clock.seconds(at: start) == 0)
+        clock.set(playing: true, at: start)
+        // Eine Wiederholung setzt nichts zurück.
+        clock.set(playing: true, at: start + 2)
+        #expect(clock.seconds(at: start + 3) == 3)
+        clock.set(playing: false, at: start + 3)
+        #expect(clock.seconds(at: start + 10) == 3)
+        clock.set(playing: true, at: start + 10)
+        #expect(clock.seconds(at: start + 11) == 4)
+    }
+}

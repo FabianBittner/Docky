@@ -7,8 +7,8 @@ import Foundation
 /// öffentliche Schnittstelle heraus, und `powermetrics` braucht Root. Die Funktionen werden
 /// deshalb erst zur Laufzeit gesucht. Fehlt eine oder liefert kein Sensor, zeigt das Widget wie
 /// zuvor den Wärmezustand.
-@MainActor
-final class ChipSensors {
+/// Das Auslesen dauert spürbar, deshalb läuft es abseits des Haupt-Threads.
+actor ChipSensors {
     private typealias Create = @convention(c) (CFAllocator?) -> Unmanaged<CFTypeRef>?
     private typealias Match = @convention(c) (CFTypeRef, CFDictionary) -> Int32
     private typealias Services = @convention(c) (CFTypeRef) -> Unmanaged<CFArray>?
@@ -24,12 +24,17 @@ final class ChipSensors {
         let value: Value
     }
 
-    private let functions: Functions
-    /// Der Client muss so lange leben wie seine Sensoren.
-    private let client: CFTypeRef
-    private let sensors: [(name: String, service: CFTypeRef)]
+    private struct Connection {
+        let functions: Functions
+        /// Der Client muss so lange leben wie seine Sensoren.
+        let client: CFTypeRef
+        let sensors: [(name: String, service: CFTypeRef)]
+    }
 
-    init?() {
+    /// Beim ersten Lesen aufgebaut; `.some(nil)`, wenn es keine Sensoren gibt.
+    private var connection: Connection??
+
+    private static func connect() -> Connection? {
         guard let library = dlopen("/System/Library/Frameworks/IOKit.framework/IOKit", RTLD_LAZY) else { return nil }
         func find<T>(_ name: String, as _: T.Type) -> T? {
             dlsym(library, name).map { unsafeBitCast($0, to: T.self) }
@@ -45,16 +50,21 @@ final class ChipSensors {
         // Apples Seite für Sensoren, Verwendung „Temperatur“.
         _ = match(client, ["PrimaryUsagePage": 0xff00, "PrimaryUsage": 5] as CFDictionary)
         let list = services(client)?.takeRetainedValue() as? [AnyObject] ?? []
-        sensors = list.compactMap { service in
+        let sensors: [(name: String, service: CFTypeRef)] = list.compactMap { service in
             (property(service, "Product" as CFString)?.takeRetainedValue() as? String).map { ($0, service) }
         }
         guard !sensors.isEmpty else { return nil }
-        self.client = client
-        functions = Functions(property: property, event: event, value: value)
+        return Connection(
+            functions: Functions(property: property, event: event, value: value),
+            client: client, sensors: sensors
+        )
     }
 
     func chipTemperature() -> Double? {
-        ChipTemperature.hottest(sensors.compactMap { sensor in
+        if connection == nil { connection = .some(Self.connect()) }
+        guard case let .some(.some(connection)) = connection else { return nil }
+        let functions = connection.functions
+        return ChipTemperature.hottest(connection.sensors.compactMap { sensor in
             guard let event = functions.event(sensor.service, Self.temperatureEvent, 0, 0)?.takeRetainedValue()
             else { return nil }
             // Das Wertfeld eines Ereignisses beginnt bei seinem Typ, um 16 Bit verschoben.

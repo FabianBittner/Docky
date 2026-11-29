@@ -142,14 +142,14 @@ private struct PlayerArtwork: View {
         GeometryReader { proxy in
             let side = min(proxy.size.width, proxy.size.height)
             let style = model.document.settings.player.style
-            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion || style == .cover)) { context in
+            TimelineView(.animation(minimumInterval: 1.0 / 60, paused: reduceMotion || style == .cover)) { context in
                 let time = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 10_000)
                 // Ohne Tonmessung ein ruhiger Puls.
                 let level = model.document.settings.player.glow.isEnabled
                     ? model.audioMeter.level
                     : track.isPlaying ? 0.35 + 0.15 * sin(time * 4) : 0
                 // Die Platte dreht sich mit der Wiedergabe.
-                let angle = reduceMotion ? 0 : track.position(at: context.date) * 40
+                let angle = reduceMotion ? 0 : model.widgets.music.spin.seconds(at: context.date) * 40
                 ZStack {
                     switch style {
                     case .cover:

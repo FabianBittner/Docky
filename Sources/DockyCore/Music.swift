@@ -93,6 +93,25 @@ public enum MusicCommand: Equatable, Sendable {
     case seek(TimeInterval)
 }
 
+/// Wie lange sich die Schallplatte schon gedreht hat. Unabhängig von der gemeldeten Position,
+/// die bei jeder Abfrage ein wenig springt.
+public struct SpinClock: Equatable, Sendable {
+    private var turned: TimeInterval = 0
+    private var since: Date?
+
+    public init() {}
+
+    public mutating func set(playing: Bool, at date: Date) {
+        guard playing != (since != nil) else { return }
+        turned = seconds(at: date)
+        since = playing ? date : nil
+    }
+
+    public func seconds(at date: Date) -> TimeInterval {
+        turned + (since.map { max(date.timeIntervalSince($0), 0) } ?? 0)
+    }
+}
+
 /// Gemeinsame Schnittstelle aller Quellen.
 @MainActor
 public protocol MusicProvider {

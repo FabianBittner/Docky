@@ -192,10 +192,10 @@ struct MusicWidgetView: View {
         ZStack(alignment: .topLeading) {
             Color.clear
             // Die Platte dreht sich nur bei laufender Wiedergabe und sichtbarem Dock.
-            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !isActive || !track.isPlaying)) { context in
+            TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !isActive || !track.isPlaying)) { context in
                 record(artwork)
                     .rotationEffect(.degrees(
-                        (track.position(at: context.date) * 60).truncatingRemainder(dividingBy: 360)
+                        ((service?.spin.seconds(at: context.date) ?? 0) * 60).truncatingRemainder(dividingBy: 360)
                     ))
             }
             .offset(x: size * 1.22, y: size * 0.06)

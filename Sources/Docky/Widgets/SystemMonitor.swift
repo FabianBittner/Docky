@@ -25,7 +25,8 @@ final class SystemMonitor {
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var ticks: CPUTicks?
     @ObservationIgnored private var interfaces: (bytes: [String: InterfaceBytes], time: TimeInterval)?
-    @ObservationIgnored private lazy var sensors = ChipSensors()
+    @ObservationIgnored private let sensors = ChipSensors()
+    @ObservationIgnored private var readingTemperature = false
     @ObservationIgnored private var diskSampled: TimeInterval = -1000
 
     func start() {
@@ -72,8 +73,7 @@ final class SystemMonitor {
         }
         thermal = ProcessInfo.processInfo.thermalState
         thermalHistory.append(Double(thermal.rawValue) / 3)
-        celsius = sensors?.chipTemperature()
-        if let celsius { celsiusHistory.append(ChipTemperature.level(celsius)) }
+        sampleTemperature()
         let time = ProcessInfo.processInfo.systemUptime
         // Der freie Platz ändert sich langsam und ist teurer zu erfragen.
         if time - diskSampled >= 30 {
@@ -83,6 +83,17 @@ final class SystemMonitor {
                 diskFree = Double(values.volumeAvailableCapacityForImportantUsage ?? 0)
                 diskTotal = Double(values.volumeTotalCapacity ?? 0)
             }
+        }
+    }
+
+    private func sampleTemperature() {
+        guard !readingTemperature else { return }
+        readingTemperature = true
+        Task {
+            let value = await sensors.chipTemperature()
+            readingTemperature = false
+            celsius = value
+            if let value { celsiusHistory.append(ChipTemperature.level(value)) }
         }
     }
 
