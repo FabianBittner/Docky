@@ -16,14 +16,46 @@ public struct Migrator {
     public enum Failure: Error, Equatable {
         case invalidVersion
         case missingStep(from: Int)
+        case invalidItems
     }
 
     /// Version 2 kennt App-Ordner, Version 3 Widgets mit Einstellungen und neue Eintragsarten.
     /// Version 4 bringt Hintergründe und weitere Widgets.
     /// Am bisherigen Inhalt ändert sich nichts; die neue Nummer verhindert, dass eine ältere
     /// Docky-Version Neues beim Speichern verwirft.
+    /// Version 5 ersetzt die eine Leiste durch eine Liste: Einträge und Leisten-Einstellungen
+    /// wandern in die erste Leiste.
     public static var defaultSteps: [Step] {
-        [Step(from: 1) { $0 }, Step(from: 2) { $0 }, Step(from: 3) { $0 }]
+        [
+            Step(from: 1) { $0 }, Step(from: 2) { $0 }, Step(from: 3) { $0 },
+            Step(from: 4, apply: moveIntoFirstBar),
+        ]
+    }
+
+    /// Fehlende Schlüssel bleiben fehlend, damit beim Decodieren dieselben Defaults gelten wie bisher.
+    private static func moveIntoFirstBar(_ json: [String: Any]) throws -> [String: Any] {
+        var result = json
+        var bar: [String: Any] = ["id": UUID().uuidString, "name": ""]
+        if let items = result.removeValue(forKey: "items"), !(items is NSNull) {
+            // Sonst ginge eine kaputte Datei als bloß unlesbare Leiste durch.
+            guard items is [Any] else { throw Failure.invalidItems }
+            bar["items"] = items
+        }
+        // Alles außer einem Dictionary bleibt stehen und scheitert wie bisher beim Decodieren.
+        if var settings = result["settings"] as? [String: Any] {
+            let barKeys = [
+                "dockEnabled", "position", "mode", "floatingPositions", "floatingScreen", "iconSize",
+                "maxLength", "bottomMargin", "autoFit", "showLabels", "hotKey",
+            ]
+            var barSettings: [String: Any] = [:]
+            for key in barKeys {
+                barSettings[key] = settings.removeValue(forKey: key)
+            }
+            bar["settings"] = barSettings
+            result["settings"] = settings
+        }
+        result["bars"] = [bar]
+        return result
     }
 
     public let targetVersion: Int

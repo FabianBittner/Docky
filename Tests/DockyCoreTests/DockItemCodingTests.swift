@@ -30,14 +30,14 @@ private let allKinds: [DockItemKind] = [
     }
 
     @Test func iconSizeIsClamped() throws {
-        #expect(DockySettings(iconSize: 1).iconSize == 24)
-        #expect(DockySettings(iconSize: 500).iconSize == 128)
+        #expect(DockBarSettings(iconSize: 1).iconSize == 24)
+        #expect(DockBarSettings(iconSize: 500).iconSize == 128)
 
-        var settings = DockySettings()
+        var settings = DockBarSettings()
         settings.iconSize = 1000
         #expect(settings.iconSize == 128)
 
         let data = Data(#"{"iconSize": 3}"#.utf8)
-        #expect(try JSONDecoder().decode(DockySettings.self, from: data).iconSize == 24)
+        #expect(try JSONDecoder().decode(DockBarSettings.self, from: data).iconSize == 24)
     }
 }

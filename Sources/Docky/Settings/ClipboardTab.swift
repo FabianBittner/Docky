@@ -16,7 +16,7 @@ struct ClipboardTab: View {
                 }
                 LabeledContent {
                     HotKeyRecorder(
-                        model: model, hotKey: \.clipboard.hotKey,
+                        model: model, hotKey: \.settings.clipboard.hotKey,
                         standard: ClipboardSettings.defaultHotKey
                     )
                 } label: {

@@ -19,7 +19,7 @@ struct DockView: View {
                 DockEntryView(
                     entry: entry,
                     size: layout.iconSize,
-                    showLabel: state.model.document.settings.showLabels,
+                    showLabel: state.model.document.primaryBar.settings.showLabels,
                     icons: state.model.icons,
                     systemTiles: state.systemTiles,
                     runningIcons: entry.id == .runningFolder
@@ -77,8 +77,8 @@ struct DockView: View {
         }
         .dockSurface(
             radius: DockStyle.dockRadius(layout.iconSize),
-            theme: state.model.document.settings.theme,
-            background: state.model.document.settings.appearance.dock,
+            theme: state.model.document.theme(for: state.model.document.primaryBar),
+            background: state.model.document.dockBackground(for: state.model.document.primaryBar),
             images: state.model.backgrounds
         )
     }
@@ -87,9 +87,9 @@ struct DockView: View {
     private func runningDotOffset(_ layout: DockLayout) -> CGSize {
         guard layout.isVertical else { return CGSize(width: 0, height: 7) }
         let beside = layout.iconSize / 2 + 5.5
-        let labels = state.model.document.settings.showLabels
+        let labels = state.model.document.primaryBar.settings.showLabels
         return CGSize(
-            width: state.model.document.settings.position == .left ? -beside : beside,
+            width: state.model.document.primaryBar.settings.position == .left ? -beside : beside,
             height: labels ? -DockLayout.labelHeight / 2 : 0
         )
     }

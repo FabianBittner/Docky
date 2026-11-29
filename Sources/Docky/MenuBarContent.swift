@@ -9,7 +9,7 @@ struct MenuBarContent: View {
     let resetPosition: () -> Void
 
     var body: some View {
-        Toggle(isOn: $model.document.settings.dockEnabled) {
+        Toggle(isOn: $model.document.primaryBar.settings.enabled) {
             Text("menu.dockEnabled", bundle: .docky)
         }
         if model.appleDockError != nil {

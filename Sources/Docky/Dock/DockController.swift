@@ -43,8 +43,8 @@ final class DockController {
         self.appleDock = appleDock
         state = DockState(model: model)
         content = DockContainerView(state: state)
-        mode = model.document.settings.mode
-        position = model.document.settings.position
+        mode = model.document.primaryBar.settings.mode
+        position = model.document.primaryBar.settings.position
         folders = FolderPanelController(model: model)
         clipboard = ClipboardPanelController(model: model)
         clipboard.showSettings = showSettings
@@ -102,9 +102,9 @@ final class DockController {
     /// Vergisst gemerkte Positionen und zeigt das Dock auf dem Bildschirm unter dem Zeiger.
     func resetPositionAndShow() {
         let target = screenUnderPointer()
-        model.document.settings.dockEnabled = true
-        model.document.settings.floatingPositions = [:]
-        model.document.settings.floatingScreen = target?.identifier
+        model.document.primaryBar.settings.enabled = true
+        model.document.primaryBar.settings.floatingPositions = [:]
+        model.document.primaryBar.settings.floatingScreen = target?.identifier
         screen = target
         apply()
         fullScreenCache = nil
@@ -120,12 +120,14 @@ final class DockController {
 
     private func apply() {
         let settings = model.document.settings
+        let bar = model.document.primaryBar
+        panel.appearance = DockStyle.appearance(for: model.document.theme(for: bar))
+        // Fenster über dem Dock folgen dem globalen Farbschema.
         let appearance = DockStyle.appearance(for: settings.theme)
-        panel.appearance = appearance
         folders.appearance = appearance
         hover.appearance = appearance
         hover.hide()
-        let wanted = settings.dockEnabled && !model.isRecordingHotKey ? settings.hotKey : nil
+        let wanted = bar.settings.enabled && !model.isRecordingHotKey ? bar.settings.hotKey : nil
         let unavailable = !hotKeys.register(wanted)
         if model.hotKeyUnavailable != unavailable, !model.isRecordingHotKey {
             model.hotKeyUnavailable = unavailable
@@ -141,19 +143,19 @@ final class DockController {
         if model.clipboardHotKeyUnavailable != clipboardUnavailable, !model.isRecordingHotKey {
             model.clipboardHotKeyUnavailable = clipboardUnavailable
         }
-        folders.side = settings.position
-        clipboard.side = settings.position
-        if settings.position != position {
-            position = settings.position
+        folders.side = bar.settings.position
+        clipboard.side = bar.settings.position
+        if bar.settings.position != position {
+            position = bar.settings.position
             // Das Dock soll an die neue Seite wandern; die gemerkten Stellen passen nicht mehr.
-            if !model.document.settings.floatingPositions.isEmpty {
-                model.document.settings.floatingPositions = [:]
+            if !model.document.primaryBar.settings.floatingPositions.isEmpty {
+                model.document.primaryBar.settings.floatingPositions = [:]
             }
             visibility = DockVisibility()
             folders.close()
         }
-        if settings.mode != mode {
-            mode = settings.mode
+        if bar.settings.mode != mode {
+            mode = bar.settings.mode
             visibility = DockVisibility()
             folders.close()
         }
@@ -334,18 +336,18 @@ final class DockController {
         ) else { return }
         let target = screens[index]
         screen = target
-        var settings = model.document.settings
+        var settings = model.document.primaryBar.settings
         settings.floatingScreen = target.identifier
         settings.floatingPositions[target.identifier] = FloatingPlacement.anchor(
             for: panel.frame, visible: target.visibleFrame
         )
-        model.document.settings = settings
+        model.document.primaryBar.settings = settings
         layoutPanel()
     }
 
     /// Der zuletzt gewählte Bildschirm, solange er angeschlossen ist.
     private func floatingScreen() -> NSScreen? {
-        let preferred = model.document.settings.floatingScreen
+        let preferred = model.document.primaryBar.settings.floatingScreen
         return NSScreen.screens.first { $0.identifier == preferred }
             ?? NSScreen.screens.first
     }
@@ -419,7 +421,7 @@ final class DockController {
     private var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
 
     private func input() -> DockVisibility.Input {
-        guard model.document.settings.dockEnabled, let screen = screen ?? NSScreen.main else {
+        guard model.document.primaryBar.settings.enabled, let screen = screen ?? NSScreen.main else {
             return .init(isBlocked: true)
         }
         self.screen = screen
@@ -540,7 +542,7 @@ final class DockController {
     }
 
     private func panelFrame(on screen: NSScreen) -> CGRect {
-        let settings = model.document.settings
+        let settings = model.document.primaryBar.settings
         switch mode {
         case .edge:
             // Dem Apple-Dock ausweichen, mit Abstand zum Rand und innerhalb des Rests.
@@ -548,7 +550,7 @@ final class DockController {
                 at: settings.position,
                 screen: screen.frame,
                 visible: screen.visibleFrame,
-                isSuppressed: settings.appleDock == .suppressed
+                isSuppressed: model.document.settings.appleDock == .suppressed
             ) ?? 0
             var frame = DockGeometry.panelFrame(
                 size: state.size, screen: screen.frame,

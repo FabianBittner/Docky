@@ -17,6 +17,7 @@
 
 "info.version" = "Version";
 "info.dataFile" = "Datendatei";
+"info.status.migrated %@" = "Die Datendatei wurde auf ein neues Format umgestellt. Die bisherige Datei ist als „%@“ aufgehoben.";
 "info.status.recovered %@" = "Die Datendatei war beschädigt. Sie wurde als „%@“ aufgehoben, Docky ist mit den Standardwerten gestartet.";
 "info.status.newerVersion" = "Die Datendatei stammt von einer neueren Docky-Version. Sie bleibt unverändert, Änderungen werden nicht gespeichert.";
 "info.status.inaccessible" = "Auf die Datendatei kann nicht zugegriffen werden. Sie bleibt unverändert, Änderungen werden nicht gespeichert.";
@@ -387,6 +388,9 @@
 "preset.daylight" = "Tageslicht";
 "preset.confirm.title" = "Preset anwenden?";
 "preset.confirm.message" = "Farben und Widgets werden ersetzt. Apps, Ordner, Systemelemente und Trennstriche bleiben.";
+"preset.target" = "Anwenden auf";
+"preset.target.all" = "Alle Leisten";
+"bar.defaultName %lld" = "Leiste %lld";
 "common.cancel" = "Abbrechen";
 "tab.launcher" = "Launcher";
 "menu.launcher" = "Launcher öffnen";

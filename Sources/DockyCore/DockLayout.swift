@@ -71,7 +71,7 @@ public struct DockLayout: Equatable, Sendable {
         var iconSize = requested
         if autoFit, icons > 0 {
             let fitting = ((maxLength - fixed) / units).rounded(.down)
-            iconSize = min(requested, max(fitting, CGFloat(DockySettings.iconSizeRange.lowerBound)))
+            iconSize = min(requested, max(fitting, CGFloat(DockBarSettings.iconSizeRange.lowerBound)))
         }
 
         let widest = widthFactors.compactMap { $0 }.max() ?? 1

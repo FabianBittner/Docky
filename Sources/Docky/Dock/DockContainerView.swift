@@ -215,7 +215,7 @@ final class DockContainerView: NSView {
             addRunningAppItems(to: menu)
             // Zur Bildschirmmitte hin aufklappen: Die Position gilt für die linke obere Ecke.
             let top = bounds.height - frame.minY
-            let origin = switch state.model.document.settings.position {
+            let origin = switch state.model.document.primaryBar.settings.position {
             case .bottom: NSPoint(x: frame.minX, y: bounds.height + menu.size.height + 4)
             case .left: NSPoint(x: bounds.width + 4, y: top)
             case .right: NSPoint(x: -menu.size.width - 4, y: top)

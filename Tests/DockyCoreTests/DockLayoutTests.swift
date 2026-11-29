@@ -74,16 +74,16 @@ import Testing
 
     @Test func arrangementSettingsAreClampedAndDefaulted() throws {
         let data = Data(#"{"maxLength": 5, "bottomMargin": -3}"#.utf8)
-        let settings = try JSONDecoder().decode(DockySettings.self, from: data)
+        let settings = try JSONDecoder().decode(DockBarSettings.self, from: data)
         #expect(settings.maxLength == 1)
         #expect(settings.bottomMargin == 0)
         #expect(settings.autoFit)
 
-        var changed = DockySettings()
+        var changed = DockBarSettings()
         changed.maxLength = 0.01
         #expect(changed.maxLength == 0.2)
         changed.autoFit = false
         let encoded = try JSONEncoder().encode(changed)
-        #expect(try JSONDecoder().decode(DockySettings.self, from: encoded) == changed)
+        #expect(try JSONDecoder().decode(DockBarSettings.self, from: encoded) == changed)
     }
 }

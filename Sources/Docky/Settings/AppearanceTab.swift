@@ -11,6 +11,7 @@ final class AppearanceState {
     var selected: String?
     var photoFailed = false
     var pendingPreset: Preset?
+    var presetTarget = PresetTarget.all
 }
 
 struct AppearanceTab: View {
@@ -51,6 +52,7 @@ struct AppearanceTab: View {
                 Text("appearance.palettes", bundle: .docky)
             }
             Section {
+                if model.document.bars.count > 1 { presetTargetPicker }
                 ForEach(Preset.builtIn) { preset in
                     LabeledContent {
                         Button { state.pendingPreset = preset } label: { Text("appearance.apply", bundle: .docky) }
@@ -72,12 +74,42 @@ struct AppearanceTab: View {
             ),
             presenting: state.pendingPreset
         ) { preset in
-            Button(role: .destructive) { model.document.apply(preset) } label: {
+            Button(role: .destructive) { model.document.apply(preset, to: presetTarget) } label: {
                 Text("appearance.apply", bundle: .docky)
             }
             Button(role: .cancel) {} label: { Text("common.cancel", bundle: .docky) }
         } message: { _ in
             Text("preset.confirm.message", bundle: .docky)
+        }
+    }
+
+    /// Die Wahl gilt nur, solange es mehrere Leisten gibt und die gewählte noch dabei ist.
+    private var presetTarget: PresetTarget {
+        let bars = model.document.bars
+        guard bars.count > 1, case let .bar(id) = model.appearanceState.presetTarget,
+              bars.contains(where: { $0.id == id })
+        else { return .all }
+        return .bar(id)
+    }
+
+    private var presetTargetPicker: some View {
+        Picker(selection: Binding(
+            get: { presetTarget },
+            set: { model.appearanceState.presetTarget = $0 }
+        )) {
+            Text("preset.target.all", bundle: .docky).tag(PresetTarget.all)
+            ForEach(Array(model.document.bars.enumerated()), id: \.element.id) { index, bar in
+                Group {
+                    if bar.name.isEmpty {
+                        Text("bar.defaultName \(index + 1)", bundle: .docky)
+                    } else {
+                        Text(verbatim: bar.name)
+                    }
+                }
+                .tag(PresetTarget.bar(bar.id))
+            }
+        } label: {
+            Text("preset.target", bundle: .docky)
         }
     }
 

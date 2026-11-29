@@ -48,12 +48,16 @@ public struct Preset: Equatable, Identifiable, Sendable {
     ]
 }
 
-extension DockyDocument {
-    /// Ersetzt Farben und Widgets. Angeheftete Einträge, Trennstriche und Systemelemente bleiben;
+/// Worauf ein Preset wirkt.
+public enum PresetTarget: Hashable, Sendable {
+    case all
+    case bar(DockBar.ID)
+}
+
+extension DockBar {
+    /// Ersetzt die Widgets. Angeheftete Einträge, Trennstriche und Systemelemente bleiben;
     /// die neuen Widgets stehen dort, wo bisher das erste stand, sonst am Ende.
-    public mutating func apply(_ preset: Preset) {
-        settings.theme = preset.theme
-        settings.appearance = preset.appearance
+    mutating func replaceWidgets(with widgets: [DockWidget]) {
         func isWidget(_ item: DockItem) -> Bool {
             if case .widget = item.kind { true } else { false }
         }
@@ -63,7 +67,7 @@ extension DockyDocument {
         }.first
         let position = items.firstIndex(where: isWidget) ?? items.endIndex
         items.removeAll(where: isWidget)
-        let new = preset.widgets.map { widget -> DockItem in
+        let new = widgets.map { widget -> DockItem in
             if case var .weather(options) = widget, options.place == nil {
                 options.place = place
                 return DockItem(kind: .widget(.weather(options)))
@@ -71,5 +75,25 @@ extension DockyDocument {
             return DockItem(kind: .widget(widget))
         }
         items.insert(contentsOf: new, at: min(position, items.endIndex))
+    }
+}
+
+extension DockyDocument {
+    /// Ersetzt Farben und Widgets. Für alle Leisten gelten die Farben global und eigenes Aussehen
+    /// entfällt; für eine einzelne bekommt nur sie ein eigenes Aussehen.
+    public mutating func apply(_ preset: Preset, to target: PresetTarget = .all) {
+        switch target {
+        case .all:
+            settings.theme = preset.theme
+            settings.appearance = preset.appearance
+            for index in bars.indices {
+                bars[index].settings.appearance = nil
+                bars[index].replaceWidgets(with: preset.widgets)
+            }
+        case let .bar(id):
+            guard let index = bars.firstIndex(where: { $0.id == id }) else { return }
+            bars[index].settings.appearance = BarAppearance(theme: preset.theme, dock: preset.appearance.dock)
+            bars[index].replaceWidgets(with: preset.widgets)
+        }
     }
 }

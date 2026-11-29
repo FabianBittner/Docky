@@ -15,7 +15,7 @@ final class AppModel {
         }
     }
     /// Während der Aufnahme eines Kürzels ist das globale Kürzel abgemeldet.
-    var recordingHotKey: WritableKeyPath<DockySettings, HotKey>? {
+    var recordingHotKey: WritableKeyPath<DockyDocument, HotKey>? {
         didSet { notify() }
     }
     var isRecordingHotKey: Bool { recordingHotKey != nil }
@@ -100,7 +100,8 @@ final class AppModel {
     init(store: DocumentStore = DocumentStore()) {
         self.store = store
         (document, status) = store.load()
-        // Neue oder wiederhergestellte Defaults gleich ablegen.
+        // Neue, wiederhergestellte oder migrierte Dokumente gleich ablegen. So bleiben die neuen
+        // IDs erhalten, und der nächste Start sichert nicht noch einmal.
         if status != .ok {
             hasUnsavedChanges = true
             flush()

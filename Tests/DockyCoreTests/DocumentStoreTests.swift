@@ -27,7 +27,15 @@ import Testing
     private func isDefault(_ document: DockyDocument) -> Bool {
         document.schemaVersion == DockyDocument.currentSchemaVersion
             && document.settings == DockySettings()
+            && document.bars.map(\.settings) == [DockBarSettings()]
             && document.items.map(\.kind) == DockyDocument.defaultItems().map(\.kind)
+    }
+
+    private func expectMigratedFromOne(_ status: DocumentStatus) {
+        guard case .migrated(from: 1, _) = status else {
+            Issue.record("Unerwarteter Status: \(status)")
+            return
+        }
     }
 
     @Test func defaultFileURLPointsIntoApplicationSupport() {
@@ -88,7 +96,7 @@ import Testing
     }
 
     @Test(arguments: [
-        #"{"schemaVersion": 5, "items": [], "settings": {"iconSize": 64}, "neu": true}"#,
+        #"{"schemaVersion": 6, "items": [], "settings": {"iconSize": 64}, "neu": true}"#,
         #"{"schemaVersion": 99, "items": "ganz anderes Format"}"#,
     ])
     func newerVersionStaysUnchanged(content: String) throws {
@@ -106,7 +114,7 @@ import Testing
     }
 
     @Test func saveWithoutLoadRespectsNewerVersion() throws {
-        let content = #"{"schemaVersion": 5}"#
+        let content = #"{"schemaVersion": 6}"#
         try write(content)
         #expect(throws: DocumentStore.SaveError.readOnly) {
             try DocumentStore(fileURL: fileURL).save(DockyDocument())
@@ -118,16 +126,18 @@ import Testing
         try write(#"{"schemaVersion": 1, "items": [], "settings": {"iconSize": 64}}"#)
         let (document, status) = DocumentStore(fileURL: fileURL).load()
 
-        #expect(status == .ok)
+        expectMigratedFromOne(status)
+        #expect(document.schemaVersion == DockyDocument.currentSchemaVersion)
         #expect(document.items.isEmpty)
-        #expect(document.settings == DockySettings(iconSize: 64))
+        #expect(document.primaryBar.settings == DockBarSettings(iconSize: 64))
+        #expect(document.settings == DockySettings())
     }
 
     @Test func missingSettingsAndItemsGetDefaults() throws {
         try write(#"{"schemaVersion": 1}"#)
         let (document, status) = DocumentStore(fileURL: fileURL).load()
 
-        #expect(status == .ok)
+        expectMigratedFromOne(status)
         #expect(isDefault(document))
     }
 
@@ -143,7 +153,7 @@ import Testing
         """)
         let (document, status) = DocumentStore(fileURL: fileURL).load()
 
-        #expect(status == .ok)
+        expectMigratedFromOne(status)
         #expect(document.items.map(\.kind) == [.separator, .system(.trash)])
     }
 
@@ -156,7 +166,7 @@ import Testing
                 DockItem(kind: .system(.downloads)),
                 DockItem(kind: .widget(.clock(ClockOptions(style: .flip)))),
             ],
-            settings: DockySettings(dockEnabled: false, position: .left, iconSize: 96)
+            bar: DockBarSettings(enabled: false, position: .left, iconSize: 96)
         )
         try DocumentStore(fileURL: fileURL).save(document)
         let (loaded, status) = DocumentStore(fileURL: fileURL).load()
@@ -164,16 +174,16 @@ import Testing
         #expect(status == .ok)
         #expect(loaded == document)
         let text = try String(contentsOf: fileURL, encoding: .utf8)
-        #expect(text.contains(#""schemaVersion" : 4"#))
+        #expect(text.contains(#""schemaVersion" : 5"#))
     }
 
     @Test func fileWithoutSchemaVersionIsVersionOne() throws {
         try write(#"{"items": [], "settings": {"dockEnabled": false}}"#)
         let (document, status) = DocumentStore(fileURL: fileURL).load()
 
-        #expect(status == .ok)
-        #expect(document.schemaVersion == 4)
-        #expect(!document.settings.dockEnabled)
+        expectMigratedFromOne(status)
+        #expect(document.schemaVersion == DockyDocument.currentSchemaVersion)
+        #expect(!document.primaryBar.settings.enabled)
     }
 
     @Test func migratorAppliesStepsInOrder() throws {

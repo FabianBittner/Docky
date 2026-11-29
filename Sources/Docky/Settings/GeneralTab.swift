@@ -5,7 +5,7 @@ struct GeneralTab: View {
 
     var body: some View {
         Form {
-            Toggle(isOn: $model.document.settings.dockEnabled) {
+            Toggle(isOn: $model.document.primaryBar.settings.enabled) {
                 Text("menu.dockEnabled", bundle: .docky)
             }
 

@@ -14,7 +14,7 @@ struct LauncherTab: View {
                 Toggle(isOn: settings.hotKeyEnabled) { Text("launcher.hotKeyEnabled", bundle: .docky) }
                 if settings.wrappedValue.hotKeyEnabled {
                     LabeledContent {
-                        HotKeyRecorder(model: model, hotKey: \.launcher.hotKey, standard: LauncherSettings.defaultHotKey)
+                        HotKeyRecorder(model: model, hotKey: \.settings.launcher.hotKey, standard: LauncherSettings.defaultHotKey)
                     } label: {
                         Text("general.hotKey", bundle: .docky)
                     }

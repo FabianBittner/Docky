@@ -39,6 +39,8 @@ struct InfoTab: View {
         switch model.status {
         case .ok, .created:
             nil
+        case let .migrated(_, backupURL):
+            Text("info.status.migrated \(backupURL.lastPathComponent)", bundle: .docky)
         case let .recoveredFromCorrupt(backupURL):
             Text("info.status.recovered \(backupURL.lastPathComponent)", bundle: .docky)
         case .readOnlyNewerVersion:

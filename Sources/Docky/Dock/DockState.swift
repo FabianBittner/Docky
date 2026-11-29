@@ -99,14 +99,15 @@ final class DockState {
     }
 
     private func relayout() {
-        let settings = model.document.settings
+        let settings = model.document.primaryBar.settings
         var items = model.document.items
         // Während des Ziehens die künftige Reihenfolge zeigen.
         if let drag, let from = items.firstIndex(where: { $0.id == drag.id }) {
             let item = items.remove(at: from)
             items.insert(item, at: min(drag.index, items.count))
         }
-        entries = DockEntry.entries(items: items, running: runningApps, display: settings.runningApps)
+        let display = model.document.settings.runningApps
+        entries = DockEntry.entries(items: items, running: runningApps, display: display)
         let isVertical = settings.position != .bottom
         handleLength = settings.mode == .floating ? Self.handle : 0
         layout = DockLayout(
