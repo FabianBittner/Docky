@@ -229,17 +229,40 @@ private final class BluetoothWatcher: NSObject {
         disconnects = []
     }
 
-    @objc private func connected(_ notification: IOBluetoothUserNotification, device: IOBluetoothDevice) {
-        if let disconnect = device.register(forDisconnectNotification: self, selector: #selector(disconnected(_:device:))) {
+    // IOBluetooth ruft beide auf einer eigenen Warteschlange auf. Sie dürfen deshalb nicht an
+    // den Haupt-Actor gebunden sein, sonst beendet Swift die App.
+    @objc private nonisolated func connected(_ notification: IOBluetoothUserNotification, device: IOBluetoothDevice) {
+        let event = Event(notification: notification, device: device)
+        DispatchQueue.main.async { [weak self] in self?.handleConnected(event) }
+    }
+
+    @objc private nonisolated func disconnected(_ notification: IOBluetoothUserNotification, device: IOBluetoothDevice) {
+        let event = Event(notification: notification, device: device)
+        DispatchQueue.main.async { [weak self] in self?.handleDisconnected(event) }
+    }
+
+    /// Reicht die Objekte auf den Haupt-Thread; dort allein werden sie weiter benutzt.
+    private struct Event: @unchecked Sendable {
+        let notification: IOBluetoothUserNotification
+        let device: IOBluetoothDevice
+    }
+
+    private func handleConnected(_ event: Event) {
+        // Inzwischen kann die Beobachtung beendet worden sein.
+        guard connect != nil else { return }
+        if let disconnect = event.device.register(
+            forDisconnectNotification: self, selector: #selector(disconnected(_:device:))
+        ) {
             disconnects.append(disconnect)
         }
         guard Date().timeIntervalSince(started) > 3 else { return }
-        post(Notice(.bluetooth, .deviceConnected(device.name ?? "Bluetooth")))
+        post(Notice(.bluetooth, .deviceConnected(event.device.name ?? "Bluetooth")))
     }
 
-    @objc private func disconnected(_ notification: IOBluetoothUserNotification, device: IOBluetoothDevice) {
-        notification.unregister()
-        disconnects.removeAll { $0 === notification }
-        post(Notice(.bluetooth, .deviceDisconnected(device.name ?? "Bluetooth")))
+    private func handleDisconnected(_ event: Event) {
+        guard connect != nil else { return }
+        event.notification.unregister()
+        disconnects.removeAll { $0 === event.notification }
+        post(Notice(.bluetooth, .deviceDisconnected(event.device.name ?? "Bluetooth")))
     }
 }
