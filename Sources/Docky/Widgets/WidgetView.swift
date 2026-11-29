@@ -17,6 +17,8 @@ struct WidgetView: View {
     var isHovered = false
     /// Für Vorschauen ohne `state`.
     var files: IconStore?
+    /// Hintergrund einer Vorschau ohne `context`, etwa für Screenshots.
+    var previewBackground: SurfaceBackground?
 
     /// In der Vorschau immer lebendig, im Dock nur, solange es zu sehen ist.
     private var isActive: Bool { context?.isActive ?? true }
@@ -33,12 +35,12 @@ struct WidgetView: View {
     }
 
     private var surface: SurfaceBackground {
-        context?.model.document.settings.appearance.widgets ?? SurfaceBackground()
+        context?.model.document.settings.appearance.widgets ?? previewBackground ?? SurfaceBackground()
     }
 
-    /// Cover bringen ihre eigenen dunklen Farben mit.
+    /// Cover bringen ihre eigenen dunklen Farben mit, auch das Beispiel in der Vorschau.
     private var showsCover: Bool {
-        widget.kind == .music && hub?.music.current != nil
+        widget.kind == .music && (hub == nil || hub?.music.current != nil)
     }
 
     private var widthFactor: CGFloat {

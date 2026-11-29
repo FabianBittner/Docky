@@ -12,6 +12,14 @@ Vollbild-Launcher und eine Notch. Funktional angelehnt an bekannte Launcher-Apps
 - Notch bzw. Pille: Widgets, Ablage mit AirDrop, Zwischenablage, Timer, Musik, Hinweise
 - Musiksteuerung (Spotify, Apple Music), Vollbild-Player und Leuchtrand
 
+## Designsprache
+Dock-Kacheln und Widgets folgen der Leitidee „Instrument“: ruhige, matte Flächen, je Widget ein
+dominanter Wert in schmalen Tabellenziffern und Anzeigen, die zum Thema passen (Segmentbalken,
+Zellen, Anzeigetafel, Kursband). Die eine Signalfarbe (Bernstein) erscheint nur, wenn sie etwas
+bedeutet, etwa bei hoher Last, laufender Fokusrunde, „heute“ oder veralteten Wetterdaten.
+„Kontrast erhöhen“ und „Bewegung reduzieren“ aus den Systemeinstellungen werden beachtet.
+`Docky --render-widgets <Ordner>` zeichnet alle Vorlagen hell und dunkel als PNG.
+
 ## Bauen
 Benötigt macOS 15 oder neuer und Swift 6 (Xcode oder Command Line Tools).
 

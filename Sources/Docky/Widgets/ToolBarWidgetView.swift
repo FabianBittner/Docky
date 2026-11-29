@@ -14,15 +14,12 @@ struct ToolBarWidgetView: View {
             ForEach(Array(zip(options.actions, options.frames(size: size))), id: \.0) { action, frame in
                 let active = (action == .mute && controls?.isMuted == true)
                     || (action == .darkMode && controls?.isDark == true)
-                Image(systemName: symbol(action))
-                    .font(.system(size: size * 0.26, weight: .semibold))
-                    .frame(width: frame.width, height: frame.height)
-                    .background(
-                        active ? Color.accentColor.opacity(0.8) : Color.primary.opacity(0.12),
-                        in: RoundedRectangle(cornerRadius: size * 0.14, style: .continuous)
-                    )
-                    .offset(x: frame.minX, y: frame.minY)
-                    .accessibilityLabel(Text(verbatim: Self.title(action)))
+                InstrumentKey(
+                    symbol: symbol(action), isActive: Signal.toggle(isOn: active), width: frame.width,
+                    height: frame.height, symbolSize: size * 0.26, tile: size
+                )
+                .offset(x: frame.minX, y: frame.minY)
+                .accessibilityLabel(Text(verbatim: Self.title(action)))
             }
             if options.actions.isEmpty {
                 Image(systemName: "switch.2")

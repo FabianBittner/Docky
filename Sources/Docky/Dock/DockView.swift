@@ -4,6 +4,7 @@ import SwiftUI
 
 /// Der Inhalt des Docks. Positionen kommen aus `DockLayout`.
 struct DockView: View {
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
     let state: DockState
 
     var body: some View {
@@ -50,7 +51,9 @@ struct DockView: View {
                 .scaleEffect(drag == nil ? 1 : 1.08)
                 .offset(x: layout.isVertical ? frame.minX : along, y: layout.isVertical ? along : frame.minY)
                 .zIndex(drag == nil ? 0 : 1)
-                .animation(drag == nil ? .snappy(duration: 0.18) : nil, value: frame)
+                .animation(
+                    drag == nil ? Motion.quick.animation(reducedMotion: reducesMotion) : nil, value: frame
+                )
             }
         }
         .frame(width: layout.size.width, height: layout.size.height, alignment: .topLeading)

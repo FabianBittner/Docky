@@ -43,7 +43,7 @@ private struct BackgroundImage: View {
             .clipped()
         } else {
             // Das Bild fehlt: lieber dunkel als unsichtbar.
-            Color.black.opacity(0.55)
+            Color(DesignTokens.standardSurface)
         }
     }
 }
@@ -107,15 +107,22 @@ struct WidgetSurface: ViewModifier {
         let darkText = background.kind == .image ? false : background.prefersDarkText
         let scheme: ColorScheme = darkText.map { $0 ? .light : .dark } ?? systemScheme
         content
-            .background { fill }
+            .foregroundStyle(.instrument(.ink))
+            .background {
+                ZStack {
+                    fill
+                    // Dämpft den Hintergrund bei „Kontrast erhöhen“.
+                    Rectangle().fill(.instrument(.veil))
+                }
+            }
             .clipShape(shape)
+            .overlay { shape.strokeBorder(.instrument(.line), lineWidth: 1).allowsHitTesting(false) }
             .environment(\.colorScheme, scheme)
-            .foregroundStyle(scheme == .dark ? Color.white : Color.black)
     }
 
     @ViewBuilder private var fill: some View {
         switch background.kind {
-        case .standard: Color.black.opacity(0.55)
+        case .standard: Color(DesignTokens.standardSurface)
         case .clearGlass: Color.primary.opacity(0.06)
         case .systemGlass: Rectangle().fill(.regularMaterial)
         case .tintedGlass:
@@ -127,7 +134,7 @@ struct WidgetSurface: ViewModifier {
         case .image:
             ZStack {
                 BackgroundImage(background: background, images: images)
-                Color.black.opacity(0.3)
+                Color(DesignTokens.imageScrim)
             }
         }
     }

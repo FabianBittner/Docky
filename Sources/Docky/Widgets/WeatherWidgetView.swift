@@ -63,7 +63,7 @@ struct WeatherWidgetView: View {
     private func notice(_ symbol: String, _ message: String) -> some View {
         VStack(spacing: size * 0.06) {
             Image(systemName: symbol).font(.system(size: size * 0.28))
-            text(message, 0.16).opacity(0.7)
+            InstrumentLabel(message, tile: size)
         }
         .padding(.horizontal, size * 0.08)
     }
@@ -77,90 +77,97 @@ struct WeatherWidgetView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(sky(report))
         // Veraltete Daten kennzeichnen, etwa ohne Netz.
         .overlay(alignment: .topTrailing) {
-            if service != nil, report.isStale(now: Date()) {
+            if service != nil, Signal.weather(report, now: Date()) {
                 Image(systemName: "clock.badge.exclamationmark")
                     .font(.system(size: size * 0.15))
+                    .foregroundStyle(.instrument(.signal))
                     .padding(size * 0.08)
-                    .opacity(0.8)
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(name), \(temperature(report.temperature)), \(report.conditionName)"))
     }
 
-    /// Himmel passend zu Tageszeit und Wetterlage.
-    private func sky(_ report: WeatherReport) -> LinearGradient {
-        let clear = report.condition == .clear || report.condition == .partlyCloudy
-        let colors: [Color] = switch (report.isDay, clear) {
-        case (true, true): [Color(red: 0.16, green: 0.45, blue: 0.85), Color(red: 0.42, green: 0.69, blue: 0.93)]
-        case (true, false): [Color(red: 0.27, green: 0.34, blue: 0.44), Color(red: 0.45, green: 0.52, blue: 0.62)]
-        case (false, true): [Color(red: 0.06, green: 0.07, blue: 0.22), Color(red: 0.19, green: 0.2, blue: 0.43)]
-        case (false, false): [Color(red: 0.08, green: 0.09, blue: 0.13), Color(red: 0.2, green: 0.23, blue: 0.3)]
-        }
-        return LinearGradient(colors: colors, startPoint: .top, endPoint: .bottom)
-    }
-
     private func temperature(_ celsius: Double) -> String {
         Temperature.text(celsius, fahrenheit: options.usesFahrenheit)
     }
 
-    private func text(_ string: String, _ scale: CGFloat, _ weight: Font.Weight = .semibold) -> some View {
-        Text(verbatim: string)
-            .font(.system(size: size * scale, weight: weight, design: .rounded))
-            .lineLimit(1)
-            .minimumScaleFactor(0.6)
-    }
-
     private func icon(_ code: Int, isDay: Bool, _ scale: CGFloat) -> some View {
         Image(systemName: WeatherCondition(code: code).symbol(isDay: isDay))
-            .symbolRenderingMode(.multicolor)
+            .symbolRenderingMode(.hierarchical)
             .font(.system(size: size * scale))
             .frame(height: size * scale * 1.15)
     }
 
     private func compact(_ report: WeatherReport) -> some View {
         VStack(spacing: 0) {
-            icon(report.code, isDay: report.isDay, 0.28)
-            text(temperature(report.temperature), 0.36, .bold)
+            icon(report.code, isDay: report.isDay, 0.24)
+            InstrumentDigits(temperature(report.temperature), tile: size, role: .display, weight: .bold)
         }
     }
 
     private func detail(_ report: WeatherReport, name: String) -> some View {
         HStack(spacing: size * 0.08) {
             VStack(alignment: .leading, spacing: 0) {
-                text(name, 0.18)
-                text(temperature(report.temperature), 0.4, .bold)
+                InstrumentLabel(name, tile: size)
+                InstrumentDigits(temperature(report.temperature), tile: size, role: .display, weight: .bold)
                 if let today = report.days.first {
-                    text("↑\(temperature(today.high)) ↓\(temperature(today.low))", 0.15).opacity(0.8)
+                    InstrumentDigits(
+                        "↑\(temperature(today.high)) ↓\(temperature(today.low))", tile: size, role: .label,
+                        color: .secondaryInk
+                    )
                 }
             }
             Spacer(minLength: 0)
-            icon(report.code, isDay: report.isDay, 0.42)
+            icon(report.code, isDay: report.isDay, 0.36)
         }
         .padding(.horizontal, size * 0.17)
     }
 
+    /// Links das Jetzt, rechts die nächsten Tage als Kursband von Tief bis Hoch.
     private func forecast(_ report: WeatherReport, name: String) -> some View {
-        HStack(spacing: size * 0.04) {
+        let days = Array(report.days.dropFirst().prefix(4))
+        return HStack(spacing: size * 0.04) {
             VStack(alignment: .leading, spacing: 0) {
-                text(name, 0.16)
-                text(temperature(report.temperature), 0.38, .bold)
-                icon(report.code, isDay: report.isDay, 0.18)
+                InstrumentLabel(name, tile: size)
+                InstrumentDigits(temperature(report.temperature), tile: size, role: .display, weight: .bold)
+                icon(report.code, isDay: report.isDay, 0.14)
             }
-            .frame(width: size * 0.85, alignment: .leading)
-            ForEach(Array(report.days.dropFirst().prefix(4).enumerated()), id: \.offset) { _, day in
-                VStack(spacing: size * 0.03) {
-                    text(WeatherReport.weekday(day.date), 0.15).opacity(0.75)
-                    icon(day.code, isDay: true, 0.22)
-                    text(temperature(day.high), 0.17, .bold)
+            .frame(width: size * 0.7, alignment: .leading)
+            VStack(spacing: size * 0.03) {
+                columns(days) { day in
+                    HStack(spacing: size * 0.02) {
+                        InstrumentLabel(WeatherReport.weekday(day.date), tile: size)
+                        icon(day.code, isDay: true, 0.12)
+                    }
                 }
-                .frame(maxWidth: .infinity)
+                TickerBand(
+                    spans: DockyCore.TickerBand.spans(days.map { (low: $0.low, high: $0.high) }),
+                    maxBarWidth: size * 0.12
+                )
+                columns(days) { day in
+                    HStack(alignment: .firstTextBaseline, spacing: size * 0.03) {
+                        InstrumentDigits(temperature(day.high), tile: size, role: .label, weight: .bold)
+                        InstrumentDigits(temperature(day.low), tile: size, role: .label, color: .secondaryInk)
+                    }
+                }
+            }
+            .padding(.vertical, size * 0.09)
+        }
+        .padding(.horizontal, size * 0.12)
+    }
+
+    /// Gleich breite Spalten, passend zu den Balken des Kursbands.
+    private func columns(
+        _ days: [WeatherReport.Day], @ViewBuilder content: @escaping (WeatherReport.Day) -> some View
+    ) -> some View {
+        HStack(spacing: 0) {
+            ForEach(days, id: \.date) { day in
+                content(day).frame(maxWidth: .infinity)
             }
         }
-        .padding(.horizontal, size * 0.15)
     }
 }
 
