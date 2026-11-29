@@ -39,6 +39,7 @@ struct AppearanceTab: View {
             } header: {
                 Text("appearance.widgetBackground", bundle: .docky)
             }
+            WallpaperEditor(model: model)
             Section {
                 swatches(ColorPalette.builtIn, selected: nil) { model.document.settings.apply($0) }
                 Button { choosePhoto() } label: { Text("appearance.fromPhoto", bundle: .docky) }

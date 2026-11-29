@@ -50,7 +50,9 @@ gestartet). Von jeder Widget-Art sind mehrere möglich; „Widget bearbeiten…�
 Der Verlauf der Zwischenablage ist ausgeschaltet, bis man ihn einschaltet, und öffnet sich über
 den Dock-Eintrag oder mit ⌃⌥⌘V.
 
-Unter Einstellungen → Aussehen stehen Hintergründe, Farbpaletten und Presets.
+Unter Einstellungen → Aussehen stehen Hintergründe, Farbpaletten und Presets, dazu das
+Hintergrundbild für den Schreibtisch. Solange es eingeschaltet ist, setzt Docky es beim Start,
+bei geänderten Bildschirmen und auf Wunsch stündlich neu, auch ohne das Widget im Dock.
 
 ## Launcher
 Öffnet mit ⌘4, über die Menüleiste, einen Dock-Eintrag oder eine Bildschirmecke (Einstellungen →
