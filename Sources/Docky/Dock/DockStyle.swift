@@ -4,10 +4,9 @@ import SwiftUI
 
 /// Gemeinsame Formen und Farben von Dock, Kacheln und den Fenstern darüber.
 enum DockStyle {
-    static func tileRadius(_ size: CGFloat) -> CGFloat { size * 0.26 }
-    /// Passt zur Kachel plus Rand, damit die Rundungen gleich laufen.
-    static func dockRadius(_ size: CGFloat) -> CGFloat { tileRadius(size) + DockLayout.padding * 0.8 }
-    static let panelRadius: CGFloat = 22
+    static func tileRadius(_ size: CGFloat) -> CGFloat { Radius.tile(size) }
+    static func dockRadius(_ size: CGFloat) -> CGFloat { Radius.dock(size) }
+    static let panelRadius = Radius.panel
 
     /// `nil` folgt dem System.
     @MainActor static func appearance(for theme: DockTheme) -> NSAppearance? {
@@ -26,8 +25,8 @@ struct DockTile: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: DockStyle.tileRadius(size), style: .continuous)
         shape
-            .fill(.primary.opacity(0.07))
-            .overlay(shape.strokeBorder(.primary.opacity(0.09), lineWidth: 1))
+            .fill(.instrument(.fill))
+            .overlay(shape.strokeBorder(.instrument(.line), lineWidth: 1))
     }
 }
 

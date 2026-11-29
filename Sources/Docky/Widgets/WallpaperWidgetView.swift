@@ -8,6 +8,8 @@ struct WallpaperWidgetView: View {
 
     var body: some View {
         let design = GlowDesign.design(settings)
+        // Auf dem Bild immer helle Zeichen, unabhängig von der Kachel.
+        let mark = Color(DesignTokens.colors(.dark).ink)
         ZStack {
             Color(design.base)
             ForEach(Array(design.spots.enumerated()), id: \.offset) { _, spot in
@@ -17,13 +19,13 @@ struct WallpaperWidgetView: View {
                 )
             }
             if settings.kind == .ring {
-                Circle().strokeBorder(.white.opacity(0.85), lineWidth: size * 0.05).padding(size * 0.2)
-                Circle().strokeBorder(.white.opacity(0.5), lineWidth: size * 0.03).padding(size * 0.32)
+                Circle().strokeBorder(mark.opacity(0.85), lineWidth: size * 0.05).padding(size * 0.2)
+                Circle().strokeBorder(mark.opacity(0.5), lineWidth: size * 0.03).padding(size * 0.32)
             }
             if !settings.isActive {
                 Image(systemName: "photo.on.rectangle")
                     .font(.system(size: size * 0.3, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(mark)
                     .shadow(radius: 3)
             }
         }

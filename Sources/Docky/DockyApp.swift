@@ -1,6 +1,5 @@
 import SwiftUI
 
-@main
 struct DockyApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 

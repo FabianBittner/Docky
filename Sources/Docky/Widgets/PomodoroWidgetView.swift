@@ -9,70 +9,73 @@ struct PomodoroWidgetView: View {
 
     var body: some View {
         let session = service?.session ?? PomodoroSession()
-        let remaining = service?.remaining ?? 1500
+        let remaining = service?.remaining ?? 1050
         let progress = service?.progress ?? 0.3
-        let color: Color = session.phase == .focus ? .orange : .green
+        let settings = service?.currentSettings ?? PomodoroSettings()
+        let minutes = Int(settings.duration(of: session.phase) / 60)
+        let isSignal = Signal.pomodoro(phase: session.phase, isRunning: session.isRunning)
         Group {
+            // Der Stil heißt weiter `ring`, zeigt aber ein Segment je Minute.
             switch options.style {
             case .ring:
-                ring(color, progress: progress) {
-                    text(PomodoroSession.clockText(remaining), 0.2, .bold)
-                    Image(systemName: session.isRunning ? "pause.fill" : "play.fill")
-                        .font(.system(size: size * 0.13))
-                        .opacity(0.65)
-                }
-            case .controls: controls(session, remaining: remaining, progress: progress, color: color)
+                tile(session, remaining: remaining, progress: progress, minutes: minutes, isSignal: isSignal)
+            case .controls:
+                controls(
+                    session, remaining: remaining, progress: progress, minutes: minutes, isSignal: isSignal
+                )
             }
         }
-        .monospacedDigit()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim:
             "\(PomodoroService.title(session.phase)) \(PomodoroSession.clockText(remaining))"))
     }
 
-    private func text(_ string: String, _ scale: CGFloat, _ weight: Font.Weight = .semibold) -> some View {
-        Text(verbatim: string)
-            .font(.system(size: size * scale, weight: weight, design: .rounded))
-            .lineLimit(1)
-            .minimumScaleFactor(0.6)
-    }
-
-    private func ring(
-        _ color: Color, progress: Double, @ViewBuilder content: () -> some View
+    /// Die Restzeit, darunter die verbleibenden Minuten als Zellen.
+    private func tile(
+        _ session: PomodoroSession, remaining: TimeInterval, progress: Double, minutes: Int, isSignal: Bool
     ) -> some View {
-        ZStack {
-            Circle().stroke(.primary.opacity(0.14), lineWidth: size * 0.075)
-            Circle().trim(from: 0, to: max(0.001, 1 - progress))
-                .stroke(color, style: StrokeStyle(lineWidth: size * 0.075, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-            VStack(spacing: 0, content: content)
+        let area = CGSize(width: size * 0.76, height: size * 0.28)
+        let lit = Segments.lit(level: 1 - progress, count: minutes)
+        let cells = (0..<minutes).map {
+            CellGrid.Cell(state: $0 < lit ? (isSignal ? .signal : .on) : .off)
         }
-        .padding(size * 0.09)
+        return VStack(spacing: Spacing.tight.points(tile: size)) {
+            InstrumentDigits(
+                PomodoroSession.clockText(remaining), tile: size, weight: .bold,
+                color: isSignal ? .signal : .ink
+            )
+            CellGrid(cells: cells, layout: CellLayout(count: minutes, aspect: area.width / area.height))
+                .frame(width: area.width, height: area.height)
+            Image(systemName: session.isRunning ? "pause.fill" : "play.fill")
+                .font(.system(size: size * 0.11))
+                .foregroundStyle(.instrument(.secondaryInk))
+        }
     }
 
     private func controls(
-        _ session: PomodoroSession, remaining: TimeInterval, progress: Double, color: Color
+        _ session: PomodoroSession, remaining: TimeInterval, progress: Double, minutes: Int, isSignal: Bool
     ) -> some View {
         let frames = PomodoroWidgetGeometry.frames(size: size)
         return ZStack(alignment: .topLeading) {
             VStack(alignment: .leading, spacing: 0) {
-                text(PomodoroSession.clockText(remaining), 0.34, .bold)
-                text(PomodoroService.title(session.phase), 0.15).foregroundStyle(color)
-                Capsule().fill(.primary.opacity(0.14))
-                    .overlay(alignment: .leading) {
-                        Capsule().fill(color).frame(width: size * 1.15 * progress)
-                    }
-                    .frame(width: size * 1.15, height: size * 0.05)
-                    .padding(.top, size * 0.04)
+                InstrumentDigits(PomodoroSession.clockText(remaining), tile: size, weight: .bold)
+                InstrumentLabel(
+                    PomodoroService.title(session.phase), tile: size,
+                    color: isSignal ? .signal : .secondaryInk
+                )
+                // Mehr als 25 Segmente wären nicht mehr zu unterscheiden.
+                SegmentBar(level: progress, count: min(minutes, 25), isSignal: isSignal)
+                    .frame(width: size * 1.15, height: size * 0.09)
+                    .padding(.top, size * 0.06)
             }
             .frame(width: frames[0].minX - size * 0.18, height: size, alignment: .leading)
             .padding(.leading, size * 0.16)
             ForEach(Array(zip(PomodoroWidgetGeometry.buttons, frames)), id: \.0) { command, frame in
-                Image(systemName: Self.symbol(command, running: session.isRunning))
-                    .font(.system(size: size * 0.18, weight: .bold))
-                    .frame(width: frame.width, height: frame.height)
-                    .background(.primary.opacity(0.14), in: Circle())
-                    .offset(x: frame.minX, y: frame.minY)
+                InstrumentKey(
+                    symbol: Self.symbol(command, running: session.isRunning), width: frame.width,
+                    height: frame.height, symbolSize: size * 0.18, tile: size
+                )
+                .offset(x: frame.minX, y: frame.minY)
             }
         }
         .frame(width: size * options.style.widthFactor, height: size, alignment: .topLeading)

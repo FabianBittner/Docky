@@ -41,6 +41,11 @@ Die Vollbild-Erkennung (`FullScreenDetector`) beruht auf gemessenem Fensterverha
 
 **Widgets.** Ein Widget ist `DockWidget` (nicht `Widget`, das ist ein SwiftUI-Protokoll) mit eigenen Options-Typen in `DockyCore`. Eine neue Art braucht: Case in `WidgetKind` und `DockWidget`, beide Codable-Methoden in `DockItem`, `WidgetView`, `WidgetTemplate`, Editor. Datenquellen liegen im `WidgetHub` (`model.widgets`); sie arbeiten nur bei sichtbarem Dock (`tick`/`pause`), nur der Zwischenablage-Verlauf läuft unabhängig davon. `WidgetView` ohne `state` ist die Vorschau und zeigt Beispieldaten, ohne Quellen anzusprechen.
 
+Neue Widgets nutzen `DesignTokens`, `InstrumentFont` und die Bausteine aus `Design/`; die
+Signalfarbe nur über `Signal`; Screenshots mit `--render-widgets`
+(`build/Docky.app/Contents/MacOS/Docky --render-widgets <Ordner>`, zeichnet ohne Daten oder System
+anzufassen).
+
 Widgets haben keine eigenen Gesten. Klickflächen stehen als Rechtecke in `DockyCore` (`MusicWidgetGeometry`), die View zeichnet an denselben Stellen.
 
 **Weitere Oberflächen.** `LauncherController` (Anordnung in `launcher.json`, nicht im Dokument),

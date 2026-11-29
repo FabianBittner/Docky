@@ -34,7 +34,7 @@ struct CalendarWidgetView: View {
             case .split:
                 HStack(spacing: size * 0.06) {
                     dateFace(now).frame(width: size * 0.85)
-                    Rectangle().fill(.primary.opacity(0.15)).frame(width: 1).padding(.vertical, size * 0.14)
+                    Rectangle().fill(.instrument(.line)).frame(width: 1).padding(.vertical, size * 0.14)
                     list(upcoming(now), now: now, showsDay: false)
                 }
             case .dots: dots(now, calendar)
@@ -48,39 +48,46 @@ struct CalendarWidgetView: View {
         )
     }
 
-    private func text(_ string: String, _ scale: CGFloat, _ weight: Font.Weight = .semibold) -> some View {
-        Text(verbatim: string).font(.system(size: size * scale, weight: weight, design: .rounded))
+    private func text(
+        _ string: String, _ role: TypeRole = .caption, _ weight: Font.Weight = .semibold,
+        color: ColorRole = .ink
+    ) -> some View {
+        Text(verbatim: string)
+            .font(InstrumentFont.text(role, tile: size, weight: weight))
+            .foregroundStyle(.instrument(color))
     }
 
     private func dateFace(_ now: Date) -> some View {
-        VStack(spacing: -size * 0.02) {
-            text(now.formatted(.dateTime.weekday(.abbreviated)).uppercased(), 0.16, .bold).foregroundStyle(.red)
-            text(now.formatted(.dateTime.day()), 0.42, .bold).monospacedDigit()
-            text(now.formatted(.dateTime.month(.abbreviated)), 0.15).opacity(0.65)
+        // Ohne Signal: Die ganze Tafel ist heute, es gibt nichts hervorzuheben.
+        VStack(spacing: Spacing.hair.points(tile: size)) {
+            InstrumentLabel(now.formatted(.dateTime.weekday(.abbreviated)), tile: size)
+            BoardDigits(
+                text: now.formatted(.dateTime.day()).filter(\.isNumber),
+                card: CGSize(width: size * 0.29, height: size * 0.44), fontSize: size * 0.36
+            )
+            InstrumentLabel(now.formatted(.dateTime.month(.abbreviated)), tile: size)
         }
     }
 
     private func month(_ now: Date, _ calendar: Calendar) -> some View {
         let grid = CalendarLogic.monthGrid(containing: now, calendar: calendar)
         let today = calendar.component(.day, from: now)
-        let cell = CGSize(width: size * 0.2, height: size * 0.8 / CGFloat(grid.count + 1))
-        return VStack(spacing: 0) {
-            HStack(spacing: 0) {
-                ForEach(Array(CalendarLogic.weekdaySymbols(calendar: calendar).enumerated()), id: \.offset) {
-                    text($0.element, 0.1, .bold).opacity(0.55).frame(width: cell.width, height: cell.height)
-                }
-            }
-            ForEach(Array(grid.enumerated()), id: \.offset) { _, week in
-                HStack(spacing: 0) {
-                    ForEach(Array(week.enumerated()), id: \.offset) { _, day in
-                        text(day.map(String.init) ?? "", 0.105, day == today ? .heavy : .medium)
-                            .monospacedDigit()
-                            .frame(width: cell.width, height: cell.height)
-                            .background { if day == today { Capsule().fill(.red.opacity(0.85)).padding(.horizontal, size * 0.012) } }
-                    }
-                }
-            }
+        let header = CalendarLogic.weekdaySymbols(calendar: calendar).map {
+            CellGrid.Cell(state: .header, text: $0)
         }
+        let days = grid.flatMap { $0 }.map { day -> CellGrid.Cell in
+            guard let day else { return CellGrid.Cell(state: .blank) }
+            return CellGrid.Cell(
+                state: Signal.calendar(day: day, today: today) ? .signal : .plain, text: String(day)
+            )
+        }
+        let cells = header + days
+        return CellGrid(
+            cells: cells, layout: CellLayout(count: cells.count, columns: 7), square: false,
+            fontSize: size * 0.11
+        )
+        .frame(width: size * 1.4, height: size * 0.84)
+        .accessibilityLabel(Text(verbatim: now.formatted(date: .complete, time: .omitted)))
     }
 
     @ViewBuilder private func list(_ events: [CalendarEvent], now: Date, showsDay: Bool) -> some View {
@@ -99,12 +106,12 @@ struct CalendarWidgetView: View {
         HStack(spacing: size * 0.06) {
             Capsule().fill(Color(event.color)).frame(width: size * 0.05)
             if showsDay {
-                text(Self.time(event, now: now, showsDay: true), 0.15).opacity(0.65).monospacedDigit()
-                text(event.title, 0.17)
+                text(Self.time(event, now: now, showsDay: true), .label, color: .secondaryInk).monospacedDigit()
+                text(event.title)
             } else {
                 VStack(alignment: .leading, spacing: 0) {
-                    text(event.title, 0.18)
-                    text(Self.time(event, now: now, showsDay: false), 0.14).opacity(0.65).monospacedDigit()
+                    text(event.title)
+                    text(Self.time(event, now: now, showsDay: false), .label, color: .secondaryInk).monospacedDigit()
                 }
             }
         }
@@ -127,47 +134,38 @@ struct CalendarWidgetView: View {
         )
         return VStack(alignment: .leading, spacing: size * 0.03) {
             HStack {
-                text(String(localized: "calendar.today", bundle: .docky), 0.17, .bold).foregroundStyle(.red)
+                InstrumentLabel(String(localized: "calendar.today", bundle: .docky), tile: size)
                 Spacer()
-                text("\(events.count)", 0.17, .bold).opacity(0.65)
+                InstrumentDigits("\(events.count)", tile: size, role: .caption, weight: .bold)
             }
             if let next = events.first {
                 row(next, now: now, showsDay: false)
             } else {
-                text(String(localized: "calendar.none", bundle: .docky), 0.16).opacity(0.65)
+                text(String(localized: "calendar.none", bundle: .docky), color: .secondaryInk)
             }
         }
         .padding(.horizontal, size * 0.14)
     }
 
     private var empty: some View {
-        text(String(localized: "calendar.none", bundle: .docky), 0.17)
-            .opacity(0.65)
+        text(String(localized: "calendar.none", bundle: .docky), color: .secondaryInk)
             .frame(maxWidth: .infinity)
     }
 
     private func dots(_ now: Date, _ calendar: Calendar) -> some View {
         let progress = CalendarLogic.progress(options.dots, date: now, calendar: calendar)
         let area = CGSize(width: size * 2.15, height: size * 0.6)
-        let columns = CalendarLogic.dotColumns(count: progress.total, aspect: area.width / area.height)
-        let rows = max(1, (progress.total + columns - 1) / columns)
+        // `done` zählt heute mit, die Zelle davor ist also heute.
+        let cells = (0..<progress.total).map { index -> CellGrid.Cell in
+            if Signal.calendar(day: index + 1, today: progress.done) { return CellGrid.Cell(state: .signal) }
+            return CellGrid.Cell(state: index < progress.done ? .on : .off)
+        }
         return VStack(spacing: size * 0.04) {
-            Canvas { context, canvas in
-                let step = min(canvas.width / CGFloat(columns), canvas.height / CGFloat(rows))
-                let left = (canvas.width - step * CGFloat(columns)) / 2
-                for index in 0..<progress.total {
-                    let rect = CGRect(
-                        x: left + CGFloat(index % columns) * step, y: CGFloat(index / columns) * step,
-                        width: step, height: step
-                    ).insetBy(dx: step * 0.16, dy: step * 0.16)
-                    let shading: GraphicsContext.Shading = index == progress.done - 1
-                        ? .color(.red)
-                        : .style(.primary.opacity(index < progress.done ? 0.9 : 0.2))
-                    context.fill(Path(ellipseIn: rect), with: shading)
-                }
-            }
-            .frame(width: area.width, height: area.height)
-            text("\(progress.done) / \(progress.total)", 0.14).opacity(0.65).monospacedDigit()
+            CellGrid(cells: cells, layout: CellLayout(count: progress.total, aspect: area.width / area.height))
+                .frame(width: area.width, height: area.height)
+            InstrumentDigits(
+                "\(progress.done) / \(progress.total)", tile: size, role: .label, color: .secondaryInk
+            )
         }
     }
 
@@ -175,7 +173,7 @@ struct CalendarWidgetView: View {
         VStack(spacing: size * 0.04) {
             Image(systemName: "calendar.badge.exclamationmark").font(.system(size: size * 0.3))
             if options.style.widthFactor > 1 {
-                text(String(localized: access == .denied ? "calendar.denied" : "calendar.allow", bundle: .docky), 0.15)
+                text(String(localized: access == .denied ? "calendar.denied" : "calendar.allow", bundle: .docky), .label)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
             }

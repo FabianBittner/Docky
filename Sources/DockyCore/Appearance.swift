@@ -29,6 +29,30 @@ public struct RGBA: Codable, Hashable, Sendable {
     /// Auf so einer Fläche braucht es dunkle Schrift.
     public var isLight: Bool { luminance > 0.6 }
 
+    /// Relative Helligkeit nach WCAG, aus linearisiertem sRGB.
+    private var relativeLuminance: Double {
+        func linear(_ c: Double) -> Double { c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4) }
+        return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
+    }
+
+    /// Kontrastverhältnis nach WCAG, 1 bis 21. Beide Farben gelten als deckend;
+    /// durchscheinende zuerst mit `composited(over:)` auf ihren Grund legen.
+    public func contrastRatio(to other: RGBA) -> Double {
+        let (a, b) = (relativeLuminance, other.relativeLuminance)
+        return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+    }
+
+    /// Die Farbe, die entsteht, wenn diese über `background` liegt.
+    public func composited(over background: RGBA) -> RGBA {
+        let below = background.alpha * (1 - alpha)
+        let total = alpha + below
+        guard total > 0 else { return RGBA(0, 0, 0, alpha: 0) }
+        func mix(_ top: Double, _ bottom: Double) -> Double { (top * alpha + bottom * below) / total }
+        return RGBA(
+            mix(red, background.red), mix(green, background.green), mix(blue, background.blue), alpha: total
+        )
+    }
+
     /// Farbton (0–1), Sättigung und Helligkeit.
     public var hsl: (hue: Double, saturation: Double, lightness: Double) {
         let high = max(red, green, blue), low = min(red, green, blue)

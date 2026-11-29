@@ -25,23 +25,27 @@ struct GIFWidgetView: View {
         } else {
             VStack(spacing: size * 0.04) {
                 Image(systemName: "photo.badge.plus").font(.system(size: size * 0.32))
-                Text(verbatim: "GIF").font(.system(size: size * 0.15, weight: .bold, design: .rounded))
+                InstrumentLabel("GIF", tile: size)
             }
-            .opacity(0.75)
         }
     }
 }
 
 /// Selbst gezeichnete Katze.
 struct CatWidgetView: View {
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
     let options: CatOptions
     let size: CGFloat
     let isActive: Bool
 
     var body: some View {
         // Zehn Bilder je Sekunde genügen und schonen den Prozessor.
-        TimelineView(.animation(minimumInterval: options.pose == .sleeping ? 0.2 : 0.1, paused: !isActive)) { context in
-            let motion = CatMotion(time: context.date.timeIntervalSinceReferenceDate, pose: options.pose)
+        TimelineView(.animation(
+            minimumInterval: options.pose == .sleeping ? 0.2 : 0.1, paused: !isActive || reducesMotion
+        )) { context in
+            // Bei „Bewegung reduzieren“ ein festes Bild mit offenen Augen.
+            let time = reducesMotion ? 1 : context.date.timeIntervalSinceReferenceDate
+            let motion = CatMotion(time: time, pose: options.pose)
             Canvas { graphics, canvas in
                 var drawing = CatDrawing(graphics: graphics, unit: canvas.height / 100, options: options, motion: motion)
                 drawing.draw(width: canvas.width)
