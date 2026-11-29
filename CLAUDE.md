@@ -33,7 +33,7 @@ Gebaut wird nur mit den Command Line Tools: Das SwiftUI-Makro `@State` ist dort 
 
 ## Architektur
 
-**Datenfluss.** `DockyDocument` (Dock-Einträge und Einstellungen) ist der gesamte persistente Zustand. `AppDelegate` besitzt das eine `AppModel`; die Views ändern per Binding direkt `model.document`. Dessen `didSet` speichert entprellt (500 ms) über `DocumentStore`, beim Beenden schreibt `flush()` synchron. Ziel ist `~/Library/Application Support/Docky/docky.json`.
+**Datenfluss.** `DockyDocument` (Leisten und globale Einstellungen) ist der gesamte persistente Zustand. Jede `DockBar` hat eigene Einträge und `DockBarSettings`; angezeigt wird bisher nur `primaryBar` (die erste), und `items` sowie die Eintragsbefehle des Dokuments wirken auf sie. `AppDelegate` besitzt das eine `AppModel`; die Views ändern per Binding direkt `model.document`. Dessen `didSet` speichert entprellt (500 ms) über `DocumentStore`, beim Beenden schreibt `flush()` synchron. Ziel ist `~/Library/Application Support/Docky/docky.json`.
 
 **Dock.** `DockController` entscheidet über das Fenster (Zeiger, Kürzel, Vollbild, offene Menüs) und fragt dafür `DockVisibility`. `DockState` setzt aus gespeicherten Einträgen und laufenden Apps die `DockEntry`-Liste samt `DockLayout` zusammen; `DockView` zeichnet sie nur. Alle Mausereignisse (Klick, Ziehen, Scrollen, Kontextmenü, Dateien von außen) laufen über `DockContainerView`, deshalb haben die SwiftUI-Views darin keine eigenen Gesten. Entscheidungen gehören als reine Typen nach `DockyCore`. Ordnerfenster (`Folders/`) sind reines AppKit.
 
@@ -70,10 +70,11 @@ nur, wenn der Eintrag im Info.plist steht, und nur auf Wunsch des Benutzers.
 
 **Schema erweitern.** Das Decodieren ist bewusst tolerant, und die Codable-Implementierungen sind von Hand geschrieben:
 
-- Neues Feld in `DockySettings`: auch in `init(from:)` mit Default-Fallback lesen, sonst geht es beim Laden verloren.
+- Neues Feld je Leiste gehört in `DockBarSettings` (samt `CodingKeys`), Globales in `DockySettings`.
+- Neues Feld in `DockySettings` oder `DockBarSettings`: auch in `init(from:)` mit Default-Fallback lesen, sonst geht es beim Laden verloren.
 - Neue Eintragsart: `DockItemKind` plus `CodingKeys`, `TypeName` und beide Codable-Methoden in `DockItem`.
 - Unlesbare Einträge werden beim Laden übersprungen und beim nächsten Speichern damit verworfen. Das trifft auch eine ältere App, die neue Arten bei gleicher Schema-Version liest.
-- Inkompatible Änderung: `DockyDocument.currentSchemaVersion` erhöhen und einen `Migrator.Step` in den Default von `steps` in `Migrator.init` eintragen (`DocumentStore` nutzt `Migrator()` ohne Argumente).
+- Inkompatible Änderung: `DockyDocument.currentSchemaVersion` erhöhen und einen `Migrator.Step` in den Default von `steps` in `Migrator.init` eintragen (`DocumentStore` nutzt `Migrator()` ohne Argumente). Vor dem ersten Überschreiben einer älteren Datei legt `DocumentStore` eine Kopie `docky.v<alt>-backup-<Zeit>.json` an (Status `.migrated`); gelingt das nicht, ist der Status read-only.
 
 **Lokalisierung.** Texte immer mit `bundle: .docky` (`L10n.swift`) laden und in `de.lproj` und `en.lproj` pflegen. `Bundle.module` nicht direkt verwenden, das kann im `.app`-Bundle abstürzen.
 

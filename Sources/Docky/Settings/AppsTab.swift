@@ -15,7 +15,7 @@ struct AppsTab: View {
             }
             .pickerStyle(.inline)
 
-            Toggle(isOn: $model.document.settings.showLabels) {
+            Toggle(isOn: $model.document.primaryBar.settings.showLabels) {
                 Text("apps.showLabels", bundle: .docky)
             }
 

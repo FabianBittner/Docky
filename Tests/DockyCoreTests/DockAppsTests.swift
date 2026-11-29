@@ -101,7 +101,8 @@ private func running(_ name: String) -> RunningApp {
         var item = app("a")
         item.customIcon = "x.png"
         let document = DockyDocument(
-            items: [item], settings: DockySettings(runningApps: .folder, showLabels: true)
+            items: [item], bar: DockBarSettings(showLabels: true),
+            settings: DockySettings(runningApps: .folder)
         )
         let data = try JSONEncoder().encode(document)
         #expect(try JSONDecoder().decode(DockyDocument.self, from: data) == document)

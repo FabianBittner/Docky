@@ -1,6 +1,6 @@
 import Foundation
 
-extension DockyDocument {
+extension DockBar {
     /// Die Apps eines App-Ordners.
     public func folderApps(_ folderID: DockItem.ID) -> [DockItem] {
         guard let item = items.first(where: { $0.id == folderID }),
@@ -80,6 +80,33 @@ extension DockyDocument {
         else { return }
         change(&name, &apps)
         items[index].kind = .appFolder(name: name, apps: apps)
+    }
+}
+
+/// Die Ordnerbefehle des Dokuments wirken auf die Hauptleiste.
+extension DockyDocument {
+    public func folderApps(_ folderID: DockItem.ID) -> [DockItem] {
+        primaryBar.folderApps(folderID)
+    }
+
+    public mutating func merge(_ newApps: [DockItem], into targetID: DockItem.ID, folderName: String) {
+        primaryBar.merge(newApps, into: targetID, folderName: folderName)
+    }
+
+    public mutating func renameFolder(_ folderID: DockItem.ID, to name: String) {
+        primaryBar.renameFolder(folderID, to: name)
+    }
+
+    public mutating func moveInFolder(_ folderID: DockItem.ID, app: DockItem.ID, to index: Int) {
+        primaryBar.moveInFolder(folderID, app: app, to: index)
+    }
+
+    public mutating func removeFromFolder(_ folderID: DockItem.ID, app: DockItem.ID, toDock: Bool) {
+        primaryBar.removeFromFolder(folderID, app: app, toDock: toDock)
+    }
+
+    public mutating func dissolveFolder(_ folderID: DockItem.ID) {
+        primaryBar.dissolveFolder(folderID)
     }
 }
 

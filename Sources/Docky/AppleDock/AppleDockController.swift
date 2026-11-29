@@ -26,8 +26,7 @@ final class AppleDockController {
 
     /// Ist Docky ausgeschaltet, bleibt das Apple-Dock, wie es war.
     private var wanted: AppleDockMode {
-        let settings = model.document.settings
-        return settings.dockEnabled ? settings.appleDock : .parallel
+        model.document.isAnyBarEnabled ? model.document.settings.appleDock : .parallel
     }
 
     /// Reagiert nur auf Änderungen, damit ein Fehler nicht bei jedem Regler erneut erscheint.

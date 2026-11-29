@@ -199,3 +199,31 @@ public struct AppearanceSettings: Codable, Equatable, Sendable {
         self.init(dock: c.tolerant(.dock, SurfaceBackground()), widgets: c.tolerant(.widgets, SurfaceBackground()))
     }
 }
+
+/// Eigenes Aussehen einer Leiste. Der Hintergrund der Widgets bleibt global.
+public struct BarAppearance: Codable, Equatable, Sendable {
+    public var theme: DockTheme
+    public var dock: SurfaceBackground
+
+    public init(theme: DockTheme = .dark, dock: SurfaceBackground = SurfaceBackground()) {
+        self.theme = theme
+        self.dock = dock
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(theme: c.tolerant(.theme, .dark), dock: c.tolerant(.dock, SurfaceBackground()))
+    }
+}
+
+extension DockyDocument {
+    /// Das wirksame Farbschema einer Leiste.
+    public func theme(for bar: DockBar) -> DockTheme {
+        bar.settings.appearance?.theme ?? settings.theme
+    }
+
+    /// Der wirksame Hintergrund einer Leiste.
+    public func dockBackground(for bar: DockBar) -> SurfaceBackground {
+        bar.settings.appearance?.dock ?? settings.appearance.dock
+    }
+}

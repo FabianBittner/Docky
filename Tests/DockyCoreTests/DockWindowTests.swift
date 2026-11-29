@@ -60,11 +60,11 @@ import Testing
 
     @Test func hotKeySettingFallsBackToDefault() throws {
         let invalid = Data(#"{"hotKey": {"keyCode": 2, "modifiers": 0}}"#.utf8)
-        #expect(try JSONDecoder().decode(DockySettings.self, from: invalid).hotKey == .defaultToggleDock)
+        #expect(try JSONDecoder().decode(DockBarSettings.self, from: invalid).hotKey == .defaultToggleDock)
 
-        let custom = DockySettings(hotKey: HotKey(keyCode: 3, modifiers: [.command, .shift]))
+        let custom = DockBarSettings(hotKey: HotKey(keyCode: 3, modifiers: [.command, .shift]))
         let data = try JSONEncoder().encode(custom)
-        #expect(try JSONDecoder().decode(DockySettings.self, from: data) == custom)
+        #expect(try JSONDecoder().decode(DockBarSettings.self, from: data) == custom)
         #expect(HotKey.defaultToggleDock.modifiers.symbols == "⌃⌥⌘")
     }
 }

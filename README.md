@@ -99,7 +99,7 @@ Neubau erneut verlangen.
 Netzzugriffe: Wetter von [Open-Meteo.com](https://open-meteo.com) (Suchbegriff und Koordinaten
 des gewählten Orts) und Cover von Spotify. Sonst nichts.
 
-Die Daten (Dock-Einträge und Einstellungen) liegen in `~/Library/Application Support/Docky/docky.json`.
+Die Daten (Leisten, Dock-Einträge und Einstellungen) liegen in `~/Library/Application Support/Docky/docky.json`.
 Selbst gewählte Symbole, Bilder und GIFs werden daneben kopiert (`Icons/`, `Backgrounds/`,
 `GIFs/`, `LauncherBackgrounds/`, `Wallpapers/`). Daneben liegen auch `launcher.json` (Anordnung),
 `shelf.json` (Ablage), `pomodoro.json`, `countdown.json`, `wallpaper-backup.json` (bisheriges

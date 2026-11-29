@@ -88,12 +88,12 @@ import Testing
     }
 
     @Test func floatingSettingsSurviveSaving() throws {
-        let settings = DockySettings(
+        let settings = DockBarSettings(
             mode: .floating,
             floatingPositions: ["A": DockAnchor(x: 0.2, y: 0.8)],
             floatingScreen: "A"
         )
         let data = try JSONEncoder().encode(settings)
-        #expect(try JSONDecoder().decode(DockySettings.self, from: data) == settings)
+        #expect(try JSONDecoder().decode(DockBarSettings.self, from: data) == settings)
     }
 }

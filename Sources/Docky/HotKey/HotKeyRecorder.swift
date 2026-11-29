@@ -6,7 +6,7 @@ import SwiftUI
 /// Knopf, der nach dem Anklicken das nächste Tastenkürzel übernimmt. Esc bricht ab.
 struct HotKeyRecorder: View {
     @Bindable var model: AppModel
-    var hotKey: WritableKeyPath<DockySettings, HotKey> = \.hotKey
+    var hotKey: WritableKeyPath<DockyDocument, HotKey> = \.primaryBar.settings.hotKey
     var standard = HotKey.defaultToggleDock
 
     private var isRecording: Bool { model.recordingHotKey == hotKey }
@@ -17,18 +17,18 @@ struct HotKeyRecorder: View {
                 isRecording ? stop() : start()
             } label: {
                 if !isRecording {
-                    Text(verbatim: model.document.settings[keyPath: hotKey].displayName)
+                    Text(verbatim: model.document[keyPath: hotKey].displayName)
                 } else {
                     Text("general.hotKey.record", bundle: .docky)
                 }
             }
             Button {
                 stop()
-                model.document.settings[keyPath: hotKey] = standard
+                model.document[keyPath: hotKey] = standard
             } label: {
                 Text("general.hotKey.reset", bundle: .docky)
             }
-            .disabled(model.document.settings[keyPath: hotKey] == standard)
+            .disabled(model.document[keyPath: hotKey] == standard)
         }
         .onDisappear { stop() }
         // Beim Schließen oder Verlassen des Fensters nicht weiter aufnehmen.
@@ -65,7 +65,7 @@ struct HotKeyRecorder: View {
             NSSound.beep()
             return
         }
-        model.document.settings[keyPath: hotKey] = recorded
+        model.document[keyPath: hotKey] = recorded
         stop()
     }
 

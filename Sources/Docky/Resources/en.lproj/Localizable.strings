@@ -17,6 +17,7 @@
 
 "info.version" = "Version";
 "info.dataFile" = "Data file";
+"info.status.migrated %@" = "The data file was converted to a new format. The previous file was kept as “%@”.";
 "info.status.recovered %@" = "The data file was damaged. It was kept as “%@” and Docky started with default values.";
 "info.status.newerVersion" = "The data file was written by a newer version of Docky. It stays unchanged and changes are not saved.";
 "info.status.inaccessible" = "The data file cannot be accessed. It stays unchanged and changes are not saved.";
@@ -387,6 +388,9 @@
 "preset.daylight" = "Daylight";
 "preset.confirm.title" = "Apply preset?";
 "preset.confirm.message" = "Colors and widgets will be replaced. Apps, folders, system items and separators stay.";
+"preset.target" = "Apply to";
+"preset.target.all" = "All bars";
+"bar.defaultName %lld" = "Bar %lld";
 "common.cancel" = "Cancel";
 "tab.launcher" = "Launcher";
 "menu.launcher" = "Open launcher";

@@ -1,6 +1,6 @@
 import Foundation
 
-extension DockyDocument {
+extension DockBar {
     /// Verschiebt einen Eintrag an die Position `index` der fertigen Liste.
     public mutating func moveItem(_ id: DockItem.ID, to index: Int) {
         guard let from = items.firstIndex(where: { $0.id == id }) else { return }
@@ -37,5 +37,24 @@ extension DockyDocument {
 
     public mutating func removeItem(_ id: DockItem.ID) {
         items.removeAll { $0.id == id }
+    }
+}
+
+/// Die Eintragsbefehle des Dokuments wirken auf die Hauptleiste.
+extension DockyDocument {
+    public mutating func moveItem(_ id: DockItem.ID, to index: Int) {
+        primaryBar.moveItem(id, to: index)
+    }
+
+    public mutating func insert(_ newItems: [DockItem], at index: Int) {
+        primaryBar.insert(newItems, at: index)
+    }
+
+    public mutating func addApps(_ newItems: [DockItem], at index: Int) {
+        primaryBar.addApps(newItems, at: index)
+    }
+
+    public mutating func removeItem(_ id: DockItem.ID) {
+        primaryBar.removeItem(id)
     }
 }
