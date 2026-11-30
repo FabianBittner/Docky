@@ -100,6 +100,8 @@ public struct DockItem: Codable, Equatable, Identifiable, Sendable {
                 kind = .widget(.transit(container.tolerant(.options, TransitOptions())))
             case .dispatch:
                 kind = .widget(.dispatch(container.tolerant(.options, DispatchOptions())))
+            case .battery:
+                kind = .widget(.battery(container.tolerant(.options, BatteryOptions())))
             }
         }
     }
@@ -145,6 +147,7 @@ public struct DockItem: Codable, Equatable, Identifiable, Sendable {
             case let .toolbar(options): try container.encode(options, forKey: .options)
             case let .transit(options): try container.encode(options, forKey: .options)
             case let .dispatch(options): try container.encode(options, forKey: .options)
+            case let .battery(options): try container.encode(options, forKey: .options)
             }
         }
     }

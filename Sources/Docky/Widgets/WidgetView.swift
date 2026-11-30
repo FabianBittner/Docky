@@ -78,6 +78,11 @@ struct WidgetView: View {
             TransitWidgetView(options: options, size: size, service: hub?.transit, isActive: isActive)
         case let .dispatch(options):
             DispatchWidgetView(options: options, size: size, service: hub?.dispatch, isActive: isActive)
+        case let .battery(options):
+            BatteryWidgetView(
+                options: options, size: size, service: hub?.battery,
+                settings: context?.model.document.settings.notch.notices ?? NoticeSettings()
+            )
         case .wallpaper:
             WallpaperWidgetView(
                 size: size, settings: context?.model.document.settings.wallpaper ?? WallpaperSettings()
@@ -99,6 +104,7 @@ struct WidgetView: View {
         case .toolbar: String(localized: "widget.toolbar", bundle: .docky)
         case .transit: String(localized: "widget.transit", bundle: .docky)
         case .dispatch: String(localized: "widget.dispatch", bundle: .docky)
+        case .battery: String(localized: "widget.battery", bundle: .docky)
         }
     }
 }

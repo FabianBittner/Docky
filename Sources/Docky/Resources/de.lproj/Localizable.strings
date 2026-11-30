@@ -732,3 +732,29 @@
 "dock.missingScreen.fallback" = "Auf den Hauptbildschirm ausweichen";
 "dock.missingScreen.hide" = "Ausblenden";
 "dock.missingScreen.keepOne" = "Solange das Apple-Dock unterdrückt ist, bleibt mindestens eine Leiste sichtbar.";
+
+/* Akku */
+"widget.battery" = "Akku";
+"battery.noValue" = "keine Angabe";
+"battery.noValue.short" = "k. A.";
+"battery.empty" = "Kein Akku";
+"battery.loading" = "Misst …";
+"battery.charging" = "lädt";
+"battery.onPower" = "am Netz";
+"battery.low" = "niedrig";
+"battery.critical" = "kritisch";
+"battery.calculating" = "wird berechnet";
+"battery.untilEmpty" = "bis leer";
+"battery.untilFull" = "bis voll";
+"battery.noTime" = "Zeit: k. A.";
+"battery.timeToEmpty %@" = "noch %@ h";
+"battery.timeToFull %@" = "voll in %@ h";
+"battery.more %lld" = "+%lld weitere";
+"battery.bluetooth.show" = "Verbundene Bluetooth-Geräte zeigen";
+"battery.bluetooth.hide" = "Bluetooth-Geräte ausblenden";
+"battery.bluetooth.allow" = "Zugriff auf Bluetooth erlauben";
+"battery.bluetooth.denied" = "Kein Zugriff auf Bluetooth. Erlaube ihn in den Systemeinstellungen unter Datenschutz & Sicherheit → Bluetooth.";
+"battery.bluetooth.unavailable" = "Bluetooth steht nur in der gebauten App zur Verfügung.";
+"battery.bluetooth.hint" = "macOS gibt für diese Geräte keinen Akkustand heraus; ohne andere Quelle erscheinen sie mit „keine Angabe“.";
+"battery.thresholds" = "Warnschwellen";
+"battery.thresholds.hint" = "Die Schwellen gelten auch für die Hinweise in der Notch. Der Mac warnt nur ohne Netzteil.";

@@ -15,6 +15,7 @@ private let allKinds: [DockItemKind] = [
     + [
         .widget(.clock(ClockOptions())),
         .widget(.dispatch(DispatchOptions(style: .small, repos: [DispatchRepo("octo/app")!]))),
+        .widget(.battery(BatteryOptions(style: .wide, showsBluetooth: true))),
     ]
 
 @Suite struct DockItemCodingTests {

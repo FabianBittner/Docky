@@ -732,3 +732,29 @@
 "dock.missingScreen.fallback" = "Move to the main display";
 "dock.missingScreen.hide" = "Hide";
 "dock.missingScreen.keepOne" = "While the Apple Dock is suppressed, at least one bar stays visible.";
+
+/* Battery */
+"widget.battery" = "Battery";
+"battery.noValue" = "no data";
+"battery.noValue.short" = "n/a";
+"battery.empty" = "No battery";
+"battery.loading" = "Measuring …";
+"battery.charging" = "charging";
+"battery.onPower" = "on power";
+"battery.low" = "low";
+"battery.critical" = "critical";
+"battery.calculating" = "calculating";
+"battery.untilEmpty" = "until empty";
+"battery.untilFull" = "until full";
+"battery.noTime" = "time: n/a";
+"battery.timeToEmpty %@" = "%@ h left";
+"battery.timeToFull %@" = "full in %@ h";
+"battery.more %lld" = "+%lld more";
+"battery.bluetooth.show" = "Show connected Bluetooth devices";
+"battery.bluetooth.hide" = "Hide Bluetooth devices";
+"battery.bluetooth.allow" = "Allow Bluetooth access";
+"battery.bluetooth.denied" = "No access to Bluetooth. Allow it in System Settings under Privacy & Security → Bluetooth.";
+"battery.bluetooth.unavailable" = "Bluetooth is only available in the built app.";
+"battery.bluetooth.hint" = "macOS reports no battery level for these devices; without another source they show “no data”.";
+"battery.thresholds" = "Warning thresholds";
+"battery.thresholds.hint" = "The thresholds also apply to the notices in the notch. The Mac only warns without a power adapter.";

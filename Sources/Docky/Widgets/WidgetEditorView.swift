@@ -72,6 +72,8 @@ struct WidgetEditorView: View {
                             service: model.widgets.transit,
                             search: model.stopSearch
                         )
+                    case let .battery(options):
+                        BatteryEditor(options: binding(options) { .battery($0) }, model: model)
                     }
                 }
                 .formStyle(.grouped)
@@ -338,6 +340,81 @@ private struct CatEditor: View {
             }
         } label: {
             Text("cat.color", bundle: .docky)
+        }
+    }
+}
+
+private struct BatteryEditor: View {
+    let options: Binding<BatteryOptions>
+    @Bindable var model: AppModel
+
+    var body: some View {
+        let service = model.widgets.battery
+        let notices = $model.document.settings.notch.notices
+        Picker(selection: options.style) {
+            ForEach(BatteryStyle.allCases, id: \.self) { style in
+                Text(verbatim: WidgetTemplate.title(style)).tag(style)
+            }
+        } label: {
+            Text("widget.style", bundle: .docky)
+        }
+        Section {
+            if options.wrappedValue.showsBluetooth {
+                switch service.access {
+                case .granted:
+                    EmptyView()
+                case .undetermined:
+                    Button { service.requestBluetooth() } label: {
+                        Text("battery.bluetooth.allow", bundle: .docky)
+                    }
+                case .denied:
+                    Label {
+                        Text("battery.bluetooth.denied", bundle: .docky)
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle")
+                    }
+                case .unavailable:
+                    Label {
+                        Text("battery.bluetooth.unavailable", bundle: .docky)
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle")
+                    }
+                }
+                Button { options.wrappedValue.showsBluetooth = false } label: {
+                    Text("battery.bluetooth.hide", bundle: .docky)
+                }
+            } else {
+                Button {
+                    options.wrappedValue.showsBluetooth = true
+                    service.requestBluetooth()
+                } label: {
+                    Text("battery.bluetooth.show", bundle: .docky)
+                }
+            }
+        } header: {
+            Text(verbatim: "Bluetooth")
+        } footer: {
+            Text("battery.bluetooth.hint", bundle: .docky)
+        }
+        .onAppear { service.refreshAccess() }
+        // Nach einem Wechsel in die Systemeinstellungen kann sich die Freigabe geändert haben.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            service.refreshAccess()
+        }
+        Section {
+            threshold(notices.lowBattery) { Text("notice.low \($0)", bundle: .docky) }
+            threshold(notices.criticalBattery) { Text("notice.critical \($0)", bundle: .docky) }
+            threshold(notices.accessoryBattery) { Text("notice.accessory \($0)", bundle: .docky) }
+        } header: {
+            Text("battery.thresholds", bundle: .docky)
+        } footer: {
+            Text("battery.thresholds.hint", bundle: .docky)
+        }
+    }
+
+    private func threshold(_ value: Binding<Int>, label: (Int) -> Text) -> some View {
+        Stepper(value: value, in: NoticeSettings.thresholdRange, step: 5) {
+            label(value.wrappedValue)
         }
     }
 }

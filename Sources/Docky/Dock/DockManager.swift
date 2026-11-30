@@ -401,6 +401,7 @@ final class DockManager {
             hideHover(of: source.barID)
             return
         }
+        let model = model
         let widgets = model.widgets
         hoverBar = source.barID
         hover.schedule(
@@ -414,6 +415,8 @@ final class DockManager {
                 AnyView(ProcessDetails(metric: options.metric, top: TopProcesses()))
             case let .transit(options):
                 AnyView(TransitDetails(options: options, service: widgets.transit))
+            case let .battery(options):
+                AnyView(BatteryDetails(options: options, model: model))
             case .clock, .music, .calendar, .pomodoro, .gif, .cat, .wallpaper, .toolbar, .dispatch:
                 nil
             }
@@ -434,6 +437,7 @@ final class DockManager {
         case let .weather(options): options.place.flatMap { model.widgets.weather.report(for: $0) } != nil
         case let .system(options): options.metric == .cpu || options.metric == .ram
         case let .transit(options): options.stop.flatMap { model.widgets.transit.board(for: $0) } != nil
+        case let .battery(options): !options.visible(model.widgets.battery.devices ?? []).isEmpty
         case .clock, .music, .calendar, .pomodoro, .gif, .cat, .wallpaper, .toolbar, .dispatch: false
         }
     }
