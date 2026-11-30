@@ -62,6 +62,12 @@ struct WidgetEditorView: View {
                         WallpaperEditor(model: model)
                     case let .toolbar(options):
                         ToolBarEditor(options: binding(options) { .toolbar($0) })
+                    case let .transit(options):
+                        TransitEditor(
+                            options: binding(options) { .transit($0) },
+                            service: model.widgets.transit,
+                            search: model.stopSearch
+                        )
                     }
                 }
                 .formStyle(.grouped)

@@ -5,6 +5,7 @@ import Foundation
 @MainActor
 final class WidgetHub {
     let weather: WeatherService
+    let transit: TransitService
     let system = SystemMonitor()
     let music = MusicService()
     let calendar = CalendarService()
@@ -20,6 +21,7 @@ final class WidgetHub {
         pomodoro = PomodoroService(fileURL: directory.appending(path: "pomodoro.json"))
         wallpaper = WallpaperService(directory: directory)
         weather = WeatherService(cacheURL: directory.appending(path: "weather.json"))
+        transit = TransitService(cacheURL: directory.appending(path: "transit.json"))
     }
 
     /// Wird bei sichtbarem Dock regelmäßig aufgerufen; jede Quelle entscheidet selbst, ob etwas
@@ -27,6 +29,9 @@ final class WidgetHub {
     func tick(_ widgets: [DockWidget]) {
         weather.refresh(widgets.compactMap {
             if case let .weather(options) = $0 { options.place } else { nil }
+        })
+        transit.refresh(widgets.compactMap {
+            if case let .transit(options) = $0 { options.stop } else { nil }
         })
         widgets.contains { $0.kind == .system } ? system.start() : system.stop()
         var usesMediaKeys = false

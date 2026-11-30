@@ -43,6 +43,7 @@ final class AppModel {
         IconStore(directory: store.fileURL.deletingLastPathComponent().appending(path: "LauncherBackgrounds"))
     }
     @ObservationIgnored let launcherPlaceSearch = PlaceSearch()
+    @ObservationIgnored let stopSearch = StopSearch()
     @ObservationIgnored let notchPlaceSearch = PlaceSearch()
     /// Pegel des Systemtons für Leuchtrand und Player.
     @ObservationIgnored let audioMeter = AudioMeter()
