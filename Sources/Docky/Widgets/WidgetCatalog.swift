@@ -78,6 +78,20 @@ struct WidgetTemplate: Identifiable {
             [WidgetTemplate(id: "wallpaper", kind: kind, title: text("widget.wallpaper"), widget: .wallpaper)]
         case .toolbar:
             [WidgetTemplate(id: "toolbar", kind: kind, title: text("widget.toolbar"), widget: .toolbar(ToolBarOptions()))]
+        case .transit:
+            TransitStyle.allCases.map {
+                WidgetTemplate(
+                    id: "transit.\($0.rawValue)", kind: kind, title: title($0),
+                    widget: .transit(TransitOptions(style: $0))
+                )
+            }
+        }
+    }
+
+    static func title(_ style: TransitStyle) -> String {
+        switch style {
+        case .small: text("style.small")
+        case .wide: text("style.wide")
         }
     }
 
@@ -173,6 +187,7 @@ struct WidgetTemplate: Identifiable {
         case .cat: "cat"
         case .wallpaper: "photo.on.rectangle"
         case .toolbar: "switch.2"
+        case .transit: "tram.fill"
         }
     }
 

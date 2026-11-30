@@ -596,3 +596,31 @@
 "player.glow.privacy" = "Docky berechnet daraus nur die Lautstärke auf diesem Mac. Ton wird nie gespeichert oder gesendet.";
 "music.open %@" = "%@ öffnen";
 "dock.position.hint" = "Links und rechts stehen die Einträge untereinander; der breiteste bestimmt die Breite des Docks.";
+
+/* Abfahrten */
+"widget.transit" = "Abfahrten";
+"style.small" = "Klein";
+"style.wide" = "Breit";
+"transit.stop" = "Haltestelle";
+"transit.search" = "Haltestelle suchen …";
+"transit.searchButton" = "Suchen";
+"transit.searching" = "Suche …";
+"transit.noResults" = "Keine Haltestelle gefunden.";
+"transit.searchFailed" = "Die Suche ist fehlgeschlagen. Der Dienst oder die Netzverbindung ist nicht erreichbar.";
+"transit.chooseStop" = "Haltestelle wählen";
+"transit.loading" = "Lädt …";
+"transit.unavailable" = "Dienst nicht erreichbar";
+"transit.none" = "Keine Abfahrten";
+"transit.cancelled" = "Fällt aus";
+"transit.min" = "min";
+"transit.unreachable" = "zu Fuß nicht mehr zu schaffen";
+"transit.updated %@" = "Stand %@";
+"transit.platform %@" = "Gleis %@";
+"transit.walk" = "Fußweg";
+"transit.minutes %lld" = "%lld min";
+"transit.lines" = "Linien";
+"transit.directions" = "Richtungen";
+"transit.filter.waiting" = "Linien und Richtungen stehen zur Wahl, sobald Abfahrten geladen sind.";
+"transit.filter.hint" = "Zur Wahl steht, was in den nächsten 90 Minuten fährt. Eine Linie oder Richtung bleibt immer gewählt.";
+"transit.source" = "Daten: VBB via transport.rest (inoffiziell)";
+"transit.privacy" = "Abfahrten von v6.vbb.transport.rest, einem inoffiziellen Dienst mit Daten des VBB, der jederzeit ausfallen kann. Dorthin werden der Suchbegriff und die gewählte Haltestelle übertragen.";

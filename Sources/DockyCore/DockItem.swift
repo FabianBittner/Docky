@@ -96,6 +96,8 @@ public struct DockItem: Codable, Equatable, Identifiable, Sendable {
                 kind = .widget(.wallpaper)
             case .toolbar:
                 kind = .widget(.toolbar(container.tolerant(.options, ToolBarOptions())))
+            case .transit:
+                kind = .widget(.transit(container.tolerant(.options, TransitOptions())))
             }
         }
     }
@@ -139,6 +141,7 @@ public struct DockItem: Codable, Equatable, Identifiable, Sendable {
             case let .cat(options): try container.encode(options, forKey: .options)
             case .wallpaper: break
             case let .toolbar(options): try container.encode(options, forKey: .options)
+            case let .transit(options): try container.encode(options, forKey: .options)
             }
         }
     }

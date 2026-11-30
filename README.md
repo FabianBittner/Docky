@@ -6,7 +6,8 @@ Vollbild-Launcher und eine Notch. Funktional angelehnt an bekannte Launcher-Apps
 ## Umfang
 - Dock: Basis, Anordnen, frei schwebend, Umgang mit dem Apple-Dock, Apps, Ordner, Dateien, Systemelemente
 - Aussehen: Hintergründe, Farbpaletten, Presets
-- Widgets: Uhr, Wetter, System, Musik, Kalender, Pomodoro, GIF, Katzen, Hintergrundbild, Tool-Bar
+- Widgets: Uhr, Wetter, System, Musik, Kalender, Pomodoro, GIF, Katzen, Hintergrundbild, Tool-Bar,
+  Abfahrten (VBB)
 - Zwischenablage-Verlauf und Screenshots
 - Vollbild-Launcher: Raster, Ordner, Kategorien, Suche, Rechner, Emoji, Aussehen, Widgets
 - Notch bzw. Pille: Widgets, Ablage mit AirDrop, Zwischenablage, Timer, Musik, Hinweise
@@ -97,11 +98,13 @@ Neubau erneut verlangen.
 | Aus anderen Apps einsetzen | Verlauf der Zwischenablage |
 
 Netzzugriffe: Wetter von [Open-Meteo.com](https://open-meteo.com) (Suchbegriff und Koordinaten
-des gewählten Orts) und Cover von Spotify. Sonst nichts.
+des gewählten Orts), Abfahrten von [v6.vbb.transport.rest](https://v6.vbb.transport.rest)
+(inoffizieller Dienst; Suchbegriff und gewählte Haltestelle) und Cover von Spotify. Sonst nichts.
 
 Die Daten (Leisten, Dock-Einträge und Einstellungen) liegen in `~/Library/Application Support/Docky/docky.json`.
 Selbst gewählte Symbole, Bilder und GIFs werden daneben kopiert (`Icons/`, `Backgrounds/`,
 `GIFs/`, `LauncherBackgrounds/`, `Wallpapers/`). Daneben liegen auch `launcher.json` (Anordnung),
 `shelf.json` (Ablage), `pomodoro.json`, `countdown.json`, `wallpaper-backup.json` (bisheriges
-Schreibtischbild), der Wetter-Zwischenspeicher `weather.json` und der Verlauf in `Clipboard/`.
+Schreibtischbild), die Zwischenspeicher `weather.json` und `transit.json` (Wetter, Abfahrten) und
+der Verlauf in `Clipboard/`.
 Eine beschädigte Datei wird als `docky.corrupt-<Zeitstempel>.json` daneben aufgehoben.

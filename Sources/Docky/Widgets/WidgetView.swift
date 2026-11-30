@@ -74,6 +74,8 @@ struct WidgetView: View {
                 options: options, size: size, controls: hub?.controls,
                 isPlaying: hub?.music.current?.isPlaying == true
             )
+        case let .transit(options):
+            TransitWidgetView(options: options, size: size, service: hub?.transit, isActive: isActive)
         case .wallpaper:
             WallpaperWidgetView(
                 size: size, settings: context?.model.document.settings.wallpaper ?? WallpaperSettings()
@@ -93,6 +95,7 @@ struct WidgetView: View {
         case .cat: String(localized: "widget.cat", bundle: .docky)
         case .wallpaper: String(localized: "widget.wallpaper", bundle: .docky)
         case .toolbar: String(localized: "widget.toolbar", bundle: .docky)
+        case .transit: String(localized: "widget.transit", bundle: .docky)
         }
     }
 }
