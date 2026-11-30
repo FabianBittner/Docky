@@ -43,7 +43,11 @@ struct SettingsView: View {
                 }
             InfoTab(model: model)
                 .tabItem {
-                    Label { Text("tab.info", bundle: .docky) } icon: { Image(systemName: "info.circle") }
+                    Label {
+                        Text("tab.info", bundle: .docky)
+                    } icon: {
+                        Image(systemName: model.updates.isUpdateAvailable ? "arrow.down.circle.fill" : "info.circle")
+                    }
                 }
         }
         .frame(width: 840, height: 600)

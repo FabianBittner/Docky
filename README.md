@@ -28,6 +28,7 @@ Benötigt macOS 15 oder neuer und Swift 6 (Xcode oder Command Line Tools).
 swift build              # Debug-Build
 swift test               # Tests
 scripts/build-app.sh     # erzeugt build/Docky.app (Release, ad-hoc signiert)
+scripts/build-app.sh ~/Applications/Docky.app   # an einen anderen Ort, der Name endet auf .app
 open build/Docky.app
 ```
 
@@ -62,6 +63,21 @@ den Dock-Eintrag oder mit ⌃⌥⌘V.
 Unter Einstellungen → Aussehen stehen Hintergründe, Farbpaletten und Presets, dazu das
 Hintergrundbild für den Schreibtisch. Solange es eingeschaltet ist, setzt Docky es beim Start,
 bei geänderten Bildschirmen und auf Wunsch stündlich neu, auch ohne das Widget im Dock.
+
+## Aktualisieren
+Docky merkt sich beim Bauen den Quellordner und den Commit. Beim Start, stündlich und nach dem
+Ruhezustand (falls überfällig) holt es `origin/main`. Fehlen der laufenden App Commits, erscheint
+unter Einstellungen → Info „Aktualisieren und neu starten“, und der Reiter bekommt ein anderes
+Symbol. Dort lässt sich auch von Hand prüfen. Installiert wird nur auf Klick: Docky spult `main`
+im Quellordner vor, baut nach `build/update/Docky.app`, prüft das Ergebnis, beendet sich, tauscht
+die laufende App an ihrem Ort aus und öffnet sie wieder. Scheitert etwas, bleibt die bisherige
+App erhalten bzw. wird wiederhergestellt.
+
+Voraussetzungen: Der Quellordner ist ein Git-Checkout auf `main` ohne nicht committete Änderungen,
+`git fetch` gelingt ohne Rückfrage (SSH-Schlüssel im Agenten oder gespeicherte Zugangsdaten) und
+der Ordner der App ist beschreibbar. Docky verwirft, stasht oder überschreibt nichts und wechselt
+keinen Branch. Wird der Quellordner verschoben, einmal neu bauen. Bei `swift run` fehlt die
+Funktion. Weil jeder Neubau neu ad-hoc signiert ist, kann macOS danach Freigaben erneut verlangen.
 
 ## Launcher
 Öffnet mit ⌘4, über die Menüleiste, einen Dock-Eintrag oder eine Bildschirmecke (Einstellungen →
@@ -99,7 +115,8 @@ Neubau erneut verlangen.
 
 Netzzugriffe: Wetter von [Open-Meteo.com](https://open-meteo.com) (Suchbegriff und Koordinaten
 des gewählten Orts), Abfahrten von [v6.vbb.transport.rest](https://v6.vbb.transport.rest)
-(inoffizieller Dienst; Suchbegriff und gewählte Haltestelle) und Cover von Spotify. Sonst nichts.
+(inoffizieller Dienst; Suchbegriff und gewählte Haltestelle), Cover von Spotify und stündlich
+`git fetch` gegen das `origin` des Quellordners (siehe [Aktualisieren](#aktualisieren)). Sonst nichts.
 
 Die Daten (Leisten, Dock-Einträge und Einstellungen) liegen in `~/Library/Application Support/Docky/docky.json`.
 Selbst gewählte Symbole, Bilder und GIFs werden daneben kopiert (`Icons/`, `Backgrounds/`,

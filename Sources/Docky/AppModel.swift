@@ -70,6 +70,9 @@ final class AppModel {
 
     @ObservationIgnored let appearanceState = AppearanceState()
 
+    /// Sucht neue Stände und installiert sie auf Wunsch.
+    let updates = UpdateService()
+
     /// Datenquellen der Widgets.
     @ObservationIgnored private(set) lazy var widgets: WidgetHub = {
         let hub = WidgetHub(directory: store.fileURL.deletingLastPathComponent())

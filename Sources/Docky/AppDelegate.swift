@@ -34,6 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.showPlayer = { [weak player] in player?.open() }
         notch = NotchController(model: model)
         terminateOnSignals()
+        model.updates.start()
     }
 
     /// Auch bei `kill` oder Ctrl+C regulär beenden, damit das Apple-Dock zurückgesetzt wird.
@@ -78,5 +79,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         model.flush()
+        // Bricht Suche und Bau ab. Der Helfer für den Tausch läuft weiter.
+        model.updates.cancel()
     }
 }

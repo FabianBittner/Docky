@@ -24,6 +24,7 @@ swift test                                    # alle Tests (Swift Testing, nicht
 swift test --filter DocumentStoreTests        # eine Suite
 swift test --filter DocumentStoreTests/unknownItemTypeIsSkipped   # ein Test
 scripts/build-app.sh                          # build/Docky.app (Release, ad-hoc signiert)
+scripts/build-app.sh <Ziel.app>               # an einen anderen Ort
 open build/Docky.app
 ```
 
@@ -53,12 +54,23 @@ Widgets haben keine eigenen Gesten. Klickflächen stehen als Rechtecke in `Docky
 `AppModel.observe`. `WidgetView` zeigt Widgets in allen dreien; ihre Daten kommen aus dem
 `WidgetContext`.
 
+**Aktualisieren.** `UpdateService` (`model.updates`) hält den Zustand und den Zeitplan. `Updater`
+vergleicht den ins Info.plist geschriebenen Commit (`DockyCommit`) mit `origin/main`, spult im
+Quellordner (`DockySourcePath`) vor und baut nach `build/update/Docky.app`; Befehle laufen über
+`CommandRunner`. `BundleReplacer` startet ein Shell-Skript, das auf das Ende von Docky wartet und
+das Bundle tauscht. Beendet wird nur über `NSApp.terminate`, damit das Apple-Dock zurückgesetzt wird.
+
 **Systemzustand** ändern außer dem Apple-Dock nur `WallpaperManager` (sichert vorher das
-Schreibtischbild) und die Tool-Bar. Zum Ausprobieren `WallpaperService(directory:desktop:)` mit
+Schreibtischbild), die Tool-Bar und das Aktualisieren (Quellordner und laufendes Bundle). Zum Ausprobieren `WallpaperService(directory:desktop:)` mit
 einem Ersatz verwenden.
 
 **Berechtigungen.** Neue brauchen einen Begründungstext in `scripts/build-app.sh`; der Code fragt
 nur, wenn der Eintrag im Info.plist steht, und nur auf Wunsch des Benutzers.
+
+**Aktualisieren ausprobieren** nur mit einem temporären Klon (Branch `main`, `origin` ein lokales
+Bare-Repository), nie mit dem eigenen Checkout oder einem Worktree davon. `BundleReplacer` mit einer
+Kopie des Bundles, eigenem `opener` und einer kurzlebigen Prozessnummer. Eine zweite laufende Docky
+verändert echtes Apple-Dock und Datendatei; nur nach Rückfrage.
 
 **Musik** läuft nur über `MusicProvider`. Player werden nie ungefragt gestartet oder nach Berechtigung gefragt (`MusicService.connect` ist die einzige Stelle).
 

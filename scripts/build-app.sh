@@ -1,12 +1,41 @@
 #!/usr/bin/env bash
 # Baut build/Docky.app (Release, ad-hoc signiert).
+# Aufruf: build-app.sh [Ziel.app] — ein relativer Pfad gilt ab dem aktuellen Ordner.
 set -euo pipefail
 
+# Das Ziel wird vorab gelöscht, deshalb nur ein Pfad, der wirklich ein App-Bundle benennt.
+APP=""
+if [ "$#" -gt 1 ]; then
+    echo "Aufruf: $0 [Ziel.app]" >&2
+    exit 2
+elif [ "$#" -eq 1 ]; then
+    case "$1" in
+        .app | */.app) echo "Ungültiges Ziel (muss auf Name.app enden): $1" >&2; exit 2 ;;
+        /*.app) APP="$1" ;;
+        *.app) APP="$PWD/$1" ;;
+        *) echo "Ungültiges Ziel (muss auf Name.app enden): $1" >&2; exit 2 ;;
+    esac
+fi
+
 cd "$(dirname "$0")/.."
+SOURCE_DIR="$(pwd -P)"
+APP="${APP:-build/Docky.app}"
 
 VERSION="0.1.0"
 BUILD_NUMBER="1"
-APP="build/Docky.app"
+
+# Für „Aktualisieren“: woher gebaut wurde und welcher Stand.
+xml_escape() {
+    printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'
+}
+SOURCE_ENTRIES="    <key>DockySourcePath</key>
+    <string>$(xml_escape "$SOURCE_DIR")</string>"
+# Nur das eigene Repository zählt, nicht ein zufällig übergeordnetes. Ohne Git fehlt der Eintrag.
+if [ -e .git ] && COMMIT="$(git rev-parse --verify HEAD 2>/dev/null)"; then
+    SOURCE_ENTRIES="$SOURCE_ENTRIES
+    <key>DockyCommit</key>
+    <string>$COMMIT</string>"
+fi
 
 swift build -c release
 BIN_DIR="$(swift build -c release --show-bin-path)"
@@ -33,6 +62,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <string>$VERSION</string>
     <key>CFBundleVersion</key>
     <string>$BUILD_NUMBER</string>
+$SOURCE_ENTRIES
     <key>CFBundleDevelopmentRegion</key>
     <string>de</string>
     <key>CFBundleLocalizations</key>
