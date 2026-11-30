@@ -14,21 +14,25 @@ final class WidgetWindows {
         self.model = model
     }
 
-    /// - Parameter index: Hier werden neue Widgets eingefügt, sonst am Ende.
-    func showGallery(at index: Int? = nil) {
-        gallery.insertIndex = index ?? model.document.items.count
+    /// - Parameters:
+    ///   - bar: Dorthin kommen neue Widgets, ohne Angabe in die Hauptleiste.
+    ///   - index: Hier werden sie eingefügt, sonst am Ende.
+    func showGallery(bar: DockBar.ID? = nil, at index: Int? = nil) {
+        let target = bar.flatMap { model.document.bar(id: $0) } ?? model.document.primaryBar
+        gallery.bar = target.id
+        gallery.insertIndex = index ?? target.items.count
         gallery.lastAdded = nil
         let window = galleryWindow
             ?? makeWindow(
-                WidgetGalleryView(model: model, gallery: gallery) { [weak self] in self?.edit($0) },
+                WidgetGalleryView(model: model, gallery: gallery) { [weak self] in self?.edit($1, bar: $0) },
                 title: "gallery.title"
             )
         galleryWindow = window
         show(window)
     }
 
-    func edit(_ id: DockItem.ID) {
-        let view = WidgetEditorView(model: model, itemID: id, search: PlaceSearch())
+    func edit(_ id: DockItem.ID, bar: DockBar.ID) {
+        let view = WidgetEditorView(model: model, bar: bar, itemID: id, search: PlaceSearch())
         if let editorWindow {
             editorWindow.contentViewController = NSHostingController(rootView: view)
             show(editorWindow)

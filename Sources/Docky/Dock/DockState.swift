@@ -2,7 +2,7 @@ import DockyCore
 import Foundation
 import Observation
 
-/// Was das Dock gerade zeigt: Einträge, Maße, Scrollstand und laufende Ziehvorgänge.
+/// Was eine Leiste gerade zeigt: Einträge, Maße, Scrollstand und laufende Ziehvorgänge.
 @MainActor @Observable
 final class DockState {
     struct Drag: Equatable {
@@ -18,78 +18,109 @@ final class DockState {
     }
 
     let model: AppModel
+    let barID: DockBar.ID
     private(set) var entries: [DockEntry] = []
     private(set) var layout = DockLayout(isSeparator: [], iconSize: 48, maxLength: 0, autoFit: false)
     private(set) var scrollOffset: CGFloat = 0
     /// Platz des Ziehgriffs vor den Einträgen (links bzw. oben), nur im schwebenden Modus.
     private(set) var handleLength: CGFloat = 0
     private(set) var drag: Drag?
-    /// Das Dock ist zu sehen; sonst ruhen alle Aktualisierungen.
+    /// Die Leiste ist zu sehen; sonst ruhen alle Aktualisierungen.
     private(set) var isVisible = false
-    let systemTiles = SystemTiles()
+    let systemTiles: SystemTiles
     var widgets: WidgetHub { model.widgets }
-    @ObservationIgnored private var refreshTimer: Timer?
     /// Eintrag, mit dem gerade herangezogene Dateien geöffnet würden.
     var dropTarget: DockEntry.ID?
     /// Eintrag unter dem Zeiger.
     var hovered: DockEntry.ID?
     private(set) var runningApps: [RunningApp] = []
     @ObservationIgnored private var screenSize = CGSize.zero
+    /// Höchstlänge, die die Anordnung zuteilt; `nil` ohne Begrenzung.
+    @ObservationIgnored private var allottedLength: CGFloat?
 
-    init(model: AppModel) {
+    init(model: AppModel, barID: DockBar.ID, systemTiles: SystemTiles) {
         self.model = model
+        self.barID = barID
+        self.systemTiles = systemTiles
     }
 
-    /// Größe des ganzen Docks samt Griff.
-    var size: CGSize {
-        isVertical
-            ? CGSize(width: layout.size.width, height: layout.size.height + handleLength)
-            : CGSize(width: layout.size.width + handleLength, height: layout.size.height)
+    /// Eine entfernte Leiste ist leer.
+    var bar: DockBar? { model.document.bar(id: barID) }
+    var settings: DockBarSettings { bar?.settings ?? DockBarSettings() }
+    var items: [DockItem] { bar?.items ?? [] }
+
+    /// Ändert diese Leiste.
+    func updateBar(_ change: (inout DockBar) -> Void) {
+        model.document.updateBar(id: barID, change)
     }
+
+    /// Größe der ganzen Leiste samt Griff.
+    var size: CGSize { size(of: layout) }
 
     var isVertical: Bool { layout.isVertical }
 
     private static let handle: CGFloat = 16
+    /// So viele Symbole kleinster Größe bleiben auch bei Platzmangel sichtbar.
+    private static let minimumIcons: CGFloat = 3
 
-    func update(screenSize: CGSize) {
+    private func size(of layout: DockLayout) -> CGSize {
+        layout.isVertical
+            ? CGSize(width: layout.size.width, height: layout.size.height + handleLength)
+            : CGSize(width: layout.size.width + handleLength, height: layout.size.height)
+    }
+
+    /// Wunschmaße auf einem Bildschirm, unabhängig von der Zuteilung.
+    func demand(on screenSize: CGSize) -> (length: CGFloat, minLength: CGFloat, thickness: CGFloat) {
+        let layout = makeLayout(screenSize: screenSize, allotted: nil)
+        let size = size(of: layout)
+        let length = layout.isVertical ? size.height : size.width
+        let icons = Self.minimumIcons
+        let minimum = handleLength + 2 * DockLayout.padding
+            + icons * CGFloat(DockBarSettings.iconSizeRange.lowerBound) + (icons - 1) * DockLayout.spacing
+        return (length, min(minimum, length), layout.isVertical ? size.width : size.height)
+    }
+
+    func update(screenSize: CGSize, allottedLength: CGFloat?) {
         self.screenSize = screenSize
+        self.allottedLength = allottedLength
         relayout()
     }
 
     func setVisible(_ visible: Bool) {
         guard visible != isVisible else { return }
         isVisible = visible
-        refreshTimer?.invalidate()
-        refreshTimer = nil
         guard visible else {
             hovered = nil
-            widgets.pause()
+            release()
             return
         }
         refresh()
-        let timer = Timer(timeInterval: 5, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.refresh() }
-        }
-        RunLoop.main.add(timer, forMode: .common)
-        refreshTimer = timer
     }
 
-    /// Alles, was nur bei sichtbarem Dock aktuell sein muss.
+    /// Meldet den Bedarf an Widgets und Kacheln ab.
+    func release() {
+        widgets.pause(consumer: .bar(barID))
+        systemTiles.remove(barID)
+    }
+
+    /// Alles, was nur bei sichtbarer Leiste aktuell sein muss.
     func refresh() {
         guard isVisible else { return }
         refreshTiles()
-        widgets.tick(entries.compactMap(\.widget))
+        widgets.tick(entries.compactMap(\.widget), consumer: .bar(barID))
     }
 
     func refreshTiles() {
+        guard isVisible else { return }
         systemTiles.refresh(
+            for: barID,
             downloads: entries.contains { $0.system == .downloads },
             trash: entries.contains { $0.system == .trash }
         )
     }
 
-    /// Die Breite eines Widgets hat sich geändert.
-    func widgetsChanged() {
+    /// Die Einträge oder ihre Breiten haben sich geändert.
+    func reload() {
         relayout()
     }
 
@@ -99,8 +130,7 @@ final class DockState {
     }
 
     private func relayout() {
-        let settings = model.document.primaryBar.settings
-        var items = model.document.items
+        var items = items
         // Während des Ziehens die künftige Reihenfolge zeigen.
         if let drag, let from = items.firstIndex(where: { $0.id == drag.id }) {
             let item = items.remove(at: from)
@@ -108,17 +138,30 @@ final class DockState {
         }
         let display = model.document.settings.runningApps
         entries = DockEntry.entries(items: items, running: runningApps, display: display)
-        let isVertical = settings.position != .bottom
         handleLength = settings.mode == .floating ? Self.handle : 0
-        layout = DockLayout(
-            widthFactors: entries.map { $0.widthFactor(hasTrack: widgets.music.current != nil) },
-            iconSize: settings.iconSize,
-            maxLength: (isVertical ? screenSize.height : screenSize.width) * settings.maxLength - handleLength,
-            autoFit: settings.autoFit,
-            showLabels: settings.showLabels,
-            isVertical: isVertical
-        )
+        layout = makeLayout(screenSize: screenSize, allotted: allottedLength)
         scrollOffset = layout.clampedScrollOffset(scrollOffset)
+    }
+
+    private func makeLayout(screenSize: CGSize, allotted: CGFloat?) -> DockLayout {
+        let settings = settings
+        let isVertical = !settings.position.isHorizontal
+        let configured = (isVertical ? screenSize.height : screenSize.width) * settings.maxLength
+        func layout(maxLength: CGFloat) -> DockLayout {
+            DockLayout(
+                widthFactors: entries.map { $0.widthFactor(hasTrack: widgets.music.current != nil) },
+                iconSize: settings.iconSize,
+                maxLength: max(maxLength - handleLength, 0),
+                autoFit: settings.autoFit,
+                showLabels: settings.showLabels,
+                isVertical: isVertical
+            )
+        }
+        let wanted = layout(maxLength: configured)
+        // Nur kürzen, wenn weniger zugeteilt ist, als die Leiste sein will.
+        let size = size(of: wanted)
+        guard let allotted, allotted < (isVertical ? size.height : size.width) else { return wanted }
+        return layout(maxLength: allotted)
     }
 
     func scroll(by delta: CGFloat) {
@@ -145,7 +188,7 @@ final class DockState {
 
     /// Stelle unter den gespeicherten Einträgen, an der etwas bei `position` eingefügt würde.
     func insertionIndex(at position: CGFloat) -> Int {
-        min(layout.insertionIndex(at: contentPosition(position)), model.document.items.count)
+        min(layout.insertionIndex(at: contentPosition(position)), items.count)
     }
 
     // MARK: - Verschieben
@@ -166,7 +209,7 @@ final class DockState {
         // Mit der Mitte des gezogenen Eintrags an den übrigen gespeicherten messen.
         let center = contentPosition(position) - drag.grabOffset
             + layout.along(layout.frames[current]).width / 2
-        let items = model.document.items
+        let items = items
         let isApp = items.first { $0.id == drag.id }?.isApp == true
         let pinned = entries.prefix(items.count)
         let result = DockDragResolver.resolve(
@@ -190,11 +233,10 @@ final class DockState {
         guard let drag else { return }
         self.drag = nil
         if commit {
-            let items = model.document.items
             if let target = drag.mergeTarget, let item = items.first(where: { $0.id == drag.id }) {
-                model.document.merge([item], into: target, folderName: AppActions.newFolderName)
+                updateBar { $0.merge([item], into: target, folderName: AppActions.newFolderName) }
             } else {
-                model.document.moveItem(drag.id, to: drag.index)
+                updateBar { $0.moveItem(drag.id, to: drag.index) }
             }
         }
         relayout()

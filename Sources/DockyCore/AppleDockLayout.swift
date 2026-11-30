@@ -19,6 +19,12 @@ public struct AppleDockInfo: Equatable, Sendable {
     /// Wie weit das Apple-Dock beim Einblenden ungefähr in den Bildschirm ragt.
     public var revealedThickness: CGFloat { tileSize + Self.chrome }
 
+    /// Die Seite aus den Einstellungen des Apple-Docks. Oben kennt es nicht.
+    public static func edge(orientation: String?) -> DockPosition {
+        let position = orientation.flatMap(DockPosition.init) ?? .bottom
+        return position == .top ? .bottom : position
+    }
+
     /// So viel Platz lässt Docky unten frei, wenn beide Docks parallel laufen.
     public func reservedBottom(screen: CGRect, visible: CGRect, isSuppressed: Bool) -> CGFloat {
         reserved(at: .bottom, screen: screen, visible: visible, isSuppressed: isSuppressed)
@@ -33,6 +39,8 @@ public struct AppleDockInfo: Equatable, Sendable {
         case .bottom: visible.minY - screen.minY
         case .left: visible.minX - screen.minX
         case .right: screen.maxX - visible.maxX
+        // Oben liegt nie ein Apple-Dock.
+        case .top: CGFloat(0)
         }
         return max(taken, 0)
     }
@@ -53,6 +61,7 @@ public struct AppleDockInfo: Equatable, Sendable {
         case .bottom: point.y <= screen.minY + distance
         case .left: point.x <= screen.minX + distance
         case .right: point.x >= screen.maxX - distance
+        case .top: false
         }
     }
 }

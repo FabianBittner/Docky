@@ -6,7 +6,8 @@ import SwiftUI
 final class GalleryState {
     /// `nil` zeigt alle Arten.
     var category: WidgetKind?
-    /// Stelle im Dock, an der das nächste Widget landet.
+    /// Leiste und Stelle darin, an der das nächste Widget landet.
+    var bar: DockBar.ID?
     var insertIndex = 0
     var lastAdded: String?
 }
@@ -16,7 +17,7 @@ struct WidgetGalleryView: View {
     let model: AppModel
     @Bindable var gallery: GalleryState
     /// Für Widgets, die ohne weitere Angaben leer blieben.
-    let edit: (DockItem.ID) -> Void
+    let edit: (DockBar.ID, DockItem.ID) -> Void
 
     var body: some View {
         HStack(spacing: 0) {
@@ -100,10 +101,12 @@ struct WidgetGalleryView: View {
     }
 
     private func add(_ template: WidgetTemplate) {
-        let index = min(gallery.insertIndex, model.document.items.count)
+        // Ist die Leiste inzwischen weg, nimmt die Hauptleiste das Widget.
+        let bar = gallery.bar.flatMap { model.document.bar(id: $0) } ?? model.document.primaryBar
+        let index = min(gallery.insertIndex, bar.items.count)
         let item = DockItem(kind: .widget(template.widget))
-        model.document.insert([item], at: index)
-        if template.widget.needsSetup { edit(item.id) }
+        model.document.updateBar(id: bar.id) { $0.insert([item], at: index) }
+        if template.widget.needsSetup { edit(bar.id, item.id) }
         gallery.insertIndex = index + 1
         gallery.lastAdded = template.id
     }

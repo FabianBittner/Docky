@@ -73,6 +73,7 @@ final class AppModel {
     }
 
     @ObservationIgnored let appearanceState = AppearanceState()
+    @ObservationIgnored let dockTabState = DockTabState()
 
     /// Sucht neue Stände und installiert sie auf Wunsch.
     let updates = UpdateService()
@@ -82,8 +83,10 @@ final class AppModel {
         let hub = WidgetHub(directory: store.fileURL.deletingLastPathComponent())
         hub.pomodoro.settings = { [weak self] in self?.document.settings.pomodoro ?? PomodoroSettings() }
         hub.dispatch.isConfigured = { [weak self] repo in
-            self?.document.items.contains {
-                if case let .widget(.dispatch(options)) = $0.kind { options.repos.contains(repo) } else { false }
+            self?.document.bars.contains { bar in
+                bar.items.contains {
+                    if case let .widget(.dispatch(options)) = $0.kind { options.repos.contains(repo) } else { false }
+                }
             } ?? false
         }
         return hub

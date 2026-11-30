@@ -99,7 +99,7 @@ enum AppActions {
     }
 
     /// Fragt nach Ordnern und heftet sie vor dem Eintrag an `index` an.
-    static func chooseFolders(for model: AppModel, at index: Int) {
+    static func chooseFolders(for model: AppModel, bar: DockBar.ID, at index: Int) {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
@@ -107,11 +107,12 @@ enum AppActions {
         panel.prompt = String(localized: "panel.add", bundle: .docky)
         NSApp.activate()
         guard panel.runModal() == .OK else { return }
-        model.document.insert(panel.urls.compactMap(DockItem.folder(at:)), at: index)
+        let folders = panel.urls.compactMap(DockItem.folder(at:))
+        model.document.updateBar(id: bar) { $0.insert(folders, at: index) }
     }
 
     /// Fragt nach Apps für einen App-Ordner.
-    static func chooseApps(forFolder folderID: DockItem.ID, model: AppModel) {
+    static func chooseApps(forFolder folderID: DockItem.ID, bar: DockBar.ID, model: AppModel) {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.applicationBundle]
         panel.allowsMultipleSelection = true
@@ -119,10 +120,11 @@ enum AppActions {
         panel.prompt = String(localized: "panel.add", bundle: .docky)
         NSApp.activate()
         guard panel.runModal() == .OK else { return }
-        model.document.merge(panel.urls.compactMap(DockItem.app(at:)), into: folderID, folderName: "")
+        let apps = panel.urls.compactMap(DockItem.app(at:))
+        model.document.updateBar(id: bar) { $0.merge(apps, into: folderID, folderName: "") }
     }
 
-    static func renameFolder(_ folderID: DockItem.ID, name: String, model: AppModel) {
+    static func renameFolder(_ folderID: DockItem.ID, bar: DockBar.ID, name: String, model: AppModel) {
         let field = NSTextField(string: name)
         field.frame = NSRect(x: 0, y: 0, width: 240, height: 24)
         let alert = NSAlert()
@@ -133,7 +135,8 @@ enum AppActions {
         alert.window.initialFirstResponder = field
         NSApp.activate()
         guard alert.runModal() == .alertFirstButtonReturn else { return }
-        model.document.renameFolder(folderID, to: field.stringValue)
+        let name = field.stringValue
+        model.document.updateBar(id: bar) { $0.renameFolder(folderID, to: name) }
     }
 
     static var newFolderName: String {
@@ -148,7 +151,8 @@ enum AppActions {
     }
 
     /// Fragt nach Apps und heftet sie vor dem Eintrag an `index` an, sonst am Ende.
-    static func chooseApps(for model: AppModel, at index: Int? = nil) {
+    /// Ohne `bar` in die Hauptleiste.
+    static func chooseApps(for model: AppModel, bar: DockBar.ID? = nil, at index: Int? = nil) {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.applicationBundle]
         panel.allowsMultipleSelection = true
@@ -156,12 +160,13 @@ enum AppActions {
         panel.prompt = String(localized: "panel.add", bundle: .docky)
         NSApp.activate()
         guard panel.runModal() == .OK else { return }
-        model.document.addApps(
-            panel.urls.compactMap(DockItem.app(at:)), at: index ?? model.document.items.count
-        )
+        let apps = panel.urls.compactMap(DockItem.app(at:))
+        model.document.updateBar(id: bar ?? model.document.primaryBar.id) {
+            $0.addApps(apps, at: index ?? $0.items.count)
+        }
     }
 
-    static func chooseIcon(for id: DockItem.ID, model: AppModel) {
+    static func chooseIcon(for id: DockItem.ID, bar: DockBar.ID, model: AppModel) {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.image]
         panel.prompt = String(localized: "panel.choose", bundle: .docky)
@@ -170,8 +175,7 @@ enum AppActions {
         do {
             guard NSImage(contentsOf: url) != nil else { throw CocoaError(.fileReadCorruptFile) }
             let name = try model.icons.add(copyOf: url)
-            guard let index = model.document.items.firstIndex(where: { $0.id == id }) else { return }
-            model.document.items[index].customIcon = name
+            model.document.updateItem(id, in: bar) { $0.customIcon = name }
         } catch {
             showError("error.iconFailed", detail: error.localizedDescription)
         }

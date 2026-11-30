@@ -85,7 +85,7 @@
 
 "menu.resetPosition" = "Position zurücksetzen und Dock anzeigen";
 "dock.mode" = "Modus";
-"dock.mode.edge" = "Am unteren Rand einblenden";
+"dock.mode.edge" = "Am Bildschirmrand einblenden";
 "dock.mode.floating" = "Frei schwebend";
 "dock.handle" = "Dock verschieben";
 
@@ -716,3 +716,19 @@
 "github.rights" = "Nötige Rechte";
 "github.rights.list" = "Nur Lesen: Metadata, Issues, Pull requests, Actions und Commit statuses, für die Repos, die das Widget zeigen soll.";
 "github.token.create" = "Token auf github.com erstellen";
+
+"dock.bar" = "Leiste";
+"dock.position.top" = "Oben";
+"dock.position.top.hint" = "Oben steht die Leiste unter Menüleiste und Kameraaussparung. Am Rand blendet sie sich neben Notch bzw. Pille ein, nach kurzem Verweilen.";
+"dock.alignment" = "Ausrichtung";
+"dock.alignment.start" = "Anfang";
+"dock.alignment.center" = "Mitte";
+"dock.alignment.end" = "Ende";
+"dock.screen" = "Bildschirm";
+"dock.screen.automatic" = "Automatisch";
+"dock.screen.missing" = "Nicht angeschlossen";
+"dock.screen.missing.hint" = "Der gewählte Bildschirm ist nicht angeschlossen. Die Leiste kehrt zurück, sobald er wieder da ist.";
+"dock.missingScreen" = "Wenn der Bildschirm fehlt";
+"dock.missingScreen.fallback" = "Auf den Hauptbildschirm ausweichen";
+"dock.missingScreen.hide" = "Ausblenden";
+"dock.missingScreen.keepOne" = "Solange das Apple-Dock unterdrückt ist, bleibt mindestens eine Leiste sichtbar.";

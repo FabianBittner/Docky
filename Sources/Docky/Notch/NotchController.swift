@@ -36,7 +36,7 @@ final class NotchWindow {
     var isSuppressed = false { didSet { if isSuppressed != oldValue { apply() } } }
 
     init(model: AppModel, screen: NSScreen, cutout: CGRect) {
-        state = NotchState(model: model)
+        state = NotchState(model: model, screenID: screen.identifier)
         self.screen = screen
         self.cutout = cutout
         state.showPlayer = { [weak self] in
@@ -55,6 +55,7 @@ final class NotchWindow {
     }
 
     func close() {
+        state.releaseWidgets()
         timer?.invalidate()
         panel.orderOut(nil)
         panel.contentView = nil
@@ -66,6 +67,7 @@ final class NotchWindow {
         guard !isSuppressed else {
             visibility.collapse()
             state.isExpanded = false
+            state.releaseWidgets()
             panel.orderOut(nil)
             return
         }
@@ -156,6 +158,7 @@ final class NotchWindow {
             state.refresh()
         } else {
             state.isExpanded = false
+            state.releaseWidgets()
             layout()
         }
     }
@@ -198,19 +201,29 @@ final class NotchController {
         apply()
     }
 
+    /// Wo auf diesem Bildschirm eine Notch oder Pille liegt, `nil` für gar nicht.
+    static func placement(on screen: NSScreen, settings: NotchSettings) -> (frame: CGRect, isIsland: Bool)? {
+        let cutout = NotchGeometry.cutout(
+            screen: screen.frame, topInset: screen.safeAreaInsets.top,
+            leftArea: screen.auxiliaryTopLeftArea, rightArea: screen.auxiliaryTopRightArea
+        )
+        return NotchGeometry.placement(
+            screenID: screen.identifier, screen: screen.frame, cutout: cutout,
+            menuBarHeight: screen.frame.maxY - screen.visibleFrame.maxY, settings: settings
+        )
+    }
+
     /// Bildschirme, die eine Notch oder Pille bekommen, samt Lage.
     private func targets() -> [(screen: NSScreen, frame: CGRect, isIsland: Bool)] {
         let settings = model.document.settings.notch
         return NSScreen.screens.compactMap { screen in
-            let cutout = NotchGeometry.cutout(
-                screen: screen.frame, topInset: screen.safeAreaInsets.top,
-                leftArea: screen.auxiliaryTopLeftArea, rightArea: screen.auxiliaryTopRightArea
-            )
-            return NotchGeometry.placement(
-                screenID: screen.identifier, screen: screen.frame, cutout: cutout,
-                menuBarHeight: screen.frame.maxY - screen.visibleFrame.maxY, settings: settings
-            ).map { (screen, $0.frame, $0.isIsland) }
+            Self.placement(on: screen, settings: settings).map { (screen, $0.frame, $0.isIsland) }
         }
+    }
+
+    /// Die Fenster der gerade aufgeklappten Notches.
+    var expandedFrames: [CGRect] {
+        windows.values.filter { $0.state.isExpanded }.map(\.panel.frame)
     }
 
     func apply() {

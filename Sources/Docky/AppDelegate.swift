@@ -5,7 +5,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = AppModel()
     private(set) lazy var settings = SettingsWindow(model: model)
     private(set) lazy var widgets = WidgetWindows(model: model)
-    private var dockController: DockController?
+    private var docks: DockManager?
     private var launcher: LauncherController?
     private var notch: NotchController?
     private var player: PlayerController?
@@ -21,12 +21,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let appleDock = AppleDockController(model: model)
         self.appleDock = appleDock
         model.appleDock = appleDock
-        dockController = DockController(
+        docks = DockManager(
             model: model,
             appleDock: appleDock,
             showSettings: { [weak self] in self?.settings.show() },
             widgets: widgets,
-            showLauncher: { [weak self] in self?.launcher?.toggle() }
+            showLauncher: { [weak self] in self?.launcher?.toggle() },
+            notchExpandedFrames: { [weak self] in self?.notch?.expandedFrames ?? [] }
         )
         launcher = LauncherController(model: model)
         let player = PlayerController(model: model)
@@ -62,7 +63,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func showClipboard() {
-        dockController?.showClipboard()
+        docks?.showClipboard()
     }
 
     func showLauncher() {
@@ -70,7 +71,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func resetDockPosition() {
-        dockController?.resetPositionAndShow()
+        docks?.resetPositionAndShow()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

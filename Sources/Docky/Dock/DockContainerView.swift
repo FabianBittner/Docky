@@ -29,6 +29,10 @@ final class DockContainerView: NSView {
     var onOtherClick: (() -> Void)?
     /// Das Fenster wurde am Griff verschoben: `true` beim Beginn, `false` beim Loslassen.
     var onMoving: ((Bool) -> Void)?
+    /// Ein Menü dieser Leiste öffnet sich gleich.
+    var onMenu: ((NSMenu) -> Void)?
+    /// Etwas hat Widgets in allen Leisten verändert.
+    var onWidgetsChanged: (() -> Void)?
     /// Abstand des Zeigers zur Fensterecke, während am Griff gezogen wird.
     private var moveOffset: CGSize?
     private var spring: (id: DockItem.ID, timer: Timer)?
@@ -208,7 +212,7 @@ final class DockContainerView: NSView {
                 let size = state.layout.iconSize
                 if let action = options.action(at: CGPoint(x: inTile.x * size, y: inTile.y * size), size: size) {
                     state.widgets.controls.perform(action, music: state.widgets.music)
-                    state.widgetsChanged()
+                    onWidgetsChanged?()
                 }
             }
             if widget == .wallpaper {
@@ -234,11 +238,13 @@ final class DockContainerView: NSView {
             addRunningAppItems(to: menu)
             // Zur Bildschirmmitte hin aufklappen: Die Position gilt für die linke obere Ecke.
             let top = bounds.height - frame.minY
-            let origin = switch state.model.document.primaryBar.settings.position {
+            let origin = switch state.settings.position {
             case .bottom: NSPoint(x: frame.minX, y: bounds.height + menu.size.height + 4)
             case .left: NSPoint(x: bounds.width + 4, y: top)
             case .right: NSPoint(x: -menu.size.width - 4, y: top)
+            case .top: NSPoint(x: frame.minX, y: -4)
             }
+            onMenu?(menu)
             menu.popUp(positioning: nil, at: origin, in: self)
         }
     }
@@ -251,6 +257,16 @@ final class DockContainerView: NSView {
 
     func cancelDrag() {
         finishMove()
+        finishDrag(commit: false)
+        pressed = nil
+    }
+
+    /// Bricht alles ab, ohne etwas zu speichern, etwa wenn sich die Bildschirme ändern oder die
+    /// Leiste verschwindet.
+    func abortDrag() {
+        moveOffset = nil
+        cancelSpring()
+        state.dropTarget = nil
         finishDrag(commit: false)
         pressed = nil
     }
@@ -374,13 +390,17 @@ final class DockContainerView: NSView {
         case let .add(urls):
             let index = state.insertionIndex(at: position)
             let apps = urls.compactMap(DockItem.app(at:))
-            state.model.document.addApps(apps, at: index)
-            state.model.document.insert(urls.compactMap(DockItem.folder(at:)), at: index + apps.count)
+            state.updateBar {
+                $0.addApps(apps, at: index)
+                $0.insert(urls.compactMap(DockItem.folder(at:)), at: index + apps.count)
+            }
         case let .merge(urls, target):
-            state.model.document.merge(
-                urls.compactMap(DockItem.app(at:)), into: target,
-                folderName: AppActions.newFolderName
-            )
+            state.updateBar {
+                $0.merge(
+                    urls.compactMap(DockItem.app(at:)), into: target,
+                    folderName: AppActions.newFolderName
+                )
+            }
         case let .open(urls, target):
             guard let app = state.entries.first(where: { $0.id == target })?.app else { return false }
             AppActions.open(bundleID: app.bundleID, path: app.path, files: urls)

@@ -276,6 +276,98 @@ import Testing
         #expect(document.dockBackground(for: document.bars[1]) == own.dock)
     }
 
+
+    // MARK: - Leisten-ID, Rand, Ausrichtung, Bildschirm
+
+    @Test func missingPlacementFieldsGetDefaultsWithoutMigration() throws {
+        try write(#"{"schemaVersion": 5, "bars": [{"settings": {"position": "left", "screen": "A"}}]}"#)
+        let (document, status) = DocumentStore(fileURL: fileURL).load()
+        #expect(status == .ok)
+        #expect(document.primaryBar.settings.alignment == .center)
+        #expect(document.primaryBar.settings.missingScreen == .fallback)
+        #expect(document.primaryBar.settings.screen == "A")
+        #expect(try backups().isEmpty)
+    }
+
+    @Test func topAlignmentAndScreenRuleSurviveSaving() throws {
+        let settings = DockBarSettings(position: .top, screen: "B", alignment: .end, missingScreen: .hide)
+        let document = DockyDocument(bars: [DockBar(settings: settings)])
+        try DocumentStore(fileURL: fileURL).save(document)
+        let loaded = DocumentStore(fileURL: fileURL).load().document
+        #expect(loaded == document)
+        #expect(loaded.schemaVersion == 5)
+    }
+
+    @Test func unknownPlacementValuesFallBack() throws {
+        let document = try decode("""
+        {"schemaVersion": 5, "bars": [{"settings": {
+            "position": "diagonal", "alignment": "quer", "missingScreen": 4
+        }}]}
+        """)
+        let settings = document.primaryBar.settings
+        #expect(settings.position == .bottom)
+        #expect(settings.alignment == .center)
+        #expect(settings.missingScreen == .fallback)
+    }
+
+    @Test func duplicateBarIDsAreReplaced() throws {
+        let id = "00000000-0000-0000-0000-00000000000A"
+        let document = try decode("""
+        {"schemaVersion": 5, "bars": [
+            {"id": "\(id)", "name": "Eins"}, {"id": "\(id)", "name": "Zwei"}, {"id": "\(id)", "name": "Drei"}
+        ]}
+        """)
+        #expect(document.bars.map(\.name) == ["Eins", "Zwei", "Drei"])
+        #expect(Set(document.bars.map(\.id)).count == 3)
+        #expect(document.bars[0].id.uuidString == id)
+    }
+
+    /// Zwei Leisten mit denselben Eintrags-IDs.
+    private func twins() -> (DockyDocument, [DockItem]) {
+        let items = [
+            DockItem(kind: .app(bundleID: "a", path: "/A.app")),
+            DockItem(kind: .appFolder(name: "Ordner", apps: [DockItem(kind: .app(bundleID: "b", path: "/B.app"))])),
+            DockItem(kind: .system(.trash)),
+        ]
+        return (DockyDocument(bars: [DockBar(items: items), DockBar(items: items)]), items)
+    }
+
+    @Test func commandsByBarIDChangeOnlyThatBar() {
+        let (start, items) = twins()
+        let second = start.bars[1].id
+        var document = start
+        document.updateBar(id: second) {
+            $0.moveItem(items[2].id, to: 0)
+            $0.renameFolder(items[1].id, to: "Neu")
+            $0.removeItem(items[0].id)
+            $0.insert([DockItem(kind: .separator)], at: 0)
+        }
+        document.updateItem(items[2].id, in: second) { $0.customIcon = "eigen.png" }
+        #expect(document.bars[0] == start.bars[0])
+        #expect(document.bars[1] != start.bars[1])
+        #expect(document.item(items[2].id, in: second)?.customIcon == "eigen.png")
+        #expect(document.item(items[2].id, in: start.bars[0].id)?.customIcon == nil)
+        #expect(document.bar(id: second) == document.bars[1])
+    }
+
+    @Test func unknownIDsChangeNothing() {
+        let (start, items) = twins()
+        var document = start
+        document.updateBar(id: UUID()) { $0.items = [] }
+        document.updateItem(items[0].id, in: UUID()) { $0.customIcon = "x" }
+        document.updateItem(UUID(), in: start.bars[0].id) { $0.customIcon = "x" }
+        #expect(document == start)
+        #expect(document.bar(id: UUID()) == nil)
+        #expect(document.item(items[0].id, in: UUID()) == nil)
+    }
+
+    @Test func updatingKeepsTheBarID() {
+        var document = DockyDocument()
+        let id = document.primaryBar.id
+        document.updateBar(id: id) { $0 = DockBar(name: "Andere") }
+        #expect(document.primaryBar.id == id)
+        #expect(document.primaryBar.name == "Andere")
+    }
     // MARK: - Presets
 
     private func twoBars() -> DockyDocument {

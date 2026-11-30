@@ -5,6 +5,8 @@ extension DockContainerView {
     override func menu(for event: NSEvent) -> NSMenu? {
         let position = position(of: event)
         let model = state.model
+        let state = state
+        let bar = state.barID
         let entry = state.entry(at: position)
         let index = state.insertionIndex(at: position)
         let menu = NSMenu()
@@ -19,28 +21,30 @@ extension DockContainerView {
             addFolderItems(to: menu, item: item)
             let key: String.LocalizationValue = item.kind == .separator
                 ? "menu.removeSeparator" : "menu.remove"
-            menu.addItem(ActionMenuItem(key) { model.document.removeItem(item.id) })
+            menu.addItem(ActionMenuItem(key) { state.updateBar { $0.removeItem(item.id) } })
             menu.addItem(.separator())
         }
 
-        menu.addItem(ActionMenuItem("menu.addApp") { AppActions.chooseApps(for: model, at: index) })
-        menu.addItem(ActionMenuItem("menu.addFolder") { AppActions.chooseFolders(for: model, at: index) })
+        menu.addItem(ActionMenuItem("menu.addApp") { AppActions.chooseApps(for: model, bar: bar, at: index) })
+        menu.addItem(ActionMenuItem("menu.addFolder") { AppActions.chooseFolders(for: model, bar: bar, at: index) })
         menu.addItem(ActionMenuItem("menu.newAppFolder") {
             let name = AppActions.newFolderName
-            model.document.insert([DockItem(kind: .appFolder(name: name, apps: []))], at: index)
+            state.updateBar { $0.insert([DockItem(kind: .appFolder(name: name, apps: []))], at: index) }
         })
         menu.addItem(ActionMenuItem("menu.addSeparator") {
-            model.document.insert([DockItem(kind: .separator)], at: index)
+            state.updateBar { $0.insert([DockItem(kind: .separator)], at: index) }
         })
         menu.addItem(systemItemsMenu(at: index))
         menu.addItem(ActionMenuItem("menu.widgets") { [weak self] in self?.onGallery?(index) })
         menu.addItem(.separator())
         menu.addItem(ActionMenuItem("menu.dockSettings") { [weak self] in self?.onSettings?() })
+        onMenu?(menu)
         return menu
     }
 
     private func addAppItems(to menu: NSMenu, entry: DockEntry, bundleID: String, path: String) {
-        let model = state.model
+        let state = state
+        let bar = state.barID
         menu.addItem(ActionMenuItem("menu.open") {
             AppActions.open(bundleID: bundleID, path: path)
         })
@@ -49,13 +53,11 @@ extension DockContainerView {
         })
         if case let .item(item) = entry.content {
             menu.addItem(ActionMenuItem("menu.chooseIcon") {
-                AppActions.chooseIcon(for: item.id, model: model)
+                AppActions.chooseIcon(for: item.id, bar: bar, model: state.model)
             })
             if item.customIcon != nil {
                 menu.addItem(ActionMenuItem("menu.resetIcon") {
-                    guard let index = model.document.items.firstIndex(where: { $0.id == item.id })
-                    else { return }
-                    model.document.items[index].customIcon = nil
+                    state.model.document.updateItem(item.id, in: bar) { $0.customIcon = nil }
                 })
             }
         }
@@ -85,11 +87,11 @@ extension DockContainerView {
         }
         switch entry.content {
         case let .item(item):
-            menu.addItem(ActionMenuItem("menu.remove") { model.document.removeItem(item.id) })
+            menu.addItem(ActionMenuItem("menu.remove") { state.updateBar { $0.removeItem(item.id) } })
         case .running:
             menu.addItem(ActionMenuItem("menu.keepInDock") {
                 let item = DockItem(kind: .app(bundleID: bundleID, path: path))
-                model.document.addApps([item], at: model.document.items.count)
+                state.updateBar { $0.addApps([item], at: $0.items.count) }
             })
         case .runningSeparator, .runningFolder:
             break
@@ -97,20 +99,21 @@ extension DockContainerView {
     }
 
     private func addFolderItems(to menu: NSMenu, item: DockItem) {
-        let model = state.model
+        let state = state
+        let bar = state.barID
         switch item.kind {
         case let .appFolder(name, _):
             menu.addItem(ActionMenuItem("menu.open") { [weak self] in
                 self?.onFolder?(item.id, true)
             })
             menu.addItem(ActionMenuItem("menu.renameFolder") {
-                AppActions.renameFolder(item.id, name: name, model: model)
+                AppActions.renameFolder(item.id, bar: bar, name: name, model: state.model)
             })
             menu.addItem(ActionMenuItem("menu.addAppToFolder") {
-                AppActions.chooseApps(forFolder: item.id, model: model)
+                AppActions.chooseApps(forFolder: item.id, bar: bar, model: state.model)
             })
             menu.addItem(ActionMenuItem("menu.dissolveFolder") {
-                model.document.dissolveFolder(item.id)
+                state.updateBar { $0.dissolveFolder(item.id) }
             })
         case let .folder(path):
             menu.addItem(ActionMenuItem("menu.open") { [weak self] in
@@ -172,15 +175,17 @@ extension DockContainerView {
 
     /// Untermenü zum Anheften der Systemelemente; Vorhandene sind ausgegraut.
     private func systemItemsMenu(at index: Int) -> NSMenuItem {
-        let model = state.model
+        let state = state
+        // Doppelte zählen nur innerhalb dieser Leiste.
+        let items = state.items
         let submenu = NSMenu()
         let finderPath = "/System/Library/CoreServices/Finder.app"
-        let hasFinder = model.document.items.contains {
+        let hasFinder = items.contains {
             if case let .app(bundleID, _) = $0.kind { bundleID == AppActions.finderBundleID } else { false }
         }
         let finder = ActionMenuItem(title: AppActions.name(path: finderPath)) {
             let item = DockItem(kind: .app(bundleID: AppActions.finderBundleID, path: finderPath))
-            model.document.insert([item], at: index)
+            state.updateBar { $0.insert([item], at: index) }
         }
         if hasFinder { finder.action = nil }
         submenu.addItem(finder)
@@ -190,9 +195,9 @@ extension DockContainerView {
         ]
         for (system, key) in systems {
             let item = ActionMenuItem(key) {
-                model.document.insert([DockItem(kind: .system(system))], at: index)
+                state.updateBar { $0.insert([DockItem(kind: .system(system))], at: index) }
             }
-            if model.document.items.contains(where: { $0.kind == .system(system) }) { item.action = nil }
+            if items.contains(where: { $0.kind == .system(system) }) { item.action = nil }
             submenu.addItem(item)
         }
         let item = NSMenuItem(

@@ -99,14 +99,7 @@ struct AppearanceTab: View {
         )) {
             Text("preset.target.all", bundle: .docky).tag(PresetTarget.all)
             ForEach(Array(model.document.bars.enumerated()), id: \.element.id) { index, bar in
-                Group {
-                    if bar.name.isEmpty {
-                        Text("bar.defaultName \(index + 1)", bundle: .docky)
-                    } else {
-                        Text(verbatim: bar.name)
-                    }
-                }
-                .tag(PresetTarget.bar(bar.id))
+                BarName(bar: bar, index: index).tag(PresetTarget.bar(bar.id))
             }
         } label: {
             Text("preset.target", bundle: .docky)
@@ -178,6 +171,20 @@ struct AppearanceTab: View {
         }
         state.selected = state.suggestions.first?.id
         state.photoFailed = state.suggestions.isEmpty
+    }
+}
+
+/// Der Name einer Leiste, ohne eigenen nach ihrer Stelle nummeriert.
+struct BarName: View {
+    let bar: DockBar
+    let index: Int
+
+    var body: some View {
+        if bar.name.isEmpty {
+            Text("bar.defaultName \(index + 1)", bundle: .docky)
+        } else {
+            Text(verbatim: bar.name)
+        }
     }
 }
 

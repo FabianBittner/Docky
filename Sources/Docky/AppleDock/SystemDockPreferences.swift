@@ -68,7 +68,7 @@ struct SystemDockPreferences: AppleDockPreferences {
             CFPreferencesCopyAppValue(key as CFString, applicationID)
         }
         return AppleDockInfo(
-            edge: (read("orientation") as? String).flatMap(DockPosition.init) ?? .bottom,
+            edge: AppleDockInfo.edge(orientation: read("orientation") as? String),
             isAutoHidden: (read("autohide") as? NSNumber)?.boolValue ?? false,
             tileSize: (read("tilesize") as? NSNumber).map { CGFloat($0.doubleValue) } ?? 48
         )

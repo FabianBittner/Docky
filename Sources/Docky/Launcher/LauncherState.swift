@@ -73,7 +73,7 @@ final class LauncherState {
                 }
                 if appearance.background == .cover { model.widgets.music.refresh() }
                 // Daten für die Widgets im Launcher.
-                if !layout.widgets.isEmpty { model.widgets.tick(dockWidgets()) }
+                model.widgets.tick(dockWidgets(), consumer: .launcher)
                 try? await Task.sleep(for: .seconds(5))
             }
         }
@@ -82,7 +82,7 @@ final class LauncherState {
     func closed() {
         backgroundTask?.cancel()
         backgroundTask = nil
-        if !layout.widgets.isEmpty { model.widgets.pause() }
+        model.widgets.pause(consumer: .launcher)
         files.stop()
     }
 

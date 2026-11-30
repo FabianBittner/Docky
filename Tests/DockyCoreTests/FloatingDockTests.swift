@@ -96,4 +96,9 @@ import Testing
         let data = try JSONEncoder().encode(settings)
         #expect(try JSONDecoder().decode(DockBarSettings.self, from: data) == settings)
     }
+
+    @Test func topDefaultsBelowTheUpperEdge() {
+        let frame = FloatingPlacement.frame(size: size, anchor: nil, visible: visible, position: .top)
+        #expect(frame == CGRect(x: 400, y: 672, width: 200, height: 70))
+    }
 }
