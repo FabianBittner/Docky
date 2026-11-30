@@ -30,19 +30,37 @@ private struct LinePlate: View {
     let width: CGFloat
     let height: CGFloat
     let fontSize: CGFloat
+    let design: WidgetDesign
 
     var body: some View {
         Text(verbatim: departure.line)
-            .font(InstrumentFont.digits(size: fontSize, weight: .bold))
+            .font(
+                design == .classic ? .system(size: fontSize, weight: .bold, design: .rounded)
+                    : InstrumentFont.digits(size: fontSize, weight: .bold)
+            )
             .foregroundStyle(.white)
             .lineLimit(1)
             .minimumScaleFactor(0.5)
             .padding(.horizontal, height * 0.12)
             .frame(width: width, height: height)
             .background(
-                Color(Self.color(departure.product)),
+                Color(design == .classic ? Self.brightColor(departure.product) : Self.color(departure.product)),
                 in: RoundedRectangle(cornerRadius: height * 0.22, style: .continuous)
             )
+    }
+
+    /// Die kräftigen Farben des klassischen Designs.
+    static func brightColor(_ product: TransitProduct) -> RGBA {
+        switch product {
+        case .suburban: RGBA(hex: 0x1F9D55)
+        case .subway: RGBA(hex: 0x1D6FE0)
+        case .tram: RGBA(hex: 0xD93A3A)
+        case .bus: RGBA(hex: 0x9B4DCA)
+        case .ferry: RGBA(hex: 0x0E9AA7)
+        case .express: RGBA(hex: 0x6B7280)
+        case .regional: RGBA(hex: 0xC2366B)
+        case .unknown: RGBA(hex: 0x7C7F84)
+        }
     }
 
     /// Gedeckt und ohne Bernstein, das der Signalfarbe vorbehalten ist.
@@ -66,6 +84,7 @@ struct TransitWidgetView: View {
     /// `nil` in der Vorschau.
     let service: TransitService?
     let isActive: Bool
+    let design: WidgetDesign
 
     var body: some View {
         // Zwischen den Abrufen zählen die Minuten weiter, aber nur bei sichtbarem Widget.
@@ -103,7 +122,7 @@ struct TransitWidgetView: View {
     private func notice(_ symbol: String, _ message: String) -> some View {
         VStack(spacing: size * 0.06) {
             Image(systemName: symbol).font(.system(size: size * 0.28))
-            InstrumentLabel(message, tile: size)
+            label(message)
         }
         .padding(.horizontal, size * 0.08)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -116,8 +135,8 @@ struct TransitWidgetView: View {
         let shown = Array(visible.prefix(options.style.rows))
         return VStack(spacing: size * 0.02) {
             if shown.isEmpty {
-                InstrumentLabel(name, tile: size)
-                InstrumentLabel(String(localized: "transit.none", bundle: .docky), tile: size, color: .ink)
+                label(name)
+                label(String(localized: "transit.none", bundle: .docky), color: .ink)
             } else {
                 switch options.style {
                 case .small:
@@ -130,8 +149,8 @@ struct TransitWidgetView: View {
                 HStack(spacing: size * 0.04) {
                     Image(systemName: "clock.badge.exclamationmark")
                         .font(.system(size: size * 0.12))
-                        .foregroundStyle(.instrument(.signal))
-                    InstrumentLabel(Self.updated(board), tile: size, color: .signal)
+                        .foregroundStyle(style(.signal))
+                    label(Self.updated(board), color: .signal)
                 }
             }
         }
@@ -151,16 +170,13 @@ struct TransitWidgetView: View {
             }
             HStack(alignment: .firstTextBaseline, spacing: size * 0.05) {
                 if departure.isCancelled {
-                    InstrumentDigits(
-                        String(localized: "transit.cancelled", bundle: .docky), tile: size, role: .value,
-                        weight: .bold, color: color(departure)
+                    digits(
+                        String(localized: "transit.cancelled", bundle: .docky), role: .value,
+                        color: color(departure)
                     )
                 } else {
-                    InstrumentDigits(
-                        "\(departure.minutesUntil(now: now))", tile: size,
-                        role: compact ? .value : .display, weight: .bold
-                    )
-                    InstrumentLabel(String(localized: "transit.min", bundle: .docky), tile: size)
+                    digits("\(departure.minutesUntil(now: now))", role: compact ? .value : .display)
+                    label(String(localized: "transit.min", bundle: .docky))
                     Spacer(minLength: 0)
                     delay(departure, role: .caption)
                 }
@@ -177,14 +193,12 @@ struct TransitWidgetView: View {
             direction(departure)
             Spacer(minLength: 0)
             if departure.isCancelled {
-                InstrumentLabel(
-                    String(localized: "transit.cancelled", bundle: .docky), tile: size, color: color(departure)
-                )
+                label(String(localized: "transit.cancelled", bundle: .docky), color: color(departure))
             } else {
                 delay(departure, role: .label)
                 HStack(alignment: .firstTextBaseline, spacing: size * 0.02) {
-                    InstrumentDigits("\(departure.minutesUntil(now: now))", tile: size, role: .caption, weight: .bold)
-                    InstrumentLabel(String(localized: "transit.min", bundle: .docky), tile: size)
+                    digits("\(departure.minutesUntil(now: now))", role: .caption)
+                    label(String(localized: "transit.min", bundle: .docky))
                 }
                 .frame(width: size * 0.6, alignment: .trailing)
             }
@@ -194,13 +208,18 @@ struct TransitWidgetView: View {
     }
 
     private func plate(_ departure: TransitDeparture, height: CGFloat) -> some View {
-        LinePlate(departure: departure, width: size * 0.5, height: height, fontSize: size * 0.15)
+        LinePlate(
+            departure: departure, width: size * 0.5, height: height, fontSize: size * 0.15, design: design
+        )
     }
 
     private func direction(_ departure: TransitDeparture) -> some View {
         Text(verbatim: departure.direction)
-            .font(InstrumentFont.text(.label, tile: size))
-            .foregroundStyle(.instrument(.ink))
+            .font(
+                design == .classic ? .system(size: size * 0.15, weight: .semibold, design: .rounded)
+                    : InstrumentFont.text(.label, tile: size)
+            )
+            .foregroundStyle(style(.ink))
             .strikethrough(departure.isCancelled)
             .lineLimit(1)
             .truncationMode(.tail)
@@ -208,7 +227,46 @@ struct TransitWidgetView: View {
 
     @ViewBuilder private func delay(_ departure: TransitDeparture, role: TypeRole) -> some View {
         if let minutes = departure.delayMinutes {
-            InstrumentDigits("+\(minutes)", tile: size, role: role, weight: .bold, color: color(departure))
+            digits("+\(minutes)", role: role, color: color(departure))
+        }
+    }
+
+    /// Beschriftung im gewählten Design.
+    @ViewBuilder private func label(_ text: String, color: ColorRole = .secondaryInk) -> some View {
+        switch design {
+        case .classic:
+            Text(verbatim: text)
+                .font(.system(size: size * 0.15, weight: .semibold, design: .rounded))
+                .foregroundStyle(style(color))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+        case .instrument:
+            InstrumentLabel(text, tile: size, color: color)
+        }
+    }
+
+    /// Zahlen und große Werte im gewählten Design.
+    @ViewBuilder private func digits(_ text: String, role: TypeRole, color: ColorRole = .ink) -> some View {
+        switch design {
+        case .classic:
+            Text(verbatim: text)
+                .font(.system(size: role.size(tile: size), weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(style(color))
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+        case .instrument:
+            InstrumentDigits(text, tile: size, role: role, weight: .bold, color: color)
+        }
+    }
+
+    /// Klassisch ist die Warnfarbe Orange, sonst gelten die Rollen der Designsprache.
+    private func style(_ role: ColorRole) -> AnyShapeStyle {
+        guard design == .classic else { return AnyShapeStyle(.instrument(role)) }
+        return switch role {
+        case .signal: AnyShapeStyle(.orange)
+        case .secondaryInk: AnyShapeStyle(.primary.opacity(0.65))
+        default: AnyShapeStyle(.primary)
         }
     }
 
@@ -254,6 +312,7 @@ struct TransitWidgetView: View {
 struct TransitDetails: View {
     let options: TransitOptions
     let service: TransitService
+    let design: WidgetDesign
 
     var body: some View {
         if let stop = options.stop, let board = service.board(for: stop) {
@@ -293,7 +352,7 @@ struct TransitDetails: View {
     private func row(_ departure: TransitDeparture, now: Date) -> some View {
         let color: ColorRole = Signal.transit(departure) ? .signal : .ink
         return GridRow {
-            LinePlate(departure: departure, width: 48, height: 18, fontSize: 12)
+            LinePlate(departure: departure, width: 48, height: 18, fontSize: 12, design: design)
             Text(verbatim: departure.direction)
                 .strikethrough(departure.isCancelled)
                 .lineLimit(1)

@@ -299,7 +299,6 @@
 "widget.cat" = "Katze";
 "gif.square" = "Quadratisch";
 "gif.wide" = "Breit";
-"gif.panorama" = "Panorama";
 "gif.format" = "Format";
 "gif.choose" = "GIF wählen…";
 "gif.focusX" = "Ausschnitt waagerecht";
@@ -665,3 +664,7 @@
 "info.update.error.headMoved" = "Der Quellordner wurde während des Baus verändert. Versuche es erneut.";
 "info.update.error.wrongIdentifier" = "Die gebaute App hat eine unerwartete Kennung.";
 "info.update.error.wrongCommit" = "Die gebaute App enthält nicht den erwarteten Stand.";
+"appearance.widgetDesign" = "Widget-Design";
+"appearance.style" = "Stil";
+"design.classic" = "Klassisch";
+"design.instrument" = "Instrument";

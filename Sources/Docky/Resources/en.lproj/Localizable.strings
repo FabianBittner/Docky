@@ -299,7 +299,6 @@
 "widget.cat" = "Cat";
 "gif.square" = "Square";
 "gif.wide" = "Wide";
-"gif.panorama" = "Panorama";
 "gif.format" = "Format";
 "gif.choose" = "Choose GIF…";
 "gif.focusX" = "Horizontal position";
@@ -665,3 +664,7 @@
 "info.update.error.headMoved" = "The source folder changed during the build. Try again.";
 "info.update.error.wrongIdentifier" = "The built app has an unexpected identifier.";
 "info.update.error.wrongCommit" = "The built app does not contain the expected commit.";
+"appearance.widgetDesign" = "Widget design";
+"appearance.style" = "Style";
+"design.classic" = "Classic";
+"design.instrument" = "Instrument";

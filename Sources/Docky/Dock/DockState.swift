@@ -111,7 +111,7 @@ final class DockState {
         let isVertical = settings.position != .bottom
         handleLength = settings.mode == .floating ? Self.handle : 0
         layout = DockLayout(
-            widthFactors: entries.map { $0.widthFactor(hasTrack: widgets.music.current != nil) },
+            widthFactors: entries.map { $0.widthFactor(hasTrack: widgets.music.current != nil, isVertical: isVertical) },
             iconSize: settings.iconSize,
             maxLength: (isVertical ? screenSize.height : screenSize.width) * settings.maxLength - handleLength,
             autoFit: settings.autoFit,

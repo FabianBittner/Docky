@@ -167,7 +167,9 @@ final class DockContainerView: NSView {
         guard let frame = state.frame(of: entry.id) else { return nil }
         let size = state.layout.iconSize
         // Mit Namen oder im senkrechten Dock kann der Eintrag breiter sein als die Kachel darin.
-        let tileWidth = size * (entry.widthFactor(hasTrack: state.widgets.music.current != nil) ?? 1)
+        let tileWidth = size * (entry.widthFactor(
+            hasTrack: state.widgets.music.current != nil, isVertical: state.isVertical
+        ) ?? 1)
         let left = frame.minX + (frame.width - tileWidth) / 2
         return CGPoint(x: (point.x - left) / size, y: (bounds.height - point.y - frame.minY) / size)
     }

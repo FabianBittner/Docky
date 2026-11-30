@@ -42,22 +42,31 @@ public struct ToolBarOptions: Codable, Equatable, Sendable {
         actions.swapAt(index, target)
     }
 
+    /// Breiteste Tastenfläche; bei vielen Tasten werden sie schmaler.
     public static let keyWidth: CGFloat = 0.72
     public static let inset: CGFloat = 0.14
+    /// Mehr Tasten stehen in zwei Reihen.
+    public static let keysPerRow = 4
 
-    public var widthFactor: CGFloat {
-        max(1, CGFloat(actions.count) * Self.keyWidth + 2 * Self.inset)
-    }
+    public var widthFactor: CGFloat { actions.count > 1 ? WidgetWidth.wide : WidgetWidth.square }
 
     /// Tastenflächen in einer Kachel der Höhe `size`.
     public func frames(size: CGFloat) -> [CGRect] {
-        let used = CGFloat(actions.count) * Self.keyWidth
-        let left = (widthFactor - used) / 2
+        let rows = actions.count > Self.keysPerRow ? 2 : 1
+        let columns = max((actions.count + rows - 1) / rows, 1)
+        let key = min(Self.keyWidth, (widthFactor - 2 * Self.inset) / CGFloat(columns))
+        // Eine Reihe füllt die ganze Höhe, zwei lassen oben und unten etwas Rand.
+        let margin: CGFloat = rows == 1 ? 0 : 0.08
+        let height = (1 - 2 * margin) / CGFloat(rows)
         return actions.indices.map { index in
-            CGRect(
-                x: (left + CGFloat(index) * Self.keyWidth) * size, y: 0,
-                width: Self.keyWidth * size, height: size
-            ).insetBy(dx: size * 0.04, dy: size * 0.18)
+            let row = index / columns
+            // Auch eine kürzere zweite Reihe steht mittig.
+            let count = min(actions.count - row * columns, columns)
+            let left = (widthFactor - CGFloat(count) * key) / 2
+            return CGRect(
+                x: (left + CGFloat(index % columns) * key) * size, y: (margin + CGFloat(row) * height) * size,
+                width: key * size, height: height * size
+            ).insetBy(dx: size * 0.04, dy: size * (rows == 1 ? 0.18 : 0.03))
         }
     }
 

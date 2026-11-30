@@ -21,12 +21,20 @@ enum DockStyle {
 /// Die abgerundete Fläche hinter jedem Eintrag.
 struct DockTile: View {
     let size: CGFloat
+    let design: WidgetDesign
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: DockStyle.tileRadius(size), style: .continuous)
-        shape
-            .fill(.instrument(.fill))
-            .overlay(shape.strokeBorder(.instrument(.line), lineWidth: 1))
+        switch design {
+        case .classic:
+            shape
+                .fill(.primary.opacity(0.07))
+                .overlay(shape.strokeBorder(.primary.opacity(0.09), lineWidth: 1))
+        case .instrument:
+            shape
+                .fill(.instrument(.fill))
+                .overlay(shape.strokeBorder(.instrument(.line), lineWidth: 1))
+        }
     }
 }
 

@@ -123,12 +123,12 @@ private struct DockEntryView: View {
                 tile
                     .frame(
                         width: size * (entry.widthFactor(
-                            hasTrack: state.widgets.music.current != nil
+                            hasTrack: state.widgets.music.current != nil, isVertical: state.isVertical
                         ) ?? 1),
                         height: size
                     )
                     .background {
-                        DockTile(size: size)
+                        DockTile(size: size, design: state.model.document.settings.widgetDesign)
                     }
                 if showLabel {
                     Text(verbatim: name)
@@ -148,7 +148,8 @@ private struct DockEntryView: View {
             WidgetView(
                 widget: widget, size: size,
                 context: WidgetContext(model: state.model, isActive: state.isVisible),
-                isHovered: state.hovered == entry.id
+                isHovered: state.hovered == entry.id,
+                keepsWidth: state.isVertical
             )
         } else {
             icon

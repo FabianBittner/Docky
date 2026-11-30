@@ -26,10 +26,8 @@ public enum CalendarStyle: String, Codable, CaseIterable, Sendable {
 
     public var widthFactor: CGFloat {
         switch self {
-        case .date: 1
-        case .month: 1.6
-        case .today, .events, .dots: 2.4
-        case .agenda, .split: 3
+        case .date: WidgetWidth.square
+        case .month, .today, .events, .dots, .agenda, .split: WidgetWidth.wide
         }
     }
 }

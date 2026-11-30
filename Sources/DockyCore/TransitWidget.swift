@@ -7,12 +7,7 @@ public enum TransitStyle: String, Codable, CaseIterable, Sendable {
     /// Bis zu drei Abfahrten als Anzeigetafel.
     case wide
 
-    public var widthFactor: CGFloat {
-        switch self {
-        case .small: 2
-        case .wide: 4
-        }
-    }
+    public var widthFactor: CGFloat { WidgetWidth.wide }
 
     /// So viele Abfahrten zeigt das Widget.
     public var rows: Int {

@@ -85,7 +85,7 @@ struct PomodoroTests {
 
     @Test func buttonsAreHit() {
         let frames = PomodoroWidgetGeometry.frames(size: 50)
-        #expect(frames.last!.maxX <= 140)
+        #expect(frames.last!.maxX <= PomodoroStyle.controls.widthFactor * 50)
         for (command, frame) in zip(PomodoroWidgetGeometry.buttons, frames) {
             let point = CGPoint(x: frame.midX, y: frame.midY)
             #expect(PomodoroWidgetGeometry.command(at: point, style: .controls, size: 50) == command)

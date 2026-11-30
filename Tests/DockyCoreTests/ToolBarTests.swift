@@ -33,6 +33,19 @@ struct ToolBarTests {
         #expect(ToolBarOptions(actions: []).widthFactor == 1)
     }
 
+    @Test(arguments: 0...ToolAction.allCases.count)
+    func allKeysFitSideBySide(count: Int) {
+        let options = ToolBarOptions(actions: Array(ToolAction.allCases.prefix(count)))
+        #expect(options.widthFactor == (count > 1 ? WidgetWidth.wide : WidgetWidth.square))
+        let frames = options.frames(size: 50)
+        let tile = CGRect(x: 0, y: 0, width: options.widthFactor * 50, height: 50)
+        for (index, frame) in frames.enumerated() {
+            #expect(tile.contains(frame))
+            #expect(frame.width > 0 && frame.height > 0)
+            #expect(!frames.dropFirst(index + 1).contains { $0.intersects(frame) })
+        }
+    }
+
     @Test func volumeSteps() {
         #expect(VolumeStep.next(from: 0.5, up: true) == 0.5625)
         #expect(VolumeStep.next(from: 0.01, up: false) == 0)

@@ -19,6 +19,10 @@ struct WidgetView: View {
     var files: IconStore?
     /// Hintergrund einer Vorschau ohne `context`, etwa für Screenshots.
     var previewBackground: SurfaceBackground?
+    /// Design einer Vorschau ohne `context`.
+    var previewDesign = WidgetDesign.classic
+    /// Auch ohne laufenden Titel in voller Breite, im senkrechten Dock.
+    var keepsWidth = false
 
     /// In der Vorschau immer lebendig, im Dock nur, solange es zu sehen ist.
     private var isActive: Bool { context?.isActive ?? true }
@@ -30,8 +34,13 @@ struct WidgetView: View {
             .modifier(WidgetSurface(
                 size: size,
                 background: showsCover ? SurfaceBackground() : surface,
-                images: context?.model.backgrounds
+                images: context?.model.backgrounds,
+                design: design
             ))
+    }
+
+    private var design: WidgetDesign {
+        context?.model.document.settings.widgetDesign ?? previewDesign
     }
 
     private var surface: SurfaceBackground {
@@ -44,38 +53,71 @@ struct WidgetView: View {
     }
 
     private var widthFactor: CGFloat {
-        if widget.kind == .music, let hub, hub.music.current == nil { return 1 }
+        if widget.kind == .music, !keepsWidth, let hub, hub.music.current == nil { return 1 }
         return widget.widthFactor
     }
 
     @ViewBuilder private var content: some View {
+        let isClassic = design == .classic
         switch widget {
         case let .clock(options):
-            ClockWidgetView(options: options, size: size, isActive: isActive)
+            if isClassic {
+                ClassicClockWidgetView(options: options, size: size, isActive: isActive)
+            } else {
+                ClockWidgetView(options: options, size: size, isActive: isActive)
+            }
         case let .weather(options):
-            WeatherWidgetView(options: options, size: size, service: hub?.weather)
+            if isClassic {
+                ClassicWeatherWidgetView(options: options, size: size, service: hub?.weather)
+            } else {
+                WeatherWidgetView(options: options, size: size, service: hub?.weather)
+            }
         case let .system(options):
-            SystemWidgetView(options: options, size: size, monitor: hub?.system)
+            if isClassic {
+                ClassicSystemWidgetView(options: options, size: size, monitor: hub?.system)
+            } else {
+                SystemWidgetView(options: options, size: size, monitor: hub?.system)
+            }
         case let .music(options):
-            MusicWidgetView(
-                options: options, size: size, service: hub?.music,
-                isActive: isActive, isHovered: isHovered
-            )
+            if isClassic {
+                ClassicMusicWidgetView(
+                    options: options, size: size, service: hub?.music,
+                    isActive: isActive, isHovered: isHovered
+                )
+            } else {
+                MusicWidgetView(
+                    options: options, size: size, service: hub?.music,
+                    isActive: isActive, isHovered: isHovered
+                )
+            }
         case let .calendar(options):
-            CalendarWidgetView(options: options, size: size, service: hub?.calendar, isActive: isActive)
+            if isClassic {
+                ClassicCalendarWidgetView(options: options, size: size, service: hub?.calendar, isActive: isActive)
+            } else {
+                CalendarWidgetView(options: options, size: size, service: hub?.calendar, isActive: isActive)
+            }
         case let .pomodoro(options):
-            PomodoroWidgetView(options: options, size: size, service: hub?.pomodoro)
+            if isClassic {
+                ClassicPomodoroWidgetView(options: options, size: size, service: hub?.pomodoro)
+            } else {
+                PomodoroWidgetView(options: options, size: size, service: hub?.pomodoro)
+            }
         case let .gif(options):
-            GIFWidgetView(options: options, size: size, files: files ?? context?.model.gifs, isActive: isActive)
+            GIFWidgetView(
+                options: options, size: size, files: files ?? context?.model.gifs, isActive: isActive,
+                design: design
+            )
         case let .cat(options):
             CatWidgetView(options: options, size: size, isActive: isActive)
         case let .toolbar(options):
             ToolBarWidgetView(
                 options: options, size: size, controls: hub?.controls,
-                isPlaying: hub?.music.current?.isPlaying == true
+                isPlaying: hub?.music.current?.isPlaying == true, design: design
             )
         case let .transit(options):
-            TransitWidgetView(options: options, size: size, service: hub?.transit, isActive: isActive)
+            TransitWidgetView(
+                options: options, size: size, service: hub?.transit, isActive: isActive, design: design
+            )
         case .wallpaper:
             WallpaperWidgetView(
                 size: size, settings: context?.model.document.settings.wallpaper ?? WallpaperSettings()
