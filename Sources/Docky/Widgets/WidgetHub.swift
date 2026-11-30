@@ -14,6 +14,7 @@ final class WidgetHub {
     let pomodoro: PomodoroService
     let wallpaper: WallpaperService
     let controls = SystemControls()
+    let battery = BatteryService()
     /// Arbeitet unabhängig davon, ob das Dock zu sehen ist.
     let clipboard: ClipboardService
 
@@ -41,6 +42,7 @@ final class WidgetHub {
             if case let .transit(options) = $0 { options.stop } else { nil }
         })
         if widgets.contains(where: { $0.kind == .toolbar }) { controls.refresh() }
+        battery.tick(widgets)
         activate(widgets)
         if music.isActive { music.refresh() }
         if widgets.contains(where: { if case let .calendar(o) = $0 { o.style.needsEvents } else { false } }) {
@@ -66,5 +68,6 @@ final class WidgetHub {
             if case let .dispatch(options) = widget { options.repos } else { [] }
         }
         repos.isEmpty ? dispatch.pause() : dispatch.refresh(repos)
+        if !widgets.contains(where: { $0.kind == .battery }) { battery.pause() }
     }
 }

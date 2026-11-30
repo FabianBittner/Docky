@@ -85,7 +85,7 @@ $SOURCE_ENTRIES
     <key>NSCalendarsFullAccessUsageDescription</key>
     <string>Docky zeigt deine nächsten Termine im Kalender-Widget.</string>
     <key>NSBluetoothAlwaysUsageDescription</key>
-    <string>Docky meldet in der Notch, wenn sich Bluetooth-Geräte verbinden oder trennen.</string>
+    <string>Docky meldet in der Notch, wenn sich Bluetooth-Geräte verbinden oder trennen, und zeigt verbundene Geräte im Akku-Widget.</string>
     <key>NSAudioCaptureUsageDescription</key>
     <string>Docky misst die Lautstärke des Systemtons für den Leuchtrand. Nichts wird gespeichert.</string>
     <key>NSAppleEventsUsageDescription</key>
@@ -104,13 +104,13 @@ for LANGUAGE in de en; do
         REASON="Docky zeigt den Inhalt von Ordnern, die du ins Dock legst."
         MUSIC="Docky steuert Spotify und Apple Music und schaltet auf Wunsch den Dunkelmodus um."
         CALENDAR="Docky zeigt deine nächsten Termine im Kalender-Widget."
-        BLUETOOTH="Docky meldet in der Notch, wenn sich Bluetooth-Geräte verbinden oder trennen."
+        BLUETOOTH="Docky meldet in der Notch, wenn sich Bluetooth-Geräte verbinden oder trennen, und zeigt verbundene Geräte im Akku-Widget."
         AUDIO="Docky misst die Lautstärke des Systemtons für den Leuchtrand. Nichts wird gespeichert."
     else
         REASON="Docky shows the contents of folders you add to the dock."
         MUSIC="Docky controls Spotify and Apple Music and toggles dark mode on request."
         CALENDAR="Docky shows your upcoming events in the calendar widget."
-        BLUETOOTH="Docky shows in the notch when Bluetooth devices connect or disconnect."
+        BLUETOOTH="Docky shows in the notch when Bluetooth devices connect or disconnect, and lists connected devices in the battery widget."
         AUDIO="Docky measures the system audio level for the edge glow. Nothing is stored."
     fi
     mkdir -p "$APP/Contents/Resources/$LANGUAGE.lproj"

@@ -92,6 +92,20 @@ struct WidgetTemplate: Identifiable {
                     widget: .dispatch(DispatchOptions(style: $0))
                 )
             }
+        case .battery:
+            BatteryStyle.allCases.map {
+                WidgetTemplate(
+                    id: "battery.\($0.rawValue)", kind: kind, title: title($0),
+                    widget: .battery(BatteryOptions(style: $0))
+                )
+            }
+        }
+    }
+
+    static func title(_ style: BatteryStyle) -> String {
+        switch style {
+        case .small: text("style.small")
+        case .wide: text("style.wide")
         }
     }
 
@@ -203,6 +217,7 @@ struct WidgetTemplate: Identifiable {
         case .toolbar: "switch.2"
         case .transit: "tram.fill"
         case .dispatch: "checklist"
+        case .battery: "battery.50percent"
         }
     }
 

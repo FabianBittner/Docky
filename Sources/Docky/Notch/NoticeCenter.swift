@@ -1,7 +1,6 @@
 import AppKit
 import DockyCore
 import IOBluetooth
-import IOKit
 import IOKit.ps
 import Network
 import Observation
@@ -136,21 +135,10 @@ final class NoticeCenter {
     }
 
     /// `nil` bei Macs ohne Akku.
-    static func readBattery() -> BatteryState? {
-        guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
-              let list = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef]
-        else { return nil }
-        for source in list {
-            guard let description = IOPSGetPowerSourceDescription(info, source)?.takeUnretainedValue() as? [String: Any],
-                  description[kIOPSTypeKey] as? String == kIOPSInternalBatteryType,
-                  let current = description[kIOPSCurrentCapacityKey] as? Int,
-                  let max = description[kIOPSMaxCapacityKey] as? Int, max > 0
-            else { continue }
-            return BatteryState(
-                percent: current * 100 / max,
-                onPower: description[kIOPSPowerSourceStateKey] as? String == kIOPSACPowerValue,
-                isCharged: description[kIOPSIsChargedKey] as? Bool ?? false
-            )
+    private static func readBattery() -> BatteryState? {
+        for source in BatteryReader.powerSources() where source.isInternal {
+            guard let percent = source.percent else { continue }
+            return BatteryState(percent: percent, onPower: source.onPower, isCharged: source.isCharged)
         }
         return nil
     }
@@ -184,23 +172,12 @@ final class NoticeCenter {
     // MARK: - Zubehör
 
     /// Akkustände, die Eingabegeräte in der IORegistry angeben.
-    static func accessoryLevels() -> [String: Int] {
-        var iterator: io_iterator_t = 0
-        guard IOServiceGetMatchingServices(
-            kIOMainPortDefault, IOServiceMatching("AppleDeviceManagementHIDEventService"), &iterator
-        ) == KERN_SUCCESS else { return [:] }
-        defer { IOObjectRelease(iterator) }
-        var result: [String: Int] = [:]
-        while case let service = IOIteratorNext(iterator), service != 0 {
-            defer { IOObjectRelease(service) }
-            func property(_ key: String) -> Any? {
-                IORegistryEntryCreateCFProperty(service, key as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue()
-            }
-            if let name = property("Product") as? String, let percent = property("BatteryPercent") as? Int {
-                result[name] = percent
-            }
+    private static func accessoryLevels() -> [String: Int] {
+        let levels = BatteryReader.registryEntries().compactMap { entry -> (String, Int)? in
+            guard let name = entry.product, let percent = entry.percent else { return nil }
+            return (name, percent)
         }
-        return result
+        return Dictionary(levels, uniquingKeysWith: { $1 })
     }
 }
 

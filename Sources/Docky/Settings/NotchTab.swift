@@ -184,18 +184,15 @@ private struct NoticeSection: View {
             Stepper(value: notices.duration, in: NoticeSettings.durationRange) {
                 Text("notice.duration \(Int(current.duration))", bundle: .docky)
             }
-            if current.enabled.contains(.battery) {
-                Stepper(value: notices.lowBattery, in: NoticeSettings.thresholdRange, step: 5) {
-                    Text("notice.low \(current.lowBattery)", bundle: .docky)
-                }
-                Stepper(value: notices.criticalBattery, in: NoticeSettings.thresholdRange, step: 5) {
-                    Text("notice.critical \(current.criticalBattery)", bundle: .docky)
-                }
+            // Immer sichtbar: Das Akku-Widget nutzt die Schwellen auch ohne diese Hinweise.
+            Stepper(value: notices.lowBattery, in: NoticeSettings.thresholdRange, step: 5) {
+                Text("notice.low \(current.lowBattery)", bundle: .docky)
             }
-            if current.enabled.contains(.bluetooth) {
-                Stepper(value: notices.accessoryBattery, in: NoticeSettings.thresholdRange, step: 5) {
-                    Text("notice.accessory \(current.accessoryBattery)", bundle: .docky)
-                }
+            Stepper(value: notices.criticalBattery, in: NoticeSettings.thresholdRange, step: 5) {
+                Text("notice.critical \(current.criticalBattery)", bundle: .docky)
+            }
+            Stepper(value: notices.accessoryBattery, in: NoticeSettings.thresholdRange, step: 5) {
+                Text("notice.accessory \(current.accessoryBattery)", bundle: .docky)
             }
             if current.enabled.contains(.events) {
                 Stepper(value: notices.eventLeadMinutes, in: NoticeSettings.leadRange) {

@@ -7,7 +7,7 @@ Vollbild-Launcher und eine Notch. Funktional angelehnt an bekannte Launcher-Apps
 - Dock: Basis, Anordnen, frei schwebend, Umgang mit dem Apple-Dock, Apps, Ordner, Dateien, Systemelemente
 - Aussehen: Hintergründe, Farbpaletten, Presets
 - Widgets: Uhr, Wetter, System, Musik, Kalender, Pomodoro, GIF, Katzen, Hintergrundbild, Tool-Bar,
-  Abfahrten (VBB), Dispatch (GitHub)
+  Abfahrten (VBB), Dispatch (GitHub), Akku
 - Zwischenablage-Verlauf und Screenshots
 - Vollbild-Launcher: Raster, Ordner, Kategorien, Suche, Rechner, Emoji, Aussehen, Widgets
 - Notch bzw. Pille: Widgets, Ablage mit AirDrop, Zwischenablage, Timer, Musik, Hinweise
@@ -94,7 +94,20 @@ Tab wechselt zwischen Apps, Dateien, Zwischenablage und Emoji, Esc schließt.
 Sitzt an der Kameraaussparung, auf anderen Bildschirmen als Pille, und klappt beim Klick auf
 (wahlweise beim Darüberfahren). Unter Einstellungen → Notch je Bildschirm abschaltbar.
 
+## Akku-Widget
+Zeigt den Akku des Mac und von Zubehör als Zellen, den niedrigsten Stand zuerst: klein das
+dringendste Gerät, breit eine Zelle je Gerät samt Restzeit und Verlauf der letzten Stunde. Die
+Warnschwellen sind die der Notch-Hinweise und lassen sich auch im Widget-Editor ändern. Gemessen
+wird nur, solange das Widget zu sehen ist (höchstens alle 30 Sekunden); der Verlauf bleibt im
+Speicher und hat deshalb Lücken.
+
 ## Grenzen
+- Akkustände von Zubehör: Maus, Tastatur und Trackpad von Apple liest Docky aus der IORegistry.
+  Deren Eigenschaften sind nicht dokumentiert und können nach einem macOS-Update ausfallen. Den
+  Ladezustand gibt es nur, wenn macOS ein Gerät als Stromquelle meldet. Verbundene
+  Bluetooth-Geräte erscheinen ohne eigene Quelle mit „keine Angabe“, denn dafür hat macOS keine
+  öffentliche Schnittstelle; das betrifft vor allem Kopfhörer. Reine Bluetooth-LE-Geräte fehlen
+  womöglich ganz. iPhone, iPad, Apple Watch und USV zeigt das Widget nicht.
 - Die Chiptemperatur liest Docky über eine private Schnittstelle (`IOHIDEventSystemClient`),
   weil macOS Grad-Werte sonst nicht ohne Administratorrechte herausgibt. Nach einem
   macOS-Update kann das ausfallen; dann zeigt das Widget den Wärmezustand.
@@ -114,7 +127,7 @@ Neubau erneut verlangen.
 | Festplattenvollzugriff | Papierkorb ansehen und zurücklegen |
 | Bedienungshilfen | Safari: neues (privates) Fenster; Tool-Bar: Bildschirm sperren; Aktivitätsanzeige: Ansicht wechseln |
 | Systemaudio aufnehmen | Leuchtrand zum Takt (standardmäßig aus; nur Pegelmessung) |
-| Bluetooth | Notch-Hinweise zu Geräten (standardmäßig aus) |
+| Bluetooth | Notch-Hinweise zu Geräten; verbundene Geräte im Akku-Widget (beides standardmäßig aus) |
 | Kalender | Termine im Kalender-Widget |
 | Automation | Spotify und Apple Music (Einstellungen → Musik → „Verbinden“); Dunkelmodus umschalten |
 | Aus anderen Apps einsetzen | Verlauf der Zwischenablage |
