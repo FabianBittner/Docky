@@ -12,7 +12,10 @@ private let allKinds: [DockItemKind] = [
     ]),
     .separator,
 ] + SystemItemKind.allCases.map { .system($0) }
-    + [.widget(.clock(ClockOptions()))]
+    + [
+        .widget(.clock(ClockOptions())),
+        .widget(.dispatch(DispatchOptions(style: .small, repos: [DispatchRepo("octo/app")!]))),
+    ]
 
 @Suite struct DockItemCodingTests {
     @Test(arguments: allKinds)

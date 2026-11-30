@@ -76,6 +76,8 @@ struct WidgetView: View {
             )
         case let .transit(options):
             TransitWidgetView(options: options, size: size, service: hub?.transit, isActive: isActive)
+        case let .dispatch(options):
+            DispatchWidgetView(options: options, size: size, service: hub?.dispatch, isActive: isActive)
         case .wallpaper:
             WallpaperWidgetView(
                 size: size, settings: context?.model.document.settings.wallpaper ?? WallpaperSettings()
@@ -96,6 +98,7 @@ struct WidgetView: View {
         case .wallpaper: String(localized: "widget.wallpaper", bundle: .docky)
         case .toolbar: String(localized: "widget.toolbar", bundle: .docky)
         case .transit: String(localized: "widget.transit", bundle: .docky)
+        case .dispatch: String(localized: "widget.dispatch", bundle: .docky)
         }
     }
 }

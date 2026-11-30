@@ -139,12 +139,3 @@ public struct VBBTransportRest: TransitProvider {
         try? Date(text, strategy: .iso8601)
     }
 }
-
-/// Ein unlesbarer Eintrag kostet nicht die ganze Liste.
-private struct Lossy<Value: Decodable>: Decodable {
-    let value: Value?
-
-    init(from decoder: any Decoder) throws {
-        value = try? Value(from: decoder)
-    }
-}

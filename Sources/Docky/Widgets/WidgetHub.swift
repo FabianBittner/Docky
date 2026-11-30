@@ -6,6 +6,7 @@ import Foundation
 final class WidgetHub {
     let weather: WeatherService
     let transit: TransitService
+    let dispatch: DispatchService
     let system = SystemMonitor()
     let music = MusicService()
     let calendar = CalendarService()
@@ -22,6 +23,7 @@ final class WidgetHub {
         wallpaper = WallpaperService(directory: directory)
         weather = WeatherService(cacheURL: directory.appending(path: "weather.json"))
         transit = TransitService(cacheURL: directory.appending(path: "transit.json"))
+        dispatch = DispatchService(cacheURL: directory.appending(path: "dispatch.json"))
     }
 
     /// Wird bei sichtbarem Dock regelmäßig aufgerufen; jede Quelle entscheidet selbst, ob etwas
@@ -32,6 +34,9 @@ final class WidgetHub {
         })
         transit.refresh(widgets.compactMap {
             if case let .transit(options) = $0 { options.stop } else { nil }
+        })
+        dispatch.refresh(widgets.flatMap { widget -> [DispatchRepo] in
+            if case let .dispatch(options) = widget { options.repos } else { [] }
         })
         widgets.contains { $0.kind == .system } ? system.start() : system.stop()
         var usesMediaKeys = false
@@ -50,5 +55,6 @@ final class WidgetHub {
     func pause() {
         system.stop()
         music.isActive = false
+        dispatch.pause()
     }
 }

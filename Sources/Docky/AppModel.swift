@@ -44,6 +44,10 @@ final class AppModel {
     }
     @ObservationIgnored let launcherPlaceSearch = PlaceSearch()
     @ObservationIgnored let stopSearch = StopSearch()
+    @ObservationIgnored let dispatchRepoPicker = DispatchRepoPicker()
+    @ObservationIgnored let gitHubTokenForm = GitHubTokenForm()
+    /// Die gewählte Seite der Einstellungen, damit sich eine bestimmte öffnen lässt.
+    var settingsTab = SettingsTab.general
     @ObservationIgnored let notchPlaceSearch = PlaceSearch()
     /// Pegel des Systemtons für Leuchtrand und Player.
     @ObservationIgnored let audioMeter = AudioMeter()
@@ -77,6 +81,11 @@ final class AppModel {
     @ObservationIgnored private(set) lazy var widgets: WidgetHub = {
         let hub = WidgetHub(directory: store.fileURL.deletingLastPathComponent())
         hub.pomodoro.settings = { [weak self] in self?.document.settings.pomodoro ?? PomodoroSettings() }
+        hub.dispatch.isConfigured = { [weak self] repo in
+            self?.document.items.contains {
+                if case let .widget(.dispatch(options)) = $0.kind { options.repos.contains(repo) } else { false }
+            } ?? false
+        }
         return hub
     }()
 
