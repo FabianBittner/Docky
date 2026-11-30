@@ -97,7 +97,7 @@ struct NotchSettingsTab: View {
                 }
                 HStack {
                     Menu {
-                        ForEach(WidgetKind.allCases.filter { $0 != .toolbar && $0 != .wallpaper && $0 != .transit }, id: \.self) { kind in
+                        ForEach(WidgetKind.allCases.filter { $0 != .toolbar && $0 != .wallpaper && $0 != .transit && $0 != .dispatch }, id: \.self) { kind in
                             Menu {
                                 ForEach(WidgetTemplate.templates(kind)) { template in
                                     Button {

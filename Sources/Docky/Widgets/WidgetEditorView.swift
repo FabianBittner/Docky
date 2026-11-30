@@ -62,6 +62,11 @@ struct WidgetEditorView: View {
                         WallpaperEditor(model: model)
                     case let .toolbar(options):
                         ToolBarEditor(options: binding(options) { .toolbar($0) })
+                    case let .dispatch(options):
+                        DispatchEditor(
+                            options: binding(options) { .dispatch($0) }, model: model,
+                            picker: model.dispatchRepoPicker
+                        )
                     case let .transit(options):
                         TransitEditor(
                             options: binding(options) { .transit($0) },

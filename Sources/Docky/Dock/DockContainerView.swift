@@ -21,6 +21,8 @@ final class DockContainerView: NSView {
     /// Galerie öffnen; neue Widgets landen an dieser Stelle.
     var onGallery: ((Int) -> Void)?
     var onEditWidget: ((DockItem.ID) -> Void)?
+    /// Der Token fehlt oder taugt nicht.
+    var onGitHubSettings: (() -> Void)?
     /// Der Zeiger steht über einem Eintrag, `nil` beim Verlassen.
     var onHover: ((DockEntry?) -> Void)?
     /// Klick auf etwas anderes als einen Ordner.
@@ -162,6 +164,20 @@ final class DockContainerView: NSView {
         }
     }
 
+    private func clickDispatch(_ options: DispatchOptions, id: DockItem.ID, entry: DockEntry, at point: NSPoint) {
+        let size = state.layout.iconSize
+        let inTile = pointInTile(point, entry: entry).map { CGPoint(x: $0.x * size, y: $0.y * size) }
+        let action = DispatchClick.action(
+            state.widgets.dispatch.display(options), style: options.style, at: inTile, size: size
+        )
+        switch action {
+        case .editWidget: onEditWidget?(id)
+        case .openSettings: onGitHubSettings?()
+        case let .open(url): NSWorkspace.shared.open(url)
+        case .nothing: break
+        }
+    }
+
     /// In Vielfachen der Kachelhöhe, von oben links gemessen.
     private func pointInTile(_ point: NSPoint, entry: DockEntry) -> CGPoint? {
         guard let frame = state.frame(of: entry.id) else { return nil }
@@ -180,6 +196,9 @@ final class DockContainerView: NSView {
             NSWorkspace.shared.open(URL(filePath: path))
         } else if let folderID = entry.folderID {
             onFolder?(folderID, true)
+        } else if case let .item(item) = entry.content, case let .widget(.dispatch(options)) = item.kind {
+            // Eigener Zweig: Ein Klick löst hier genau eine Aktion aus.
+            clickDispatch(options, id: item.id, entry: entry, at: point)
         } else if let widget = entry.widget, case let .item(item) = entry.content {
             if widget.needsSetup { onEditWidget?(item.id) }
             if case let .music(options) = widget { clickMusic(options, entry: entry, at: point) }

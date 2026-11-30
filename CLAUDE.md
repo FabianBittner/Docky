@@ -49,6 +49,17 @@ anzufassen).
 
 Widgets haben keine eigenen Gesten. Klickflächen stehen als Rechtecke in `DockyCore` (`MusicWidgetGeometry`), die View zeichnet an denselben Stellen.
 
+**Dispatch-Widget.** Liest nur: Alle Anfragen an GitHub entstehen in `GitHubAPI` (nur `GET`, nur
+api.github.com, auch nach Weiterleitungen). Was abgefragt werden darf, entscheiden
+`DispatchSchedule` und `DispatchFetcher`; der Zwischenspeicher `dispatch.json` (0600) hält ETags.
+`DispatchService` beginnt Anfragen nur bei sichtbarem Dock mit Dispatch-Widget oder auf Knopfdruck.
+
+**Geheimnisse** wie der GitHub-Token liegen nur im Schlüsselbund (`TokenStore`,
+`KeychainTokenStore`), nie im Dokument, in Dateien oder Logs. Von selbst wird höchstens einmal je
+Start und ohne Systemdialog gelesen; einen Dialog darf nur ein Klick auslösen (nach einem Neubau
+mit Ad-hoc-Signatur fragt macOS erneut). Zum Ausprobieren einen Ersatz-`TokenStore` oder einen
+eigenen Service-Namen verwenden.
+
 **Weitere Oberflächen.** `LauncherController` (Anordnung in `launcher.json`, nicht im Dokument),
 `NotchController` (je Bildschirm ein `NotchWindow`) und `PlayerController` hängen wie das Dock an
 `AppModel.observe`. `WidgetView` zeigt Widgets in allen dreien; ihre Daten kommen aus dem

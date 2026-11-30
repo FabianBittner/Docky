@@ -85,10 +85,24 @@ struct WidgetTemplate: Identifiable {
                     widget: .transit(TransitOptions(style: $0))
                 )
             }
+        case .dispatch:
+            DispatchStyle.allCases.map {
+                WidgetTemplate(
+                    id: "dispatch.\($0.rawValue)", kind: kind, title: title($0),
+                    widget: .dispatch(DispatchOptions(style: $0))
+                )
+            }
         }
     }
 
     static func title(_ style: TransitStyle) -> String {
+        switch style {
+        case .small: text("style.small")
+        case .wide: text("style.wide")
+        }
+    }
+
+    static func title(_ style: DispatchStyle) -> String {
         switch style {
         case .small: text("style.small")
         case .wide: text("style.wide")
@@ -188,6 +202,7 @@ struct WidgetTemplate: Identifiable {
         case .wallpaper: "photo.on.rectangle"
         case .toolbar: "switch.2"
         case .transit: "tram.fill"
+        case .dispatch: "checklist"
         }
     }
 

@@ -7,7 +7,7 @@ Vollbild-Launcher und eine Notch. Funktional angelehnt an bekannte Launcher-Apps
 - Dock: Basis, Anordnen, frei schwebend, Umgang mit dem Apple-Dock, Apps, Ordner, Dateien, Systemelemente
 - Aussehen: Hintergründe, Farbpaletten, Presets
 - Widgets: Uhr, Wetter, System, Musik, Kalender, Pomodoro, GIF, Katzen, Hintergrundbild, Tool-Bar,
-  Abfahrten (VBB)
+  Abfahrten (VBB), Dispatch (GitHub)
 - Zwischenablage-Verlauf und Screenshots
 - Vollbild-Launcher: Raster, Ordner, Kategorien, Suche, Rechner, Emoji, Aussehen, Widgets
 - Notch bzw. Pille: Widgets, Ablage mit AirDrop, Zwischenablage, Timer, Musik, Hinweise
@@ -116,12 +116,17 @@ Neubau erneut verlangen.
 Netzzugriffe: Wetter von [Open-Meteo.com](https://open-meteo.com) (Suchbegriff und Koordinaten
 des gewählten Orts), Abfahrten von [v6.vbb.transport.rest](https://v6.vbb.transport.rest)
 (inoffizieller Dienst; Suchbegriff und gewählte Haltestelle), Cover von Spotify und stündlich
-`git fetch` gegen das `origin` des Quellordners (siehe [Aktualisieren](#aktualisieren)). Sonst nichts.
+`git fetch` gegen das `origin` des Quellordners (siehe [Aktualisieren](#aktualisieren)). Dazu für
+das Dispatch-Widget nur lesende Abfragen an `api.github.com`: für die im Widget gewählten Repos bei
+sichtbarem Dock, die Liste der für den Token sichtbaren Repos nur auf Knopfdruck. Dafür dient ein
+Fine-grained Token mit Leserechten (Einstellungen → GitHub), der nur im Schlüsselbund gespeichert
+wird. Sonst nichts.
 
 Die Daten (Leisten, Dock-Einträge und Einstellungen) liegen in `~/Library/Application Support/Docky/docky.json`.
 Selbst gewählte Symbole, Bilder und GIFs werden daneben kopiert (`Icons/`, `Backgrounds/`,
 `GIFs/`, `LauncherBackgrounds/`, `Wallpapers/`). Daneben liegen auch `launcher.json` (Anordnung),
 `shelf.json` (Ablage), `pomodoro.json`, `countdown.json`, `wallpaper-backup.json` (bisheriges
-Schreibtischbild), die Zwischenspeicher `weather.json` und `transit.json` (Wetter, Abfahrten) und
+Schreibtischbild), die Zwischenspeicher `weather.json`, `transit.json` und `dispatch.json` (Wetter,
+Abfahrten, Dispatch; Letzterer enthält Issue-Titel, auch aus privaten Repos, aber nie den Token) und
 der Verlauf in `Clipboard/`.
 Eine beschädigte Datei wird als `docky.corrupt-<Zeitstempel>.json` daneben aufgehoben.

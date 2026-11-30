@@ -50,6 +50,10 @@ final class DockController {
         clipboard.showSettings = showSettings
         panel.contentView = content
         content.onSettings = showSettings
+        content.onGitHubSettings = { [model] in
+            model.settingsTab = .gitHub
+            showSettings()
+        }
         content.onGallery = { widgets?.showGallery(at: $0) }
         content.onEditWidget = { widgets?.edit($0) }
         content.onDragging = { [weak self] dragging in self?.setDragging(dragging) }
@@ -225,7 +229,7 @@ final class DockController {
                 AnyView(ProcessDetails(metric: options.metric, top: TopProcesses()))
             case let .transit(options):
                 AnyView(TransitDetails(options: options, service: widgets.transit))
-            case .clock, .music, .calendar, .pomodoro, .gif, .cat, .wallpaper, .toolbar:
+            case .clock, .music, .calendar, .pomodoro, .gif, .cat, .wallpaper, .toolbar, .dispatch:
                 nil
             }
         }
@@ -249,7 +253,7 @@ final class DockController {
         case let .weather(options): options.place.flatMap { model.widgets.weather.report(for: $0) } != nil
         case let .system(options): options.metric == .cpu || options.metric == .ram
         case let .transit(options): options.stop.flatMap { model.widgets.transit.board(for: $0) } != nil
-        case .clock, .music, .calendar, .pomodoro, .gif, .cat, .wallpaper, .toolbar: false
+        case .clock, .music, .calendar, .pomodoro, .gif, .cat, .wallpaper, .toolbar, .dispatch: false
         }
     }
 
