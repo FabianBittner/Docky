@@ -178,6 +178,21 @@ private final class FakePreferences: AppleDockPreferences {
         #expect(!info.isAtEdge(CGPoint(x: -500, y: 0), screen: screen))
     }
 
+    @Test(arguments: [
+        (String?.none, DockPosition.bottom), ("bottom", .bottom), ("left", .left), ("right", .right),
+        ("top", .bottom), ("schief", .bottom),
+    ])
+    func appleDockNeverSitsAtTheTop(orientation: String?, edge: DockPosition) {
+        #expect(AppleDockInfo.edge(orientation: orientation) == edge)
+    }
+
+    @Test func topBarNeedsNoRoomForTheAppleDock() {
+        for hidden in [true, false] {
+            let info = AppleDockInfo(isAutoHidden: hidden)
+            #expect(info.reserved(at: .top, screen: screen, visible: visible, isSuppressed: false) == 0)
+        }
+    }
+
     @Test func readsPinnedApps() {
         func tile(_ address: String, id: String?) -> [String: Any] {
             var data: [String: Any] = ["file-data": ["_CFURLString": address]]

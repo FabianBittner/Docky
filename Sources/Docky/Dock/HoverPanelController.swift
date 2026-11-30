@@ -8,7 +8,7 @@ final class HoverPanelController {
     private static let delay: TimeInterval = 0.35
 
     private let panel = DockPanel()
-    private var id: DockEntry.ID?
+    private var id: AnyHashable?
     private var timer: Timer?
 
     var appearance: NSAppearance? {
@@ -22,7 +22,7 @@ final class HoverPanelController {
 
     /// `content` wird erst beim Erscheinen gebaut.
     func schedule(
-        _ id: DockEntry.ID, anchor: CGRect, visible: CGRect,
+        _ id: AnyHashable, anchor: CGRect, visible: CGRect,
         theme: DockTheme, side: DockPosition, content: @escaping @MainActor () -> AnyView?
     ) {
         guard id != self.id else { return }

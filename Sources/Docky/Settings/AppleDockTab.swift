@@ -6,7 +6,7 @@ struct AppleDockTab: View {
 
     var body: some View {
         let settings = model.document.settings
-        let mode = model.document.primaryBar.settings.mode
+        let hasFloatingBar = model.document.bars.contains { $0.settings.mode == .floating }
         Form {
             Picker(selection: $model.document.settings.appleDock) {
                 ForEach(AppleDockMode.allCases, id: \.self) { mode in
@@ -25,7 +25,7 @@ struct AppleDockTab: View {
                 Text("appleDock.showWith", bundle: .docky)
                 Text("appleDock.showWith.hint", bundle: .docky)
             }
-            .disabled(mode != .floating || settings.appleDock == .suppressed)
+            .disabled(!hasFloatingBar || settings.appleDock == .suppressed)
 
             Toggle(isOn: Binding(
                 get: { model.document.settings.importsAppleDockApps },

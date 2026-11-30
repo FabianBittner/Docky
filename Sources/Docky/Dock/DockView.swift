@@ -9,6 +9,8 @@ struct DockView: View {
 
     var body: some View {
         let layout = state.layout
+        let settings = state.settings
+        let bar = state.bar ?? DockBar()
         ZStack(alignment: .topLeading) {
             Color.clear
             ForEach(Array(zip(state.entries, layout.frames)), id: \.0.id) { entry, frame in
@@ -19,7 +21,7 @@ struct DockView: View {
                 DockEntryView(
                     entry: entry,
                     size: layout.iconSize,
-                    showLabel: state.model.document.primaryBar.settings.showLabels,
+                    showLabel: settings.showLabels,
                     icons: state.model.icons,
                     systemTiles: state.systemTiles,
                     runningIcons: entry.id == .runningFolder
@@ -28,7 +30,7 @@ struct DockView: View {
                     state: state
                 )
                 .frame(width: frame.width, height: frame.height)
-                .overlay(alignment: layout.isVertical ? .center : .bottom) {
+                .overlay(alignment: layout.isVertical ? .center : settings.position == .top ? .top : .bottom) {
                     if entry.isRunning {
                         // Am Rand zum Bildschirm hin.
                         let length = layout.iconSize * 0.24
@@ -77,20 +79,22 @@ struct DockView: View {
         }
         .dockSurface(
             radius: DockStyle.dockRadius(layout.iconSize),
-            theme: state.model.document.theme(for: state.model.document.primaryBar),
-            background: state.model.document.dockBackground(for: state.model.document.primaryBar),
+            theme: state.model.document.theme(for: bar),
+            background: state.model.document.dockBackground(for: bar),
             images: state.model.backgrounds
         )
     }
 
     /// Senkrecht steht der Punkt neben dem Symbol, zum Bildschirmrand hin.
     private func runningDotOffset(_ layout: DockLayout) -> CGSize {
-        guard layout.isVertical else { return CGSize(width: 0, height: 7) }
+        let settings = state.settings
+        guard layout.isVertical else {
+            return CGSize(width: 0, height: settings.position == .top ? -7 : 7)
+        }
         let beside = layout.iconSize / 2 + 5.5
-        let labels = state.model.document.primaryBar.settings.showLabels
         return CGSize(
-            width: state.model.document.primaryBar.settings.position == .left ? -beside : beside,
-            height: labels ? -DockLayout.labelHeight / 2 : 0
+            width: settings.position == .left ? -beside : beside,
+            height: settings.showLabels ? -DockLayout.labelHeight / 2 : 0
         )
     }
 }

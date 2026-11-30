@@ -45,6 +45,9 @@ final class DockPanel: NSPanel {
         })
     }
 
+    /// Die Anordnung gibt den Rahmen vor; AppKit soll ihn nicht unter die Menüleiste schieben.
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
+
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
 }

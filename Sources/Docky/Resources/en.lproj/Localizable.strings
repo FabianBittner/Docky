@@ -85,7 +85,7 @@
 
 "menu.resetPosition" = "Reset Position and Show Dock";
 "dock.mode" = "Mode";
-"dock.mode.edge" = "Reveal at bottom edge";
+"dock.mode.edge" = "Reveal at screen edge";
 "dock.mode.floating" = "Floating";
 "dock.handle" = "Move dock";
 
@@ -716,3 +716,19 @@
 "github.rights" = "Required permissions";
 "github.rights.list" = "Read-only: Metadata, Issues, Pull requests, Actions and Commit statuses, for the repositories the widget should show.";
 "github.token.create" = "Create a token on github.com";
+
+"dock.bar" = "Bar";
+"dock.position.top" = "Top";
+"dock.position.top.hint" = "At the top the bar sits below the menu bar and the camera housing. It appears when the pointer rests at the edge beside the notch or pill.";
+"dock.alignment" = "Alignment";
+"dock.alignment.start" = "Start";
+"dock.alignment.center" = "Center";
+"dock.alignment.end" = "End";
+"dock.screen" = "Display";
+"dock.screen.automatic" = "Automatic";
+"dock.screen.missing" = "Not connected";
+"dock.screen.missing.hint" = "The chosen display is not connected. The bar returns as soon as it is back.";
+"dock.missingScreen" = "When the display is missing";
+"dock.missingScreen.fallback" = "Move to the main display";
+"dock.missingScreen.hide" = "Hide";
+"dock.missingScreen.keepOne" = "While the Apple Dock is suppressed, at least one bar stays visible.";

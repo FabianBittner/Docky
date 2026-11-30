@@ -31,7 +31,34 @@ public struct DockyDocument: Codable, Equatable, Sendable {
         self.init(bars: [DockBar(items: items, settings: bar)], settings: settings)
     }
 
-    /// Die erste Leiste; bisher die einzige, die angezeigt wird.
+    public func bar(id: DockBar.ID) -> DockBar? {
+        bars.first { $0.id == id }
+    }
+
+    /// Ändert genau diese Leiste; eine unbekannte ID bewirkt nichts.
+    public mutating func updateBar(id: DockBar.ID, _ change: (inout DockBar) -> Void) {
+        guard let index = bars.firstIndex(where: { $0.id == id }) else { return }
+        var bar = bars[index]
+        change(&bar)
+        bar.id = id
+        bars[index] = bar
+    }
+
+    /// Eintrags-IDs sind nur innerhalb ihrer Leiste eindeutig.
+    public func item(_ itemID: DockItem.ID, in barID: DockBar.ID) -> DockItem? {
+        bar(id: barID)?.items.first { $0.id == itemID }
+    }
+
+    public mutating func updateItem(
+        _ itemID: DockItem.ID, in barID: DockBar.ID, _ change: (inout DockItem) -> Void
+    ) {
+        updateBar(id: barID) { bar in
+            guard let index = bar.items.firstIndex(where: { $0.id == itemID }) else { return }
+            change(&bar.items[index])
+        }
+    }
+
+    /// Die Hauptleiste.
     public var primaryBar: DockBar {
         get { bars[0] }
         set { bars[0] = newValue }
@@ -61,11 +88,19 @@ public struct DockyDocument: Codable, Equatable, Sendable {
     }
 
     /// Fehlende oder unbrauchbare `bars` ergeben eine Default-Leiste, fehlende `settings` die Defaults.
-    /// Einzelne unlesbare Leisten werden übersprungen.
+    /// Einzelne unlesbare Leisten werden übersprungen, doppelte Leisten-IDs ersetzt.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let schemaVersion = try container.decodeIfPresent(Int.self, forKey: .schemaVersion) ?? 1
-        let bars = container.tolerant(.bars, [TolerantDockBar]()).compactMap(\.bar)
+        var seen: Set<DockBar.ID> = []
+        let bars = container.tolerant(.bars, [TolerantDockBar]()).compactMap(\.bar).map { bar in
+            var bar = bar
+            if !seen.insert(bar.id).inserted {
+                bar.id = UUID()
+                seen.insert(bar.id)
+            }
+            return bar
+        }
         let settings = try container.decodeIfPresent(DockySettings.self, forKey: .settings)
             ?? DockySettings()
         self.init(schemaVersion: schemaVersion, bars: bars, settings: settings)

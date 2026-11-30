@@ -17,15 +17,14 @@ struct WidgetEditorView: View {
         self.write = write
     }
 
-    /// Bearbeitet ein Widget im Dock.
-    init(model: AppModel, itemID: DockItem.ID, search: PlaceSearch) {
+    /// Bearbeitet ein Widget in einer Leiste.
+    init(model: AppModel, bar: DockBar.ID, itemID: DockItem.ID, search: PlaceSearch) {
         self.init(model: model, search: search, read: {
-            guard case let .widget(widget) = model.document.items.first(where: { $0.id == itemID })?.kind
+            guard case let .widget(widget) = model.document.item(itemID, in: bar)?.kind
             else { return nil }
             return widget
         }, write: { new in
-            guard let index = model.document.items.firstIndex(where: { $0.id == itemID }) else { return }
-            model.document.items[index].kind = .widget(new)
+            model.document.updateItem(itemID, in: bar) { $0.kind = .widget(new) }
         })
     }
 

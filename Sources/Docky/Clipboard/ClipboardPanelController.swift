@@ -23,6 +23,9 @@ final class ClipboardPanelController {
         backing: .buffered, defer: true
     )
     private(set) var isOpen = false
+    /// Die Leiste, aus der das Fenster geöffnet wurde; `nil` per Kürzel oder Menüleiste.
+    private(set) var barID: DockBar.ID?
+    var frame: CGRect { panel.frame }
     /// Seite, an der das Dock steht; das Fenster öffnet zur Mitte hin.
     var side = DockPosition.bottom
     var onOpenChange: ((Bool) -> Void)?
@@ -43,13 +46,18 @@ final class ClipboardPanelController {
         panel.onResign = { [weak self] in self?.close() }
     }
 
-    /// - Parameter anchor: Der Dock-Eintrag, über dem das Fenster erscheint; ohne ihn mittig unten.
-    func toggle(anchor: CGRect?, screen: NSScreen) {
-        guard !isOpen else {
+    /// - Parameters:
+    ///   - bar: Die auslösende Leiste. Kommt eine andere als beim Öffnen, wechselt das Fenster
+    ///     dorthin, statt nur zu schließen.
+    ///   - anchor: Der Dock-Eintrag, über dem das Fenster erscheint; ohne ihn mittig unten.
+    func toggle(bar: DockBar.ID?, anchor: CGRect?, screen: NSScreen) {
+        if isOpen {
+            let switches = bar != nil && bar != barID
             close()
-            return
+            guard switches else { return }
         }
         isOpen = true
+        barID = bar
         let theme = model.document.settings.theme
         panel.appearance = DockStyle.appearance(for: theme)
         let service = model.widgets.clipboard
@@ -77,6 +85,7 @@ final class ClipboardPanelController {
     func close() {
         guard isOpen else { return }
         isOpen = false
+        barID = nil
         panel.orderOut(nil)
         panel.contentView = nil
         onOpenChange?(false)

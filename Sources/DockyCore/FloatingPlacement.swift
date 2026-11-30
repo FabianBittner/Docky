@@ -30,6 +30,7 @@ public enum FloatingPlacement {
             case .bottom: CGPoint(x: visible.midX, y: visible.minY + defaultBottomMargin + size.height / 2)
             case .left: CGPoint(x: visible.minX + defaultBottomMargin + size.width / 2, y: visible.midY)
             case .right: CGPoint(x: visible.maxX - defaultBottomMargin - size.width / 2, y: visible.midY)
+            case .top: CGPoint(x: visible.midX, y: visible.maxY - defaultBottomMargin - size.height / 2)
             }
         }
         let frame = CGRect(

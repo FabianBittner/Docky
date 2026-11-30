@@ -1,7 +1,7 @@
 import DockyCore
 import Foundation
 
-/// Die Datenquellen aller Widgets. Gearbeitet wird nur, solange das Dock zu sehen ist.
+/// Die Datenquellen aller Widgets. Gearbeitet wird nur, solange jemand zusieht.
 @MainActor
 final class WidgetHub {
     let weather: WeatherService
@@ -26,35 +26,45 @@ final class WidgetHub {
         dispatch = DispatchService(cacheURL: directory.appending(path: "dispatch.json"))
     }
 
-    /// Wird bei sichtbarem Dock regelmäßig aufgerufen; jede Quelle entscheidet selbst, ob etwas
-    /// zu tun ist.
-    func tick(_ widgets: [DockWidget]) {
+    /// Was Leisten, Launcher und Notch gerade zeigen.
+    private var demand = WidgetDemand()
+
+    /// Wird bei sichtbarer Oberfläche regelmäßig aufgerufen; jede Quelle entscheidet selbst, ob
+    /// etwas zu tun ist. Eine leere Liste meldet den Verbraucher ab.
+    func tick(_ own: [DockWidget], consumer: WidgetDemand.Consumer) {
+        demand.set(own, for: consumer)
+        let widgets = demand.widgets
         weather.refresh(widgets.compactMap {
             if case let .weather(options) = $0 { options.place } else { nil }
         })
         transit.refresh(widgets.compactMap {
             if case let .transit(options) = $0 { options.stop } else { nil }
         })
-        dispatch.refresh(widgets.flatMap { widget -> [DispatchRepo] in
-            if case let .dispatch(options) = widget { options.repos } else { [] }
-        })
-        widgets.contains { $0.kind == .system } ? system.start() : system.stop()
-        var usesMediaKeys = false
-        for case let .toolbar(options) in widgets {
-            controls.refresh()
-            usesMediaKeys = usesMediaKeys || options.actions.contains(where: \.isMedia)
-        }
-        music.isActive = usesMediaKeys || widgets.contains { $0.kind == .music }
+        if widgets.contains(where: { $0.kind == .toolbar }) { controls.refresh() }
+        activate(widgets)
         if music.isActive { music.refresh() }
         if widgets.contains(where: { if case let .calendar(o) = $0 { o.style.needsEvents } else { false } }) {
             calendar.refresh()
         }
     }
 
-    /// Das Dock ist verschwunden.
-    func pause() {
-        system.stop()
-        music.isActive = false
-        dispatch.pause()
+    /// Die Oberfläche ist verschwunden. Was andere noch zeigen, läuft weiter.
+    func pause(consumer: WidgetDemand.Consumer) {
+        demand.remove(consumer)
+        activate(demand.widgets)
+    }
+
+    /// Schaltet, was dauerhaft läuft.
+    private func activate(_ widgets: [DockWidget]) {
+        widgets.contains { $0.kind == .system } ? system.start() : system.stop()
+        music.isActive = widgets.contains { widget in
+            if case let .toolbar(options) = widget { return options.actions.contains(where: \.isMedia) }
+            return widget.kind == .music
+        }
+        // Abgefragt wird nur für sichtbare Leisten, nicht für Launcher oder Notch.
+        let repos = demand.barWidgets.flatMap { widget -> [DispatchRepo] in
+            if case let .dispatch(options) = widget { options.repos } else { [] }
+        }
+        repos.isEmpty ? dispatch.pause() : dispatch.refresh(repos)
     }
 }

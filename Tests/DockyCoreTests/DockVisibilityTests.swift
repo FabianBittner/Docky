@@ -89,6 +89,41 @@ import Testing
         dock.update(edge, now: 6)
         #expect(dock.isVisible)
     }
+
+    @Test func longerDelayAtSharedEdges() {
+        let shared = DockVisibility.Input(atEdge: true, showDelay: DockVisibility.longShowDelay)
+        var dock = DockVisibility()
+        dock.update(shared, now: 0)
+        dock.update(shared, now: DockVisibility.showDelay + 0.05)
+        #expect(!dock.isVisible)
+        dock.update(shared, now: DockVisibility.longShowDelay)
+        #expect(dock.isVisible)
+    }
+
+    @Test func crossingBelowTheDelayShowsNothing() {
+        let shared = DockVisibility.Input(atEdge: true, showDelay: DockVisibility.longShowDelay)
+        var dock = DockVisibility()
+        dock.update(shared, now: 0)
+        dock.update(outside, now: DockVisibility.longShowDelay - 0.05)
+        dock.update(shared, now: 1)
+        #expect(!dock.isVisible)
+        #expect(dock.nextDeadline == 1 + DockVisibility.longShowDelay)
+    }
+
+    @Test func changedDelayRestartsTheDeadline() {
+        let shared = DockVisibility.Input(atEdge: true, showDelay: DockVisibility.longShowDelay)
+        var dock = DockVisibility()
+        dock.update(edge, now: 0)
+        dock.update(shared, now: 0.08)
+        #expect(dock.nextDeadline == 0.08 + DockVisibility.longShowDelay)
+        dock.update(shared, now: 0.2)
+        #expect(!dock.isVisible)
+        dock.update(edge, now: 0.4)
+        #expect(!dock.isVisible)
+        #expect(dock.nextDeadline == 0.4 + DockVisibility.showDelay)
+        dock.update(edge, now: 0.6)
+        #expect(dock.isVisible)
+    }
 }
 
 struct DockCoverTests {

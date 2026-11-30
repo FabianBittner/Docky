@@ -12,6 +12,8 @@ final class FolderPanelController {
     private let model: AppModel
     private let panel = FolderPanel()
     private(set) var folderID: DockItem.ID?
+    /// Die Leiste, aus der der Ordner geöffnet wurde.
+    private(set) var barID: DockBar.ID?
     private var anchor = CGRect.zero
     private var screen: NSScreen?
     private var loading: Task<Void, Never>?
@@ -30,35 +32,45 @@ final class FolderPanelController {
     var onDragging: ((Bool) -> Void)?
     /// Klicks auf dieses Fenster schließen den Ordner nicht.
     weak var dockWindow: NSWindow?
+    /// Ein Menü aus dem Ordner öffnet sich gleich.
+    var onMenu: ((NSMenu) -> Void)?
+    var isOpen: Bool { folderID != nil }
+    var frame: CGRect { panel.frame }
 
     init(model: AppModel) {
         self.model = model
         panel.onCancel = { [weak self] in self?.close() }
     }
 
-    func toggle(_ id: DockItem.ID, anchor: CGRect, screen: NSScreen) {
-        folderID == id ? close() : open(id, anchor: anchor, screen: screen)
+    /// Eintrags-IDs können sich zwischen Leisten wiederholen.
+    func isShowing(_ id: DockItem.ID, in bar: DockBar.ID) -> Bool {
+        folderID == id && barID == bar
     }
 
-    func open(_ id: DockItem.ID, anchor: CGRect, screen: NSScreen) {
+    func toggle(_ id: DockItem.ID, in bar: DockBar.ID, anchor: CGRect, screen: NSScreen) {
+        isShowing(id, in: bar) ? close() : open(id, in: bar, anchor: anchor, screen: screen)
+    }
+
+    func open(_ id: DockItem.ID, in bar: DockBar.ID, anchor: CGRect, screen: NSScreen) {
         let wasOpen = folderID != nil
         // Beim Wechsel nicht kurz den Inhalt des vorigen Ordners zeigen.
-        if folderID != id { panel.contentView = nil }
+        if !isShowing(id, in: bar) { panel.contentView = nil }
         folderID = id
+        barID = bar
         self.anchor = anchor
         self.screen = screen
         reload()
         guard folderID != nil else { return }
         panel.orderFrontRegardless()
-        if !wasOpen {
-            observeClicks()
-            onOpenChange?(true)
-        }
+        if !wasOpen { observeClicks() }
+        // Auch beim Wechsel der Leiste.
+        onOpenChange?(true)
     }
 
     func close() {
         guard folderID != nil else { return }
         folderID = nil
+        barID = nil
         loading?.cancel()
         monitors.forEach(NSEvent.removeMonitor)
         monitors = []
@@ -74,9 +86,9 @@ final class FolderPanelController {
 
     /// Nach Änderungen am Dokument neu aufbauen.
     func reload() {
-        guard let folderID else { return }
+        guard let folderID, let barID else { return }
         loading?.cancel()
-        switch model.document.items.first(where: { $0.id == folderID })?.kind {
+        switch model.document.item(folderID, in: barID)?.kind {
         case let .appFolder(name, apps):
             showApps(apps, name: name, folderID: folderID)
         case let .folder(path):
@@ -95,11 +107,12 @@ final class FolderPanelController {
     // MARK: - App-Ordner
 
     private func showApps(_ apps: [DockItem], name: String, folderID: DockItem.ID) {
+        guard let bar = barID else { return }
         guard !apps.isEmpty else {
             show(message: "folder.empty", title: name)
             return
         }
-        let cells = apps.map { appCell($0, folderID: folderID) }
+        let cells = apps.map { appCell($0, folderID: folderID, bar: bar) }
         let grid = FolderGridView(cells: cells, columns: min(apps.count, Self.maxColumns))
         grid.acceptsFiles = true
         grid.onDragging = { [weak self] in self?.onDragging?($0) }
@@ -116,14 +129,16 @@ final class FolderPanelController {
                     cell.isHighlighted = !done && other == target && other != index
                 }
                 if done {
-                    model.document.moveInFolder(folderID, app: apps[index].id, to: target)
+                    model.document.updateBar(id: bar) {
+                        $0.moveInFolder(folderID, app: apps[index].id, to: target)
+                    }
                 }
             }
         }
         show(grid, title: name)
     }
 
-    private func appCell(_ app: DockItem, folderID: DockItem.ID) -> FolderCell {
+    private func appCell(_ app: DockItem, folderID: DockItem.ID, bar: DockBar.ID) -> FolderCell {
         guard case let .app(bundleID, path) = app.kind else {
             return FolderCell(title: "", icon: NSImage())
         }
@@ -145,10 +160,10 @@ final class FolderPanelController {
             })
             menu.addItem(.separator())
             menu.addItem(ActionMenuItem("menu.moveToDock") {
-                model.document.removeFromFolder(folderID, app: app.id, toDock: true)
+                model.document.updateBar(id: bar) { $0.removeFromFolder(folderID, app: app.id, toDock: true) }
             })
             menu.addItem(ActionMenuItem("menu.removeFromFolder") {
-                model.document.removeFromFolder(folderID, app: app.id, toDock: false)
+                model.document.updateBar(id: bar) { $0.removeFromFolder(folderID, app: app.id, toDock: false) }
             })
             return menu
         }
@@ -414,6 +429,7 @@ final class FolderPanelController {
         scroll.hasVerticalScroller = content.frame.height > height
         scroll.scrollerStyle = .overlay
         scroll.documentView = content
+        if let grid = content as? FolderGridView { reportMenus(of: grid.cells) }
         background.addSubview(scroll)
 
         panel.contentView = background
@@ -423,6 +439,18 @@ final class FolderPanelController {
         )
         if content.isFlipped { content.scroll(.zero) }
         panel.invalidateShadow()
+    }
+
+    /// Meldet jedes Menü einer Kachel, bevor es aufgeht.
+    private func reportMenus(of cells: [FolderCell]) {
+        for cell in cells {
+            guard let make = cell.makeMenu else { continue }
+            cell.makeMenu = { [weak self] in
+                let menu = make()
+                if let menu { self?.onMenu?(menu) }
+                return menu
+            }
+        }
     }
 
     /// Ein Klick außerhalb schließt den Ordner.

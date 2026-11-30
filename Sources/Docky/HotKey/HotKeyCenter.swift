@@ -7,14 +7,21 @@ import DockyCore
 final class HotKeyCenter {
     var onPress: (() -> Void)?
 
-    private var registration: EventHotKeyRef?
+    /// `nonisolated(unsafe)` nur für `deinit`; sonst ausschließlich auf dem Haupt-Thread benutzt.
+    private nonisolated(unsafe) var registration: EventHotKeyRef?
+    private nonisolated(unsafe) var handler: EventHandlerRef?
     private var registered: HotKey?
-    private var handlerInstalled = false
     /// Unterscheidet die Kürzel; jede Instanz braucht eine eigene Nummer.
-    private let id: UInt32
+    let id: UInt32
 
     init(id: UInt32 = 1) {
         self.id = id
+    }
+
+    /// Der Handler bekommt `self` ohne Referenz und muss deshalb mit der Instanz verschwinden.
+    deinit {
+        if let registration { UnregisterEventHotKey(registration) }
+        if let handler { RemoveEventHandler(handler) }
     }
 
     /// `nil` meldet nur ab. Liefert `false`, wenn macOS das Kürzel ablehnt.
@@ -44,7 +51,7 @@ final class HotKeyCenter {
     }
 
     private func installHandler() -> Bool {
-        if handlerInstalled { return true }
+        if handler != nil { return true }
         var event = EventTypeSpec(
             eventClass: OSType(kEventClassKeyboard),
             eventKind: UInt32(kEventHotKeyPressed)
@@ -71,9 +78,8 @@ final class HotKeyCenter {
             1,
             &event,
             Unmanaged.passUnretained(self).toOpaque(),
-            nil
+            &handler
         )
-        handlerInstalled = status == noErr
-        return handlerInstalled
+        return status == noErr
     }
 }

@@ -32,17 +32,23 @@ scripts/build-app.sh ~/Applications/Docky.app   # an einen anderen Ort, der Name
 open build/Docky.app
 ```
 
-Docky erscheint nur in der Menüleiste; erneutes Öffnen der laufenden App zeigt die Einstellungen. Das Dock blendet sich ein, wenn der Zeiger den unteren
-Bildschirmrand berührt, oder mit ⌃⌥⌘D (änderbar unter Einstellungen → Allgemein).
+Docky erscheint nur in der Menüleiste; erneutes Öffnen der laufenden App zeigt die Einstellungen. Das Dock blendet sich ein, wenn der Zeiger dort den
+Bildschirmrand berührt, wo es steht (anfangs unten), oder mit ⌃⌥⌘D (änderbar unter Einstellungen → Allgemein).
 
 Einträge lassen sich durch Ziehen sortieren. Apps zieht man aus dem Finder ins Dock oder fügt sie
 über das Kontextmenü hinzu; eine Datei, auf eine App gezogen, wird mit ihr geöffnet.
 
-Unter Einstellungen → Dock steht das Dock unten, links oder rechts; seitlich ist es senkrecht,
-blendet sich an diesem Rand ein und ist so breit wie das breiteste Widget.
+Unter Einstellungen → Dock steht das Dock unten, links, rechts oder oben (unter Menüleiste und
+Notch); seitlich ist es senkrecht, blendet sich an diesem Rand ein und ist so breit wie das
+breiteste Widget.
 Dort lässt es sich auch frei schwebend aufstellen und am Griff links
 verschieben; jede Position gilt je Monitor. Andere Fenster können das schwebende Dock überdecken;
 das Tastenkürzel holt es nach vorn.
+
+Enthält die Datendatei mehrere Leisten, bekommt jede ein eigenes Fenster (anlegen lassen sie sich
+in der App noch nicht). Je Leiste wählt man Rand, Ausrichtung (Anfang, Mitte, Ende), Bildschirm
+und, ob sie bei abgestecktem Bildschirm verschwindet oder auf den Hauptbildschirm ausweicht.
+Leisten weichen einander aus; gleiche Kürzel schalten sie gemeinsam.
 
 Unter Einstellungen → Apple-Dock lässt sich das Apple-Dock ausblenden oder unterdrücken und seine
 angehefteten Apps übernehmen. Die ursprünglichen Einstellungen stehen solange in

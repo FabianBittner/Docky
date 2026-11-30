@@ -53,7 +53,7 @@ public struct DockBarSettings: Codable, Equatable, Sendable {
     public var maxLength: Double {
         didSet { maxLength = Self.clamp(maxLength, to: Self.maxLengthRange) }
     }
-    /// Abstand zum unteren Bildschirmrand in Punkt.
+    /// Abstand zum Bildschirmrand der Leiste in Punkt.
     public var bottomMargin: Double {
         didSet { bottomMargin = Self.clamp(bottomMargin, to: Self.bottomMarginRange) }
     }
@@ -72,12 +72,16 @@ public struct DockBarSettings: Codable, Equatable, Sendable {
     public var screen: String?
     /// Eigenes Aussehen, `nil` übernimmt das globale.
     public var appearance: BarAppearance?
+    /// Platz am Rand, nur im Modus „Rand“.
+    public var alignment: BarAlignment
+    /// Gilt nur mit festem `screen`.
+    public var missingScreen: MissingScreenPolicy
 
     /// `enabled` behält in der Datei seinen bisherigen Namen.
     private enum CodingKeys: String, CodingKey {
         case enabled = "dockEnabled"
         case position, iconSize, maxLength, bottomMargin, autoFit, showLabels, mode
-        case floatingPositions, floatingScreen, hotKey, screen, appearance
+        case floatingPositions, floatingScreen, hotKey, screen, appearance, alignment, missingScreen
     }
 
     public init(
@@ -93,7 +97,9 @@ public struct DockBarSettings: Codable, Equatable, Sendable {
         floatingPositions: [String: DockAnchor] = [:],
         floatingScreen: String? = nil,
         screen: String? = nil,
-        appearance: BarAppearance? = nil
+        appearance: BarAppearance? = nil,
+        alignment: BarAlignment = .center,
+        missingScreen: MissingScreenPolicy = .fallback
     ) {
         self.enabled = enabled
         self.position = position
@@ -108,6 +114,8 @@ public struct DockBarSettings: Codable, Equatable, Sendable {
         self.floatingScreen = floatingScreen
         self.screen = screen
         self.appearance = appearance
+        self.alignment = alignment
+        self.missingScreen = missingScreen
     }
 
     /// Fehlende oder unbrauchbare Felder (z. B. eine unbekannte Position) fallen auf die Defaults zurück.
@@ -128,7 +136,9 @@ public struct DockBarSettings: Codable, Equatable, Sendable {
             floatingPositions: container.tolerant(.floatingPositions, defaults.floatingPositions),
             floatingScreen: container.tolerant(.floatingScreen, defaults.floatingScreen),
             screen: container.tolerant(.screen, defaults.screen),
-            appearance: container.tolerant(.appearance, defaults.appearance)
+            appearance: container.tolerant(.appearance, defaults.appearance),
+            alignment: container.tolerant(.alignment, defaults.alignment),
+            missingScreen: container.tolerant(.missingScreen, defaults.missingScreen)
         )
     }
 

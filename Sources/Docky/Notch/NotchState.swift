@@ -15,8 +15,13 @@ final class NotchState {
     /// Dateien werden über die Notch gezogen.
     var isDraggingFiles = false
 
-    init(model: AppModel) {
+    /// Unter diesem Namen meldet die Notch ihren Widget-Bedarf.
+    @ObservationIgnored let consumer: WidgetDemand.Consumer
+
+    /// Ohne Bildschirm nur zum Bearbeiten, etwa in den Einstellungen.
+    init(model: AppModel, screenID: String = "") {
         self.model = model
+        consumer = .notch(screenID)
     }
 
     var settings: NotchSettings { model.document.settings.notch }
@@ -78,8 +83,14 @@ final class NotchState {
         if settings.idle == .weather, let place = settings.weatherPlace {
             model.widgets.weather.refresh([place])
         }
-        if isExpanded, !widgets.isEmpty { model.widgets.tick(widgets) }
+        // Eine leere Liste meldet ab.
+        if isExpanded { model.widgets.tick(widgets, consumer: consumer) }
         if settings.idle == .playback || isExpanded { music.refresh() }
+    }
+
+    /// Die Widgets sind nicht mehr zu sehen.
+    func releaseWidgets() {
+        model.widgets.pause(consumer: consumer)
     }
 
     /// Hängt Apps und Ordner an die Startseite.

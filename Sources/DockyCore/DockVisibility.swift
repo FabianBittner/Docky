@@ -3,7 +3,7 @@ import Foundation
 /// Entscheidet, wann das Dock zu sehen ist. Die Zeit wird von außen hereingereicht.
 public struct DockVisibility: Sendable {
     public struct Input: Equatable, Sendable {
-        /// Der Zeiger berührt den unteren Rand des maßgeblichen Bildschirms.
+        /// Der Zeiger berührt den Rand, an dem das Dock erscheint.
         public var atEdge: Bool
         /// Der Zeiger ist über dem Dock oder direkt daneben.
         public var inKeepArea: Bool
@@ -13,24 +13,30 @@ public struct DockVisibility: Sendable {
         public var isBlocked: Bool
         /// Schwebender Modus: Das Dock bleibt stehen, bis es per Kürzel ausgeblendet wird.
         public var isPersistent: Bool
+        /// So lange muss der Zeiger am Rand verweilen.
+        public var showDelay: TimeInterval
 
         public init(
             atEdge: Bool = false,
             inKeepArea: Bool = false,
             isHeld: Bool = false,
             isBlocked: Bool = false,
-            isPersistent: Bool = false
+            isPersistent: Bool = false,
+            showDelay: TimeInterval = DockVisibility.showDelay
         ) {
             self.atEdge = atEdge
             self.inKeepArea = inKeepArea
             self.isHeld = isHeld
             self.isBlocked = isBlocked
             self.isPersistent = isPersistent
+            self.showDelay = showDelay
         }
     }
 
     /// Kurzes Verweilen, damit ein Durchqueren des Rands (Monitore übereinander) nichts auslöst.
     public static let showDelay: TimeInterval = 0.1
+    /// Länger an Rändern, die man oft überquert: zwischen zwei Bildschirmen und zur Menüleiste.
+    public static let longShowDelay: TimeInterval = 0.35
     public static let hideDelay: TimeInterval = 0.4
 
     public private(set) var isVisible = false
@@ -43,6 +49,8 @@ public struct DockVisibility: Sendable {
     private var isEdgeSuppressed = false
     /// Im schwebenden Modus per Kürzel ausgeblendet.
     private var isUserHidden = false
+    /// Verzögerung, mit der die laufende Frist zum Einblenden gesetzt wurde.
+    private var pendingDelay: TimeInterval?
 
     public init() {}
 
@@ -69,10 +77,12 @@ public struct DockVisibility: Sendable {
         } else {
             if !input.atEdge || isEdgeSuppressed {
                 nextDeadline = nil
-            } else if let deadline = nextDeadline {
+            } else if let deadline = nextDeadline, pendingDelay == input.showDelay {
                 if now >= deadline { show() }
             } else {
-                nextDeadline = now + Self.showDelay
+                // Neu oder mit anderer Verzögerung: Die Frist beginnt hier.
+                nextDeadline = now + input.showDelay
+                pendingDelay = input.showDelay
             }
         }
     }

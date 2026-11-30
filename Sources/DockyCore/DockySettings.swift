@@ -1,7 +1,27 @@
 import Foundation
 
 public enum DockPosition: String, Codable, CaseIterable, Sendable {
-    case bottom, left, right
+    case bottom, left, right, top
+
+    /// Die Einträge stehen nebeneinander.
+    public var isHorizontal: Bool {
+        switch self {
+        case .bottom, .top: true
+        case .left, .right: false
+        }
+    }
+}
+
+/// Wohin eine Leiste an ihrem Rand rückt. Anfang ist links bzw. oben.
+public enum BarAlignment: String, Codable, CaseIterable, Sendable {
+    case start, center, end
+}
+
+/// Was mit einer Leiste geschieht, deren fester Bildschirm fehlt.
+public enum MissingScreenPolicy: String, Codable, CaseIterable, Sendable {
+    case hide
+    /// Auf den Hauptbildschirm ausweichen.
+    case fallback
 }
 
 /// Wo laufende Apps erscheinen.
@@ -15,7 +35,7 @@ public enum RunningAppsDisplay: String, Codable, CaseIterable, Sendable {
 
 /// Wie das Dock auftritt.
 public enum DockMode: String, Codable, CaseIterable, Sendable {
-    /// Blendet sich am unteren Bildschirmrand ein.
+    /// Blendet sich an seinem Bildschirmrand ein.
     case edge
     /// Steht frei auf dem Bildschirm.
     case floating

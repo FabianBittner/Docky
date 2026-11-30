@@ -68,4 +68,12 @@ struct VerticalDockTests {
         #expect(info.reserved(at: .right, screen: screen, visible: visible, isSuppressed: false) == 70)
         #expect(info.reserved(at: .left, screen: screen, visible: visible, isSuppressed: false) == 0)
     }
+
+    @Test func onlySidesStandVertically() {
+        #expect(DockPosition.allCases.filter { !$0.isHorizontal } == [.left, .right])
+        let size = CGSize(width: 300, height: 70)
+        let visible = CGRect(x: 0, y: 0, width: 1000, height: 775)
+        let top = DockGeometry.panelFrame(size: size, screen: screen, bottomMargin: 8, position: .top, visible: visible)
+        #expect(top == CGRect(x: 350, y: 697, width: 300, height: 70))
+    }
 }
