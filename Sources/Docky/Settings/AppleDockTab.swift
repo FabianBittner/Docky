@@ -21,11 +21,13 @@ struct AppleDockTab: View {
                 .font(.callout)
                 .foregroundStyle(.secondary)
 
-            Toggle(isOn: $model.document.settings.showWithAppleDock) {
-                Text("appleDock.showWith", bundle: .docky)
-                Text("appleDock.showWith.hint", bundle: .docky)
+            if hasFloatingBar {
+                Toggle(isOn: $model.document.settings.showWithAppleDock) {
+                    Text("appleDock.showWith", bundle: .docky)
+                    Text("appleDock.showWith.hint", bundle: .docky)
+                }
+                .disabled(settings.appleDock == .suppressed)
             }
-            .disabled(!hasFloatingBar || settings.appleDock == .suppressed)
 
             Toggle(isOn: Binding(
                 get: { model.document.settings.importsAppleDockApps },

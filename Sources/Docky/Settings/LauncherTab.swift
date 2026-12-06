@@ -111,9 +111,7 @@ private struct LauncherAppearanceSection: View {
                 ))
             }
             Toggle(isOn: appearance.showsLabels) { Text("launcher.labels", bundle: .docky) }
-            Slider(value: appearance.iconSize, in: LauncherAppearance.iconSizeRange) {
-                Text("dock.iconSize", bundle: .docky)
-            }
+            ValueSlider(title: "dock.iconSize", value: appearance.iconSize, range: LauncherAppearance.iconSizeRange)
         } header: {
             Text("tab.appearance", bundle: .docky)
         }

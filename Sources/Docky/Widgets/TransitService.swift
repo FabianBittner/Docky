@@ -73,13 +73,14 @@ final class TransitService {
 private enum TransitSession {
     private static let session: URLSession = {
         let configuration = URLSessionConfiguration.ephemeral
-        configuration.timeoutIntervalForRequest = 15
         configuration.httpAdditionalHeaders = ["User-Agent": "TransitWidget/1.0"]
         return URLSession(configuration: configuration)
     }()
 
-    static let fetch: VBBTransportRest.Fetch = { url in
-        let (data, response) = try await session.data(from: url)
+    static let fetch: VBBTransportRest.Fetch = { url, timeout in
+        var request = URLRequest(url: url)
+        request.timeoutInterval = timeout
+        let (data, response) = try await session.data(for: request)
         guard let response = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
         return (data, response.statusCode)
     }

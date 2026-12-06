@@ -77,8 +77,8 @@ struct NotchSettingsTab: View {
                         Text("appearance.chooseImage", bundle: .docky)
                     }
                 }
-                Slider(value: settings.width, in: NotchSettings.widthRange) { Text("notch.width", bundle: .docky) }
-                Slider(value: settings.height, in: NotchSettings.heightRange) { Text("notch.height", bundle: .docky) }
+                ValueSlider(title: "notch.width", value: settings.width, range: NotchSettings.widthRange)
+                ValueSlider(title: "notch.height", value: settings.height, range: NotchSettings.heightRange)
             }
             Section {
                 ForEach(current.items) { item in
@@ -167,19 +167,6 @@ private struct NoticeSection: View {
                         Text("calendar.permission", bundle: .docky)
                     }
                 }
-            }
-            // Nicht umsetzbar, aber sichtbar mit Begründung.
-            LabeledContent {
-                Text("notice.unavailable", bundle: .docky)
-            } label: {
-                Text("notice.kind.focus", bundle: .docky)
-                Text("notice.kind.focus.hint", bundle: .docky)
-            }
-            LabeledContent {
-                Text("notice.unavailable", bundle: .docky)
-            } label: {
-                Text("notice.kind.messages", bundle: .docky)
-                Text("notice.kind.messages.hint", bundle: .docky)
             }
             Stepper(value: notices.duration, in: NoticeSettings.durationRange) {
                 Text("notice.duration \(Int(current.duration))", bundle: .docky)

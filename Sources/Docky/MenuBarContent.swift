@@ -19,10 +19,12 @@ struct MenuBarContent: View {
                 Text("menu.appleDockRetry", bundle: .docky)
             }
         }
-        Button {
-            resetPosition()
-        } label: {
-            Text("menu.resetPosition", bundle: .docky)
+        if model.document.primaryBar.settings.mode == .floating {
+            Button {
+                resetPosition()
+            } label: {
+                Text("menu.resetPosition", bundle: .docky)
+            }
         }
         Divider()
         Button {
