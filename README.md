@@ -1,188 +1,187 @@
 # Docky
 
-**Ein eigenständiges Dock für macOS – mit Widgets, Vollbild-Launcher und Notch.**
+**A standalone dock for macOS – with widgets, a full-screen launcher and a notch.**
 
-Docky ersetzt oder ergänzt das Apple-Dock durch eine frei konfigurierbare Leiste: Apps, Ordner,
-Dateien, Systemelemente und Live-Widgets stehen nebeneinander, am Bildschirmrand oder frei
-schwebend. Dazu kommen ein Vollbild-Launcher, eine interaktive Notch, ein Verlauf der
-Zwischenablage und eine Musiksteuerung. Docky läuft als Menüleisten-App, lokal und ohne Konto,
-Lizenz oder Telemetrie.
+Docky replaces or complements the Apple Dock with a freely configurable bar: apps, folders,
+files, system items and live widgets sit side by side, either on a screen edge or floating. It
+also brings a full-screen launcher, an interactive notch, a clipboard history and music controls.
+Docky runs as a menu bar app, locally and without accounts, licenses or telemetry.
 
-![Plattform](https://img.shields.io/badge/macOS-15%2B-black) ![Swift](https://img.shields.io/badge/Swift-6-orange) ![Verteilung](https://img.shields.io/badge/Verteilung-lokal-lightgrey)
+![Platform](https://img.shields.io/badge/macOS-15%2B-black) ![Swift](https://img.shields.io/badge/Swift-6-orange) ![Distribution](https://img.shields.io/badge/distribution-local-lightgrey)
 
 ---
 
-## Inhalt
-- [Funktionen](#funktionen)
+## Contents
+- [Features](#features)
 - [Installation](#installation)
-- [Erste Schritte](#erste-schritte)
-- [Einstellungen im Überblick](#einstellungen-im-überblick)
-- [Aktualisieren](#aktualisieren)
-- [Datenschutz und Netzzugriffe](#datenschutz-und-netzzugriffe)
-- [Berechtigungen](#berechtigungen)
-- [Daten und Sicherheit](#daten-und-sicherheit)
-- [Grenzen](#grenzen)
-- [Entwicklung](#entwicklung)
+- [Getting started](#getting-started)
+- [Settings overview](#settings-overview)
+- [Updating](#updating)
+- [Privacy and network access](#privacy-and-network-access)
+- [Permissions](#permissions)
+- [Data and safety](#data-and-safety)
+- [Limitations](#limitations)
+- [Development](#development)
 
-## Funktionen
+## Features
 
-| Bereich | Was Docky bietet |
+| Area | What Docky offers |
 |---|---|
-| **Dock** | Apps, Finder-Ordner mit Vorschau, App-Ordner, Dateien, Trennstriche und Systemelemente (Finder, Downloads, Programme, Zwischenablage, Papierkorb). Am Rand (unten, links, rechts, oben) oder frei schwebend, je Monitor gemerkt. Mehrere Leisten mit eigenem Bildschirm und eigener Ausrichtung. |
-| **Apple-Dock** | Parallel betreiben, automatisch ausblenden oder unterdrücken; angeheftete Apps übernehmen. Jede Änderung wird gesichert und beim Ausschalten, Beenden und nach einem Absturz vollständig zurückgenommen. |
-| **Widgets** | Uhr, Wetter, System (CPU, RAM, Temperatur), Musik, Kalender, Pomodoro, GIF (eigene Datei oder Suche bei Giphy), Hintergrundbild, Tool-Bar, ÖPNV-Abfahrten (Berlin/Brandenburg), Dispatch (GitHub-Issues und PRs), Akku. Zwei Breiten, zwei Designs. |
-| **Launcher** | Vollbild-Raster mit Ordnern und Kategorien, Suche über Apps, Dateien, Zwischenablage und Emoji, eingebauter Rechner, eigene Hintergründe bis hin zu Video und Live-Wetter. |
-| **Notch** | An der Kameraaussparung bzw. als Pille: Widgets, Ablage mit AirDrop, Zwischenablage, Timer, Musik und Hinweise (Akku, Bluetooth, Termine). |
-| **Zwischenablage** | Durchsuchbarer Verlauf mit Ausschlussliste für Apps und Screenshot-Ordner; standardmäßig aus. |
-| **Musik** | Spotify und Apple Music steuern, Vollbild-Player mit Leuchtrand zum Takt. |
-| **Aussehen** | Hell, dunkel oder systemweit; Hintergründe, Farbpaletten (auch aus einem Foto erzeugt), Presets und Schreibtischbild. |
+| **Dock** | Apps, Finder folders with preview, app folders, files, separators and system items (Finder, Downloads, Applications, clipboard, Trash). On an edge (bottom, left, right, top) or floating, remembered per monitor. Several bars, each with its own screen and orientation. |
+| **Apple Dock** | Run alongside it, hide it automatically or suppress it; adopt pinned apps. Every change is backed up and fully reverted when switched off, on quit and after a crash. |
+| **Widgets** | Clock, weather, system (CPU, RAM, temperature), music, calendar, Pomodoro, GIF (your own file or a search on Giphy), wallpaper, tool bar, public transport departures (Berlin/Brandenburg), Dispatch (GitHub issues and PRs, coming soon), battery. Two widths, two designs. |
+| **Launcher** | Full-screen grid with folders and categories, search across apps, files, clipboard and emoji, built-in calculator, custom backgrounds up to video and live weather. |
+| **Notch** | At the camera cutout or as a pill: widgets, shelf with AirDrop, clipboard, timer, music and notices (battery, Bluetooth, events). |
+| **Clipboard** | Searchable history with an exclusion list for apps and a screenshot folder; off by default. |
+| **Music** | Control Spotify and Apple Music, full-screen player with a glow edge that follows the beat. |
+| **Appearance** | Light, dark or system-wide; backgrounds, color palettes (also generated from a photo), presets and desktop picture. |
 
-### Widget-Designs
-Unter **Einstellungen → Aussehen** gilt ein Design für alle Widgets und Dock-Kacheln:
+### Widget designs
+Under **Settings → Appearance**, one design applies to all widgets and dock tiles:
 
-- **Klassisch** (Standard): farbige Ringe, Verläufe, runde Schrift.
-- **Instrument**: ruhige, matte Flächen, je Widget ein dominanter Wert in schmalen
-  Tabellenziffern und thematische Anzeigen (Segmentbalken, Zellen, Anzeigetafel). Eine einzige
-  Signalfarbe (Bernstein) erscheint nur, wenn sie etwas bedeutet – etwa bei hoher Last oder
-  veralteten Daten.
+- **Classic** (default): colored rings, gradients, rounded type.
+- **Instrument**: calm, matte surfaces, one dominant value per widget in narrow tabular figures
+  and themed displays (segment bars, cells, departure board). A single signal color (amber)
+  appears only when it means something – for example under high load or with stale data.
 
-Beide berücksichtigen „Kontrast erhöhen“ und „Bewegung reduzieren“. Widgets sind quadratisch
-oder breit, damit sie auch im senkrechten Dock bündig stehen.
+Both respect “Increase contrast” and “Reduce motion”. Widgets are square or wide so that they
+also line up flush in a vertical dock.
 
 ## Installation
 
-Voraussetzungen: macOS 15 oder neuer, Swift 6 (Xcode oder nur die Command Line Tools).
+Requirements: macOS 15 or later, Swift 6 (Xcode or just the Command Line Tools).
 
 ```sh
-git clone <repo> && cd Docky
-scripts/build-app.sh            # erzeugt build/Docky.app (Release, ad-hoc signiert)
+git clone https://github.com/FabianBittner/Docky.git && cd Docky
+scripts/build-app.sh            # creates build/Docky.app (release, ad-hoc signed)
 open build/Docky.app
 ```
 
-Mit `scripts/build-app.sh ~/Applications/Docky.app` landet die App an einem anderen Ort. Soll
-Docky beim Anmelden starten, lässt sich das unter **Einstellungen → Allgemein** einschalten.
+`scripts/build-app.sh ~/Applications/Docky.app` puts the app somewhere else. To start Docky at
+login, turn it on under **Settings → General**.
 
-## Erste Schritte
+## Getting started
 
-- **Einblenden:** Zeiger an den Bildschirmrand, an dem das Dock steht (anfangs unten), oder
-  <kbd>⌃⌥⌘D</kbd>. Ein erneutes Öffnen der laufenden App zeigt die Einstellungen.
-- **Einträge:** Apps aus dem Finder ins Dock ziehen oder über das Kontextmenü hinzufügen; durch
-  Ziehen sortieren. Eine App auf eine andere gezogen ergibt einen App-Ordner, eine Datei auf eine
-  App gezogen wird damit geöffnet.
-- **Widgets:** Kontextmenü → „Widgets…“ öffnet die Galerie; „Widget bearbeiten…“ ändert Stil und
-  Optionen. Von jeder Art sind mehrere möglich.
-- **Kontextmenü:** enthält außerdem Systemelemente, die Dock-Einstellungen, „Dock ausblenden“ und
-  „Docky beenden“.
-- **Kürzel:** Launcher <kbd>⌘4</kbd>, Zwischenablage <kbd>⌃⌥⌘V</kbd>; alle änderbar.
+- **Showing the dock:** move the pointer to the screen edge where the dock sits (the bottom at
+  first), or press <kbd>⌃⌥⌘D</kbd>. Opening the running app again shows the settings.
+- **Items:** drag apps from the Finder into the dock or add them from the context menu; reorder
+  by dragging. Dropping an app onto another creates an app folder; dropping a file onto an app
+  opens it with that app.
+- **Widgets:** context menu → “Widgets…” opens the gallery; “Edit widget…” changes style and
+  options. You can have several of every kind.
+- **Context menu:** also contains system items, the dock settings, “Hide dock” and “Quit Docky”.
+- **Shortcuts:** launcher <kbd>⌘4</kbd>, clipboard <kbd>⌃⌥⌘V</kbd>; all of them can be changed.
 
-## Einstellungen im Überblick
+## Settings overview
 
-| Reiter | Inhalt |
+| Tab | Contents |
 |---|---|
-| Allgemein | Dock ein/aus, bei der Anmeldung starten, Tastenkürzel |
-| Dock | Modus (am Bildschirmrand mit Wahl des Rands, oder frei schwebend mit horizontaler/vertikaler Ausrichtung), Größe, maximale Länge, laufende Apps, Namen unter Symbolen |
-| Aussehen | Erscheinung, Widget-Design, Hintergründe, Paletten, Presets, Schreibtischbild |
-| Apple-Dock | Verhalten des Apple-Docks, Apps übernehmen |
-| Musik | Player verbinden, Vollbild-Player, Leuchtrand |
-| Zwischenablage | Verlauf, Kürzel, Limit, ausgeschlossene Apps, Screenshot-Ordner |
-| Launcher | Kürzel, Bildschirmecke, Aussehen, Ordnerraster, zusätzliche App-Ordner |
-| Notch | Verhalten je Bildschirm, Ruheanzeige, Hinweise, Startseite |
-| GitHub | Token für das Dispatch-Widget (nur Schlüsselbund) |
-| Info | Version, Status der Datendatei, Aktualisieren |
+| General | Dock on/off, start at login, keyboard shortcuts |
+| Dock | Mode (on a screen edge with a choice of edge, or floating with horizontal/vertical orientation), size, maximum length, running apps, names under icons |
+| Appearance | Appearance, widget design, backgrounds, palettes, presets, desktop picture |
+| Apple Dock | Behavior of the Apple Dock, adopt apps |
+| Music | Connect players, full-screen player, glow edge |
+| Clipboard | History, shortcut, limit, excluded apps, screenshot folder |
+| Launcher | Shortcut, screen corner, appearance, folder grid, additional app folders |
+| Notch | Behavior per screen, idle display, notices, home page |
+| GitHub | Token for the Dispatch widget (keychain only) |
+| Info | Version, state of the data file, updating |
 
-## Aktualisieren
+## Updating
 
-Docky merkt sich beim Bauen Quellordner und Commit. Beim Start, stündlich und nach dem
-Ruhezustand prüft es `origin/main`. Gibt es Neues, erscheint unter **Einstellungen → Info**
-„Aktualisieren und neu starten“. Installiert wird nur auf Klick: Docky spult `main` im
-Quellordner vor, baut nach `build/update/Docky.app`, prüft das Ergebnis und tauscht die laufende
-App aus. Scheitert ein Schritt, bleibt die bisherige App erhalten.
+When building, Docky remembers its source folder and commit. At launch, hourly and after sleep it
+checks `origin/main`. If there is something new, **Settings → Info** shows “Update and restart”.
+Installation happens only on click: Docky fast-forwards `main` in the source folder, builds to
+`build/update/Docky.app`, checks the result and replaces the running app. If a step fails, the
+current app stays in place.
 
-Voraussetzungen: Der Quellordner ist ein sauberer Git-Checkout auf `main`, `git fetch` gelingt
-ohne Rückfrage, und der Ordner der App ist beschreibbar. Docky verwirft, stasht oder überschreibt
-nichts und wechselt keinen Branch.
+Requirements: the source folder is a clean Git checkout on `main`, `git fetch` succeeds without
+prompting, and the app's folder is writable. Docky never discards, stashes or overwrites anything
+and never switches branches.
 
-## Datenschutz und Netzzugriffe
+## Privacy and network access
 
-Docky sendet nur, was eine eingeschaltete Funktion braucht:
+Docky sends only what an enabled feature needs:
 
-| Dienst | Wofür | Was gesendet wird |
+| Service | Purpose | What is sent |
 |---|---|---|
-| [Open-Meteo](https://open-meteo.com) | Wetter | Suchbegriff, Koordinaten des gewählten Orts |
-| [v6.bvg.transport.rest](https://v6.bvg.transport.rest), ersatzweise [v6.vbb.transport.rest](https://v6.vbb.transport.rest) | Abfahrten | Suchbegriff, gewählte Haltestelle (inoffizielle Dienste) |
-| `api.github.com` | Dispatch-Widget | nur lesende Abfragen für die gewählten Repos, mit Fine-grained Token aus dem Schlüsselbund |
-| Spotify | Cover | Bildadresse des laufenden Titels |
-| `origin` des Quellordners | Aktualisieren | `git fetch`, stündlich |
+| [Open-Meteo](https://open-meteo.com) | Weather | Search term, coordinates of the chosen place |
+| [v6.bvg.transport.rest](https://v6.bvg.transport.rest), alternatively [v6.vbb.transport.rest](https://v6.vbb.transport.rest) | Departures | Search term, chosen stop (unofficial services) |
+| `api.github.com` | Dispatch widget | Read-only queries for the chosen repos, using a fine-grained token from the keychain |
+| `api.giphy.com` and Giphy image servers | GIF search | Search term and your API key (from the keychain); the chosen GIF is downloaded and stored locally |
+| Spotify | Cover art | Image address of the current track |
+| `origin` of the source folder | Updating | `git fetch`, hourly |
 
-Keine Telemetrie, keine Konten, keine Analyse.
+No telemetry, no accounts, no analytics.
 
-## Berechtigungen
+## Permissions
 
-Docky fragt erst, wenn eine Funktion eine Berechtigung braucht. Fehlt sie, bleibt die Funktion
-sichtbar und zeigt einen Hinweis. Weil das Bundle ad-hoc signiert ist, kann macOS Freigaben nach
-einem Neubau erneut verlangen.
+Docky asks only when a feature needs a permission. If it is missing, the feature stays visible
+and shows a note. Because the bundle is ad-hoc signed, macOS may ask for approvals again after a
+rebuild.
 
-| Berechtigung | Wofür |
+| Permission | Purpose |
 |---|---|
-| Dateien und Ordner | Ordnerinhalte, Downloads, Screenshots |
-| Festplattenvollzugriff | Papierkorb ansehen und zurücklegen |
-| Bedienungshilfen | Safari-Fenster, Bildschirm sperren, Ansicht der Aktivitätsanzeige |
-| Systemaudio aufnehmen | Leuchtrand zum Takt (nur Pegel, standardmäßig aus) |
-| Bluetooth | Geräte-Hinweise und Akku-Widget (standardmäßig aus) |
-| Kalender | Kalender-Widget, Termin-Hinweise |
-| Automation | Spotify, Apple Music, Dunkelmodus |
-| Aus anderen Apps einsetzen | Verlauf der Zwischenablage |
+| Files and folders | Folder contents, Downloads, screenshots |
+| Full disk access | Viewing and restoring items in the Trash |
+| Accessibility | Safari windows, locking the screen, the Activity Monitor view |
+| System audio recording | Glow edge that follows the beat (level only, off by default) |
+| Bluetooth | Device notices and battery widget (off by default) |
+| Calendar | Calendar widget, event notices |
+| Automation | Spotify, Apple Music, dark mode |
+| Paste from other apps | Clipboard history |
 
-## Daten und Sicherheit
+## Data and safety
 
-Alles liegt in `~/Library/Application Support/Docky/`:
+Everything lives in `~/Library/Application Support/Docky/`:
 
-- `docky.json` – Leisten, Einträge und Einstellungen. Eine beschädigte Datei wird als
-  `docky.corrupt-<Zeit>.json` aufgehoben, nie gelöscht; vor einer Schema-Migration entsteht eine
-  Sicherung. Stammt die Datei von einer neueren Version, schreibt Docky nichts.
-- `apple-dock-backup.json`, `wallpaper-backup.json` – Sicherungen der Systemeinstellungen, bis
-  sie nachweislich wiederhergestellt sind.
-- `launcher.json`, `shelf.json`, `pomodoro.json`, `countdown.json` – weitere Zustände.
-- `weather.json`, `transit.json`, `dispatch.json` – Zwischenspeicher (Dispatch enthält
-  Issue-Titel, nie den Token).
-- `Icons/`, `Backgrounds/`, `GIFs/`, `LauncherBackgrounds/`, `Wallpapers/`, `Clipboard/` – selbst
-  gewählte Dateien und der Verlauf der Zwischenablage.
+- `docky.json` – bars, items and settings. A damaged file is kept as
+  `docky.corrupt-<time>.json` and never deleted; a backup is made before a schema migration. If
+  the file comes from a newer version, Docky writes nothing.
+- `apple-dock-backup.json`, `wallpaper-backup.json` – backups of system settings, kept until
+  they are provably restored.
+- `launcher.json`, `shelf.json`, `pomodoro.json`, `countdown.json` – further state.
+- `weather.json`, `transit.json`, `dispatch.json` – caches (Dispatch contains issue titles,
+  never the token).
+- `Icons/`, `Backgrounds/`, `GIFs/`, `LauncherBackgrounds/`, `Wallpapers/`, `Clipboard/` – files
+  you chose yourself and the clipboard history.
 
-Dateien werden nie ohne Bestätigung endgültig gelöscht.
+Files are never permanently deleted without confirmation.
 
-## Grenzen
+## Limitations
 
-- **Private Schnittstellen:** nur eine, begründet: Die Chiptemperatur kommt über
-  `IOHIDEventSystemClient`, weil macOS sie sonst nur mit Administratorrechten herausgibt. Fällt
-  sie nach einem Update aus, zeigt das Widget den Wärmezustand.
-- **Deshalb nicht möglich:** Pinch-Geste, Bildschirmhelligkeit, Fokus-Status und Nachrichten in
-  der Notch.
-- **Zubehör-Akkus:** Apple-Maus, -Tastatur und -Trackpad über die (undokumentierte) IORegistry;
-  andere Bluetooth-Geräte, vor allem Kopfhörer, ohne Wert. iPhone, iPad und Watch fehlen.
-- **Schreibtischbild** nur für den sichtbaren Space; „Bei Aufnahme ausblenden“ beachten nicht
-  alle Aufnahmeprogramme.
+- **Private APIs:** only one, with a reason: the chip temperature comes via
+  `IOHIDEventSystemClient`, because macOS otherwise only exposes it with administrator rights. If
+  it stops working after an update, the widget shows the thermal state instead.
+- **Therefore not possible:** pinch gesture, screen brightness, Focus status and messages in the
+  notch.
+- **Accessory batteries:** Apple mouse, keyboard and trackpad via the (undocumented) IORegistry;
+  other Bluetooth devices, especially headphones, without a value. iPhone, iPad and Watch are
+  missing.
+- **Desktop picture** only for the visible Space; not all capture tools respect “Hide when
+  recording”.
 
-## Entwicklung
+## Development
 
 ```sh
-swift build                                   # Debug-Build
-swift test                                    # Tests (Swift Testing)
-swift test --filter TransitTests              # eine Suite
-scripts/build-app.sh                          # App-Bundle bauen
-build/Docky.app/Contents/MacOS/Docky --render-widgets <Ordner>   # alle Widgets als PNG
+swift build                                   # debug build
+swift test                                    # tests (Swift Testing)
+swift test --filter TransitTests              # one suite
+scripts/build-app.sh                          # build the app bundle
+build/Docky.app/Contents/MacOS/Docky --render-widgets <folder>   # all widgets as PNG
 ```
 
-**Aufbau:** Das Swift Package trennt die Logik im Library-Target `DockyCore` (ohne UI, mit
-Unit-Tests) von der App im Executable-Target `Docky` (SwiftUI, AppKit für Fenster wie `NSPanel`).
-Der gesamte persistente Zustand ist ein `DockyDocument`, das tolerant decodiert und versioniert
-migriert wird. Änderungen am Apple-Dock laufen ausschließlich über `AppleDockManager`
-(sichern → schreiben → nachweislich wiederherstellen).
+**Structure:** the Swift package separates the logic in the library target `DockyCore` (no UI,
+with unit tests) from the app in the executable target `Docky` (SwiftUI, AppKit for windows such
+as `NSPanel`). All persistent state is one `DockyDocument`, which is decoded tolerantly and
+migrated by version. Changes to the Apple Dock go exclusively through `AppleDockManager`
+(back up → write → provably restore).
 
-**Arbeitsweise:** Aufgaben sind GitHub-Issues und werden in der Reihenfolge ihrer Nummern
-umgesetzt, je Issue ein Pull Request. Architektur, Konventionen und Regeln für Erweiterungen
-stehen in [`CLAUDE.md`](CLAUDE.md). Die Oberfläche ist zweisprachig (Deutsch, Englisch).
+**Workflow:** tasks are GitHub issues, worked through in the order of their numbers, one pull
+request per issue. Architecture, conventions and rules for extensions are in
+[`CLAUDE.md`](CLAUDE.md) (in German). The interface is bilingual (German, English).
 
-Docky hat eigenen Namen, eigenes Design und eigene Grafiken; es übernimmt keine Assets oder Texte
-anderer Apps.
+Docky has its own name, its own design and its own graphics; it does not reuse assets or texts
+from other apps.
 
 **Support:** Docky is a hobby project. If you like it, you can buy me a coffee on [Ko-fi](https://ko-fi.com/fabianbittner).
