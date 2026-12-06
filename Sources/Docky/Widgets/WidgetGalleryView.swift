@@ -79,7 +79,10 @@ struct WidgetGalleryView: View {
 
     private func card(_ template: WidgetTemplate) -> some View {
         VStack(spacing: 10) {
-            WidgetView(widget: template.widget, size: 60, context: nil)
+            WidgetView(
+                widget: template.widget, size: 60, context: nil,
+                previewDesign: model.document.settings.widgetDesign
+            )
                 .frame(maxWidth: .infinity, minHeight: 66)
             HStack {
                 Text(verbatim: template.title).font(.callout)

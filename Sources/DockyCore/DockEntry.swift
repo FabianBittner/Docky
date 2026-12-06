@@ -86,10 +86,12 @@ public struct DockEntry: Equatable, Identifiable, Sendable {
     }
 
     /// Breite als Vielfaches der Symbolgröße, `nil` für Trennstriche.
-    /// - Parameter hasTrack: Läuft nichts, bleibt ein Musik-Widget klein.
-    public func widthFactor(hasTrack: Bool) -> CGFloat? {
+    /// - Parameters:
+    ///   - hasTrack: Läuft nichts, bleibt ein Musik-Widget klein.
+    ///   - isVertical: Untereinander behält es seine Breite, damit alle bündig stehen.
+    public func widthFactor(hasTrack: Bool, isVertical: Bool = false) -> CGFloat? {
         if isSeparator { return nil }
-        if widget?.kind == .music, !hasTrack { return 1 }
+        if widget?.kind == .music, !hasTrack, !isVertical { return 1 }
         return widget?.widthFactor ?? 1
     }
 

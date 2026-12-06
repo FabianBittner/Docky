@@ -6,6 +6,7 @@ struct GIFWidgetView: View {
     let size: CGFloat
     let files: IconStore?
     let isActive: Bool
+    let design: WidgetDesign
 
     var body: some View {
         if let animation = GIFLibrary.animation(options.file, in: files) {
@@ -25,8 +26,13 @@ struct GIFWidgetView: View {
         } else {
             VStack(spacing: size * 0.04) {
                 Image(systemName: "photo.badge.plus").font(.system(size: size * 0.32))
-                InstrumentLabel("GIF", tile: size)
+                if design == .classic {
+                    Text(verbatim: "GIF").font(.system(size: size * 0.15, weight: .bold, design: .rounded))
+                } else {
+                    InstrumentLabel("GIF", tile: size)
+                }
             }
+            .opacity(design == .classic ? 0.75 : 1)
         }
     }
 }

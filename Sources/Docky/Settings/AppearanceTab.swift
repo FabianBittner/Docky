@@ -31,6 +31,18 @@ struct AppearanceTab: View {
                 .pickerStyle(.segmented)
             }
             Section {
+                Picker(selection: $model.document.settings.widgetDesign) {
+                    Text("design.classic", bundle: .docky).tag(WidgetDesign.classic)
+                    Text("design.instrument", bundle: .docky).tag(WidgetDesign.instrument)
+                } label: {
+                    Text("appearance.style", bundle: .docky)
+                }
+                .pickerStyle(.segmented)
+                designPreview
+            } header: {
+                Text("appearance.widgetDesign", bundle: .docky)
+            }
+            Section {
                 SurfaceEditor(model: model, background: $model.document.settings.appearance.dock)
             } header: {
                 Text("appearance.dockBackground", bundle: .docky)
@@ -81,6 +93,25 @@ struct AppearanceTab: View {
         } message: { _ in
             Text("preset.confirm.message", bundle: .docky)
         }
+    }
+
+    /// Ein paar Widgets mit Beispieldaten im gewählten Design und Hintergrund.
+    private var designPreview: some View {
+        let widgets: [DockWidget] = [
+            .system(SystemOptions(metric: .cpu)), .weather(WeatherOptions(style: .compact)),
+            .clock(ClockOptions(style: .standard)),
+        ]
+        return HStack(spacing: 10) {
+            ForEach(Array(widgets.enumerated()), id: \.offset) { _, widget in
+                WidgetView(
+                    widget: widget, size: 56, context: nil,
+                    previewBackground: model.document.settings.appearance.widgets,
+                    previewDesign: model.document.settings.widgetDesign
+                )
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .allowsHitTesting(false)
     }
 
     /// Die Wahl gilt nur, solange es mehrere Leisten gibt und die gewählte noch dabei ist.

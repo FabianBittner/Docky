@@ -25,7 +25,7 @@ enum DockyMain {
     }
 }
 
-/// Zeichnet alle Vorlagen der Galerie in zwei Übersichtsbilder, hell und dunkel.
+/// Zeichnet alle Vorlagen der Galerie in Übersichtsbilder, je Design hell und dunkel.
 @MainActor
 private enum WidgetRenderer {
     static func render(to folder: URL) throws {
@@ -33,14 +33,19 @@ private enum WidgetRenderer {
         let sand = ColorPalette.builtIn.first { $0.id == "sand" }
         var light = DockySettings()
         if let sand { light.apply(sand) }
-        try write(
-            Sheet(background: SurfaceBackground(), ground: RGBA(hex: 0x3A3D42), scheme: .dark),
-            to: folder.appending(path: "widgets-dark.png")
-        )
-        try write(
-            Sheet(background: light.appearance.widgets, ground: light.appearance.dock.color, scheme: .light),
-            to: folder.appending(path: "widgets-light.png")
-        )
+        for design in WidgetDesign.allCases {
+            try write(
+                Sheet(design: design, background: SurfaceBackground(), ground: RGBA(hex: 0x3A3D42), scheme: .dark),
+                to: folder.appending(path: "widgets-\(design.rawValue)-dark.png")
+            )
+            try write(
+                Sheet(
+                    design: design, background: light.appearance.widgets, ground: light.appearance.dock.color,
+                    scheme: .light
+                ),
+                to: folder.appending(path: "widgets-\(design.rawValue)-light.png")
+            )
+        }
     }
 
     private static func write(_ sheet: Sheet, to url: URL) throws {
@@ -55,6 +60,7 @@ private enum WidgetRenderer {
 }
 
 private struct Sheet: View {
+    let design: WidgetDesign
     let background: SurfaceBackground
     let ground: RGBA
     let scheme: ColorScheme
@@ -75,7 +81,7 @@ private struct Sheet: View {
                         VStack(spacing: 5) {
                             WidgetView(
                                 widget: template.widget, size: Self.tile, context: nil,
-                                previewBackground: background
+                                previewBackground: background, previewDesign: design
                             )
                             Text(verbatim: template.title)
                                 .font(.system(size: 10))

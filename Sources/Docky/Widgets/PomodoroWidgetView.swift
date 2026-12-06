@@ -65,7 +65,7 @@ struct PomodoroWidgetView: View {
                 )
                 // Mehr als 25 Segmente wären nicht mehr zu unterscheiden.
                 SegmentBar(level: progress, count: min(minutes, 25), isSignal: isSignal)
-                    .frame(width: size * 1.15, height: size * 0.09)
+                    .frame(width: size * 1.35, height: size * 0.09)
                     .padding(.top, size * 0.06)
             }
             .frame(width: frames[0].minX - size * 0.18, height: size, alignment: .leading)

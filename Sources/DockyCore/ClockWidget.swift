@@ -6,8 +6,8 @@ public enum ClockStyle: String, Codable, CaseIterable, Sendable {
 
     public var widthFactor: CGFloat {
         switch self {
-        case .compact, .minimal, .analog: 1
-        case .standard, .flip: 2
+        case .compact, .minimal, .analog: WidgetWidth.square
+        case .standard, .flip: WidgetWidth.wide
         }
     }
 

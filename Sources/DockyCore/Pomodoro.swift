@@ -173,7 +173,7 @@ public enum PomodoroStyle: String, Codable, CaseIterable, Sendable {
     /// Restzeit, Phase und Knöpfe.
     case controls
 
-    public var widthFactor: CGFloat { self == .ring ? 1 : 2.8 }
+    public var widthFactor: CGFloat { self == .ring ? WidgetWidth.square : WidgetWidth.wide }
 }
 
 public struct PomodoroOptions: Codable, Equatable, Sendable {

@@ -91,6 +91,16 @@ private enum BatteryText {
     }
 }
 
+/// Klassisch ist die Warnfarbe Orange, sonst gelten die Rollen der Designsprache.
+private func batteryStyle(_ role: ColorRole, design: WidgetDesign) -> AnyShapeStyle {
+    guard design == .classic else { return AnyShapeStyle(.instrument(role)) }
+    return switch role {
+    case .signal: AnyShapeStyle(.orange)
+    case .secondaryInk: AnyShapeStyle(.primary.opacity(0.65))
+    default: AnyShapeStyle(.primary)
+    }
+}
+
 struct BatteryWidgetView: View {
     let options: BatteryOptions
     let size: CGFloat
@@ -98,6 +108,7 @@ struct BatteryWidgetView: View {
     let service: BatteryService?
     /// Die Warnschwellen der Notch-Hinweise.
     let settings: NoticeSettings
+    var design = WidgetDesign.instrument
 
     /// Zellen neben dem Verlauf des Mac und ohne ihn.
     private static let cellsBesideHistory = 4
@@ -136,7 +147,7 @@ struct BatteryWidgetView: View {
     private func notice(_ symbol: String, _ message: String) -> some View {
         VStack(spacing: size * 0.06) {
             Image(systemName: symbol).font(.system(size: size * 0.28))
-            InstrumentLabel(message, tile: size)
+            label(message)
         }
         .padding(.horizontal, size * 0.08)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -152,7 +163,56 @@ struct BatteryWidgetView: View {
     private func symbol(_ name: String, factor: CGFloat = 0.13, color: ColorRole = .ink) -> some View {
         Image(systemName: name)
             .font(.system(size: size * factor, weight: .semibold))
-            .foregroundStyle(.instrument(color))
+            .foregroundStyle(batteryStyle(color, design: design))
+    }
+
+    /// Beschriftung im gewählten Design.
+    @ViewBuilder private func label(_ text: String, color: ColorRole = .secondaryInk) -> some View {
+        switch design {
+        case .classic:
+            Text(verbatim: text)
+                .font(.system(size: size * 0.15, weight: .semibold, design: .rounded))
+                .foregroundStyle(batteryStyle(color, design: design))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+        case .instrument:
+            InstrumentLabel(text, tile: size, color: color)
+        }
+    }
+
+    /// Zahlen und große Werte im gewählten Design.
+    @ViewBuilder private func digits(_ text: String, role: TypeRole = .value, color: ColorRole = .ink) -> some View {
+        switch design {
+        case .classic:
+            Text(verbatim: text)
+                .font(.system(size: role.size(tile: size), weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(batteryStyle(color, design: design))
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+        case .instrument:
+            InstrumentDigits(text, tile: size, role: role, weight: .bold, color: color)
+        }
+    }
+
+    /// Füllstand: Segmente, klassisch eine Kapsel.
+    @ViewBuilder private func bar(level: Double, count: Int, axis: Axis, isSignal: Bool) -> some View {
+        switch design {
+        case .classic:
+            let fill: Color = isSignal ? .orange : .green
+            GeometryReader { proxy in
+                let level = min(max(level, 0.04), 1)
+                ZStack(alignment: axis == .horizontal ? .leading : .bottom) {
+                    Capsule().fill(.primary.opacity(0.12))
+                    Capsule().fill(fill).frame(
+                        width: axis == .horizontal ? proxy.size.width * level : nil,
+                        height: axis == .vertical ? proxy.size.height * level : nil
+                    )
+                }
+            }
+        case .instrument:
+            SegmentBar(level: level, count: count, axis: axis, isSignal: isSignal)
+        }
     }
 
     /// Laden und Warnung als Zeichen.
@@ -167,7 +227,7 @@ struct BatteryWidgetView: View {
     private var dashed: some View {
         RoundedRectangle(cornerRadius: size * 0.05, style: .continuous)
             .strokeBorder(
-                .instrument(.secondaryInk),
+                batteryStyle(.secondaryInk, design: design),
                 style: StrokeStyle(lineWidth: max(size * 0.016, 0.75), dash: [size * 0.05, size * 0.035])
             )
     }
@@ -179,20 +239,20 @@ struct BatteryWidgetView: View {
         return VStack(alignment: .leading, spacing: size * 0.04) {
             HStack(spacing: size * 0.04) {
                 symbol(BatteryText.symbol(device.kind))
-                InstrumentLabel(device.name, tile: size)
+                label(device.name)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             if let percent = device.percent {
                 HStack(spacing: size * 0.02) {
-                    InstrumentDigits("\(percent) %", tile: size, weight: .bold, color: isSignal ? .signal : .ink)
+                    digits("\(percent) %", color: isSignal ? .signal : .ink)
                     Spacer(minLength: 0)
                     marks(device, warning: warning)
                 }
                 .frame(maxHeight: .infinity)
-                SegmentBar(level: Double(percent) / 100, count: 8, isSignal: isSignal)
+                bar(level: Double(percent) / 100, count: 8, axis: .horizontal, isSignal: isSignal)
                     .frame(height: size * 0.18)
             } else {
-                InstrumentLabel(String(localized: "battery.noValue", bundle: .docky), tile: size, color: .ink)
+                label(String(localized: "battery.noValue", bundle: .docky), color: .ink)
                     .padding(.horizontal, size * 0.04)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(dashed)
@@ -212,12 +272,12 @@ struct BatteryWidgetView: View {
             HStack(spacing: 0) {
                 ForEach(cells.shown) { cell($0) }
                 if cells.more > 0 {
-                    InstrumentDigits("+\(cells.more)", tile: size, role: .caption, weight: .bold)
+                    digits("+\(cells.more)", role: .caption)
                         .frame(width: size * 0.34)
                 }
             }
             if let mac {
-                Rectangle().fill(.instrument(.line)).frame(width: 1)
+                Rectangle().fill(design == .classic ? AnyShapeStyle(.primary.opacity(0.15)) : AnyShapeStyle(.instrument(.line))).frame(width: 1)
                 macPanel(mac, history: history, showsPercent: !cells.shown.contains { $0.id == mac.id })
             }
         }
@@ -232,7 +292,7 @@ struct BatteryWidgetView: View {
             marks(device, warning: warning).frame(height: size * 0.13)
             Group {
                 if let percent = device.percent {
-                    SegmentBar(level: Double(percent) / 100, count: 5, axis: .vertical, isSignal: isSignal)
+                    bar(level: Double(percent) / 100, count: 5, axis: .vertical, isSignal: isSignal)
                 } else {
                     dashed
                 }
@@ -240,15 +300,31 @@ struct BatteryWidgetView: View {
             .frame(width: size * 0.2)
             .frame(maxHeight: .infinity)
             if let percent = device.percent {
-                InstrumentDigits(
-                    "\(percent)", tile: size, role: .label, weight: .bold, color: isSignal ? .signal : .ink
-                )
+                digits("\(percent)", role: .label, color: isSignal ? .signal : .ink)
             } else {
-                InstrumentLabel(String(localized: "battery.noValue.short", bundle: .docky), tile: size)
+                label(String(localized: "battery.noValue.short", bundle: .docky))
             }
             symbol(BatteryText.symbol(device.kind), color: .secondaryInk).frame(height: size * 0.14)
         }
         .frame(width: size * 0.34)
+    }
+
+    @ViewBuilder private func historyBars(_ bars: [Double]) -> some View {
+        switch design {
+        case .classic:
+            GeometryReader { proxy in
+                HStack(alignment: .bottom, spacing: size * 0.02) {
+                    ForEach(Array(bars.enumerated()), id: \.offset) { _, value in
+                        Capsule()
+                            .fill(value > 0.01 ? AnyShapeStyle(.green) : AnyShapeStyle(.primary.opacity(0.15)))
+                            .frame(height: max(proxy.size.height * value, size * 0.02))
+                    }
+                }
+                .frame(maxHeight: .infinity, alignment: .bottom)
+            }
+        case .instrument:
+            TickerBand(bars: bars)
+        }
     }
 
     /// - Parameter showsPercent: Der Mac steckt im „+n“, sein Stand steht deshalb hier.
@@ -272,19 +348,19 @@ struct BatteryWidgetView: View {
         }
         let series = history.series(for: mac.id, now: Date(), count: Self.historyBars)
         return VStack(alignment: .leading, spacing: size * 0.02) {
-            InstrumentLabel(caption, tile: size)
+            label(caption)
             HStack(spacing: size * 0.05) {
                 // Restzeit und Verlauf gehören dem Mac.
                 symbol(BatteryText.symbol(mac.kind), color: .secondaryInk)
                 if showsPercent, let percent = mac.percent {
-                    InstrumentDigits("\(percent) %", tile: size, role: .caption, weight: .bold)
+                    digits("\(percent) %", role: .caption)
                 }
                 if let value {
-                    InstrumentDigits(value, tile: size, role: .caption, weight: .bold)
+                    digits(value, role: .caption)
                 }
             }
             // Abschnitte ohne Messung bleiben als blasser Strich stehen.
-            TickerBand(bars: series.map { value in value.map { max($0, 0.01) } ?? 0 })
+            historyBars(series.map { value in value.map { max($0, 0.01) } ?? 0 })
                 .frame(maxHeight: .infinity)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -295,6 +371,7 @@ struct BatteryWidgetView: View {
 struct BatteryDetails: View {
     let options: BatteryOptions
     let model: AppModel
+    var design = WidgetDesign.instrument
 
     private static let rows = 8
 
@@ -334,11 +411,11 @@ struct BatteryDetails: View {
             }
             Spacer(minLength: 8)
             if let name = BatteryText.symbol(warning) {
-                Image(systemName: name).foregroundStyle(.instrument(.signal))
+                Image(systemName: name).foregroundStyle(batteryStyle(.signal, design: design))
             }
             Text(verbatim: BatteryText.percent(device))
                 .bold(device.percent != nil)
-                .foregroundStyle(.instrument(device.percent == nil ? .secondaryInk : color))
+                .foregroundStyle(batteryStyle(device.percent == nil ? .secondaryInk : color, design: design))
                 .fixedSize()
         }
     }

@@ -149,7 +149,7 @@ final class DockState {
         let configured = (isVertical ? screenSize.height : screenSize.width) * settings.maxLength
         func layout(maxLength: CGFloat) -> DockLayout {
             DockLayout(
-                widthFactors: entries.map { $0.widthFactor(hasTrack: widgets.music.current != nil) },
+                widthFactors: entries.map { $0.widthFactor(hasTrack: widgets.music.current != nil, isVertical: isVertical) },
                 iconSize: settings.iconSize,
                 maxLength: max(maxLength - handleLength, 0),
                 autoFit: settings.autoFit,

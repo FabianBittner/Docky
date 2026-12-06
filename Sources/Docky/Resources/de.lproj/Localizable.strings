@@ -298,7 +298,6 @@
 "widget.cat" = "Katze";
 "gif.square" = "Quadratisch";
 "gif.wide" = "Breit";
-"gif.panorama" = "Panorama";
 "gif.format" = "Format";
 "gif.choose" = "GIF wählen…";
 "gif.focusX" = "Ausschnitt waagerecht";
@@ -764,3 +763,7 @@
 "general.launchAtLogin" = "Bei der Anmeldung starten";
 "general.launchAtLogin.approval" = "Erlaube Docky in den Systemeinstellungen unter „Anmeldeobjekte“, damit es beim Anmelden startet.";
 "general.launchAtLogin.open" = "Anmeldeobjekte öffnen";
+"appearance.widgetDesign" = "Widget-Design";
+"appearance.style" = "Stil";
+"design.classic" = "Klassisch";
+"design.instrument" = "Instrument";

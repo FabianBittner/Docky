@@ -127,7 +127,6 @@ struct WidgetTemplate: Identifiable {
         switch format {
         case .square: text("gif.square")
         case .wide: text("gif.wide")
-        case .panorama: text("gif.panorama")
         }
     }
 

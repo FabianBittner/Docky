@@ -298,7 +298,6 @@
 "widget.cat" = "Cat";
 "gif.square" = "Square";
 "gif.wide" = "Wide";
-"gif.panorama" = "Panorama";
 "gif.format" = "Format";
 "gif.choose" = "Choose GIF…";
 "gif.focusX" = "Horizontal position";
@@ -764,3 +763,7 @@
 "general.launchAtLogin" = "Launch at login";
 "general.launchAtLogin.approval" = "Allow Docky in System Settings under “Login Items” so it starts when you log in.";
 "general.launchAtLogin.open" = "Open Login Items";
+"appearance.widgetDesign" = "Widget design";
+"appearance.style" = "Style";
+"design.classic" = "Classic";
+"design.instrument" = "Instrument";

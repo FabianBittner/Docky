@@ -32,10 +32,10 @@ struct MusicWidgetTests {
     }
 
     @Test func vinylButtons() {
-        #expect(command(0.38, 0.5, .vinyl) == .previous)
-        #expect(command(1.0, 0.5, .vinyl) == .playPause)
-        #expect(command(1.62, 0.5, .vinyl) == .next)
-        #expect(command(1.62, 0.05, .vinyl) == .playPause)
+        #expect(command(0.88, 0.5, .vinyl) == .previous)
+        #expect(command(1.5, 0.5, .vinyl) == .playPause)
+        #expect(command(2.12, 0.5, .vinyl) == .next)
+        #expect(command(2.12, 0.05, .vinyl) == .playPause)
     }
 
     @Test func buttonsAndSeekDoNotOverlap() {
@@ -55,6 +55,8 @@ struct MusicWidgetTests {
         let entry = DockEntry(.item(DockItem(kind: .widget(widget))))
         #expect(entry.widthFactor(hasTrack: false) == 1)
         #expect(entry.widthFactor(hasTrack: true) == 3)
+        // Im senkrechten Dock bleibt die Breite, damit alle Widgets bündig stehen.
+        #expect(entry.widthFactor(hasTrack: false, isVertical: true) == 3)
         #expect(DockEntry(.item(DockItem(kind: .separator))).widthFactor(hasTrack: true) == nil)
         let item = DockItem(kind: .widget(widget))
         #expect(try JSONDecoder().decode(DockItem.self, from: JSONEncoder().encode(item)) == item)
