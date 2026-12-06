@@ -1,155 +1,186 @@
 # Docky
 
-Eigenes Dock für macOS: Leiste mit Apps, Ordnern, Systemelementen und Widgets, dazu ein
-Vollbild-Launcher und eine Notch. Funktional angelehnt an bekannte Launcher-Apps, mit eigenem Namen, Design und eigenen Grafiken.
+**Ein eigenständiges Dock für macOS – mit Widgets, Vollbild-Launcher und Notch.**
 
-## Umfang
-- Dock: Basis, Anordnen, frei schwebend, Umgang mit dem Apple-Dock, Apps, Ordner, Dateien, Systemelemente
-- Aussehen: Hintergründe, Farbpaletten, Presets
-- Widgets: Uhr, Wetter, System, Musik, Kalender, Pomodoro, GIF, Katzen, Hintergrundbild, Tool-Bar,
-  Abfahrten (VBB), Dispatch (GitHub), Akku
-- Zwischenablage-Verlauf und Screenshots
-- Vollbild-Launcher: Raster, Ordner, Kategorien, Suche, Rechner, Emoji, Aussehen, Widgets
-- Notch bzw. Pille: Widgets, Ablage mit AirDrop, Zwischenablage, Timer, Musik, Hinweise
-- Musiksteuerung (Spotify, Apple Music), Vollbild-Player und Leuchtrand
+Docky ersetzt oder ergänzt das Apple-Dock durch eine frei konfigurierbare Leiste: Apps, Ordner,
+Dateien, Systemelemente und Live-Widgets stehen nebeneinander, am Bildschirmrand oder frei
+schwebend. Dazu kommen ein Vollbild-Launcher, eine interaktive Notch, ein Verlauf der
+Zwischenablage und eine Musiksteuerung. Docky läuft als Menüleisten-App, lokal und ohne Konto,
+Lizenz oder Telemetrie.
 
-## Widget-Design
-Unter Einstellungen → Aussehen wählt man für alle Widgets und Dock-Kacheln gemeinsam eines von zwei
-Designs. „Klassisch“ (Standard) arbeitet mit farbigen Ringen, Verläufen und runder Schrift.
-„Instrument“ folgt der Leitidee: ruhige, matte Flächen, je Widget ein
-dominanter Wert in schmalen Tabellenziffern und Anzeigen, die zum Thema passen (Segmentbalken,
-Zellen, Anzeigetafel, Kursband). Die eine Signalfarbe (Bernstein) erscheint nur, wenn sie etwas
-bedeutet, etwa bei hoher Last, laufender Fokusrunde, „heute“ oder veralteten Wetterdaten.
-„Kontrast erhöhen“ und „Bewegung reduzieren“ aus den Systemeinstellungen werden beachtet.
-Widgets gibt es in zwei Breiten: quadratisch oder breit (drei Symbolgrößen), damit sie auch im Dock
-links oder rechts bündig stehen.
-`Docky --render-widgets <Ordner>` zeichnet alle Vorlagen in beiden Designs hell und dunkel als PNG.
+![Plattform](https://img.shields.io/badge/macOS-15%2B-black) ![Swift](https://img.shields.io/badge/Swift-6-orange) ![Verteilung](https://img.shields.io/badge/Verteilung-lokal-lightgrey)
 
-## Bauen
-Benötigt macOS 15 oder neuer und Swift 6 (Xcode oder Command Line Tools).
+---
+
+## Inhalt
+- [Funktionen](#funktionen)
+- [Installation](#installation)
+- [Erste Schritte](#erste-schritte)
+- [Einstellungen im Überblick](#einstellungen-im-überblick)
+- [Aktualisieren](#aktualisieren)
+- [Datenschutz und Netzzugriffe](#datenschutz-und-netzzugriffe)
+- [Berechtigungen](#berechtigungen)
+- [Daten und Sicherheit](#daten-und-sicherheit)
+- [Grenzen](#grenzen)
+- [Entwicklung](#entwicklung)
+
+## Funktionen
+
+| Bereich | Was Docky bietet |
+|---|---|
+| **Dock** | Apps, Finder-Ordner mit Vorschau, App-Ordner, Dateien, Trennstriche und Systemelemente (Finder, Downloads, Programme, Zwischenablage, Papierkorb). Am Rand (unten, links, rechts, oben) oder frei schwebend, je Monitor gemerkt. Mehrere Leisten mit eigenem Bildschirm und eigener Ausrichtung. |
+| **Apple-Dock** | Parallel betreiben, automatisch ausblenden oder unterdrücken; angeheftete Apps übernehmen. Jede Änderung wird gesichert und beim Ausschalten, Beenden und nach einem Absturz vollständig zurückgenommen. |
+| **Widgets** | Uhr, Wetter, System (CPU, RAM, Temperatur), Musik, Kalender, Pomodoro, GIF, Katzen, Hintergrundbild, Tool-Bar, ÖPNV-Abfahrten (Berlin/Brandenburg), Dispatch (GitHub-Issues und PRs), Akku. Zwei Breiten, zwei Designs. |
+| **Launcher** | Vollbild-Raster mit Ordnern und Kategorien, Suche über Apps, Dateien, Zwischenablage und Emoji, eingebauter Rechner, eigene Hintergründe bis hin zu Video und Live-Wetter. |
+| **Notch** | An der Kameraaussparung bzw. als Pille: Widgets, Ablage mit AirDrop, Zwischenablage, Timer, Musik und Hinweise (Akku, Bluetooth, Termine). |
+| **Zwischenablage** | Durchsuchbarer Verlauf mit Ausschlussliste für Apps und Screenshot-Ordner; standardmäßig aus. |
+| **Musik** | Spotify und Apple Music steuern, Vollbild-Player mit Leuchtrand zum Takt. |
+| **Aussehen** | Hell, dunkel oder systemweit; Hintergründe, Farbpaletten (auch aus einem Foto erzeugt), Presets und Schreibtischbild. |
+
+### Widget-Designs
+Unter **Einstellungen → Aussehen** gilt ein Design für alle Widgets und Dock-Kacheln:
+
+- **Klassisch** (Standard): farbige Ringe, Verläufe, runde Schrift.
+- **Instrument**: ruhige, matte Flächen, je Widget ein dominanter Wert in schmalen
+  Tabellenziffern und thematische Anzeigen (Segmentbalken, Zellen, Anzeigetafel). Eine einzige
+  Signalfarbe (Bernstein) erscheint nur, wenn sie etwas bedeutet – etwa bei hoher Last oder
+  veralteten Daten.
+
+Beide berücksichtigen „Kontrast erhöhen“ und „Bewegung reduzieren“. Widgets sind quadratisch
+oder breit, damit sie auch im senkrechten Dock bündig stehen.
+
+## Installation
+
+Voraussetzungen: macOS 15 oder neuer, Swift 6 (Xcode oder nur die Command Line Tools).
 
 ```sh
-swift build              # Debug-Build
-swift test               # Tests
-scripts/build-app.sh     # erzeugt build/Docky.app (Release, ad-hoc signiert)
-scripts/build-app.sh ~/Applications/Docky.app   # an einen anderen Ort, der Name endet auf .app
+git clone <repo> && cd Docky
+scripts/build-app.sh            # erzeugt build/Docky.app (Release, ad-hoc signiert)
 open build/Docky.app
 ```
 
-Docky erscheint nur in der Menüleiste; erneutes Öffnen der laufenden App zeigt die Einstellungen. Das Dock blendet sich ein, wenn der Zeiger dort den
-Bildschirmrand berührt, wo es steht (anfangs unten), oder mit ⌃⌥⌘D (änderbar unter Einstellungen → Allgemein).
+Mit `scripts/build-app.sh ~/Applications/Docky.app` landet die App an einem anderen Ort. Soll
+Docky beim Anmelden starten, lässt sich das unter **Einstellungen → Allgemein** einschalten.
 
-Einträge lassen sich durch Ziehen sortieren. Apps zieht man aus dem Finder ins Dock oder fügt sie
-über das Kontextmenü hinzu; eine Datei, auf eine App gezogen, wird mit ihr geöffnet.
+## Erste Schritte
 
-Unter Einstellungen → Dock steht das Dock unten, links, rechts oder oben (unter Menüleiste und
-Notch); seitlich ist es senkrecht, blendet sich an diesem Rand ein und ist so breit wie das
-breiteste Widget.
-Dort lässt es sich auch frei schwebend aufstellen und am Griff links
-verschieben; jede Position gilt je Monitor. Andere Fenster können das schwebende Dock überdecken;
-das Tastenkürzel holt es nach vorn.
+- **Einblenden:** Zeiger an den Bildschirmrand, an dem das Dock steht (anfangs unten), oder
+  <kbd>⌃⌥⌘D</kbd>. Ein erneutes Öffnen der laufenden App zeigt die Einstellungen.
+- **Einträge:** Apps aus dem Finder ins Dock ziehen oder über das Kontextmenü hinzufügen; durch
+  Ziehen sortieren. Eine App auf eine andere gezogen ergibt einen App-Ordner, eine Datei auf eine
+  App gezogen wird damit geöffnet.
+- **Widgets:** Kontextmenü → „Widgets…“ öffnet die Galerie; „Widget bearbeiten…“ ändert Stil und
+  Optionen. Von jeder Art sind mehrere möglich.
+- **Kontextmenü:** enthält außerdem Systemelemente, die Dock-Einstellungen, „Dock ausblenden“ und
+  „Docky beenden“.
+- **Kürzel:** Launcher <kbd>⌘4</kbd>, Zwischenablage <kbd>⌃⌥⌘V</kbd>; alle änderbar.
 
-Enthält die Datendatei mehrere Leisten, bekommt jede ein eigenes Fenster (anlegen lassen sie sich
-in der App noch nicht). Je Leiste wählt man Rand, Ausrichtung (Anfang, Mitte, Ende), Bildschirm
-und, ob sie bei abgestecktem Bildschirm verschwindet oder auf den Hauptbildschirm ausweicht.
-Leisten weichen einander aus; gleiche Kürzel schalten sie gemeinsam.
+## Einstellungen im Überblick
 
-Unter Einstellungen → Apple-Dock lässt sich das Apple-Dock ausblenden oder unterdrücken und seine
-angehefteten Apps übernehmen. Die ursprünglichen Einstellungen stehen solange in
-`apple-dock-backup.json` neben der Datendatei; beim Beenden werden sie wiederhergestellt.
-
-Zieht man eine App auf eine andere, entsteht ein App-Ordner. Finder-Ordner zeigen ihren Inhalt mit
-Vorschaubildern in einem Fenster über dem Dock.
-
-Über das Kontextmenü kommen Systemelemente ins Dock (Finder, Downloads-Stapel, Programme,
-Zwischenablage, Papierkorb) und über „Widgets…“ die Galerie mit Uhr, Wetter, System und Musik.
-Ein Klick auf ein System-Widget
-öffnet die Aktivitätsanzeige in der passenden Ansicht (ohne Bedienungshilfen wird sie dafür neu
-gestartet). Von jeder Widget-Art sind mehrere möglich; „Widget bearbeiten…“ ändert Stil und Einstellungen.
-
-Der Verlauf der Zwischenablage ist ausgeschaltet, bis man ihn einschaltet, und öffnet sich über
-den Dock-Eintrag oder mit ⌃⌥⌘V.
-
-Unter Einstellungen → Aussehen stehen Hintergründe, Farbpaletten und Presets, dazu das
-Hintergrundbild für den Schreibtisch. Solange es eingeschaltet ist, setzt Docky es beim Start,
-bei geänderten Bildschirmen und auf Wunsch stündlich neu, auch ohne das Widget im Dock.
+| Reiter | Inhalt |
+|---|---|
+| Allgemein | Dock ein/aus, bei der Anmeldung starten, Tastenkürzel |
+| Dock | Modus (am Bildschirmrand mit Wahl des Rands, oder frei schwebend mit horizontaler/vertikaler Ausrichtung), Größe, maximale Länge, laufende Apps, Namen unter Symbolen |
+| Aussehen | Erscheinung, Widget-Design, Hintergründe, Paletten, Presets, Schreibtischbild |
+| Apple-Dock | Verhalten des Apple-Docks, Apps übernehmen |
+| Musik | Player verbinden, Vollbild-Player, Leuchtrand |
+| Zwischenablage | Verlauf, Kürzel, Limit, ausgeschlossene Apps, Screenshot-Ordner |
+| Launcher | Kürzel, Bildschirmecke, Aussehen, Ordnerraster, zusätzliche App-Ordner |
+| Notch | Verhalten je Bildschirm, Ruheanzeige, Hinweise, Startseite |
+| GitHub | Token für das Dispatch-Widget (nur Schlüsselbund) |
+| Info | Version, Status der Datendatei, Aktualisieren |
 
 ## Aktualisieren
-Docky merkt sich beim Bauen den Quellordner und den Commit. Beim Start, stündlich und nach dem
-Ruhezustand (falls überfällig) holt es `origin/main`. Fehlen der laufenden App Commits, erscheint
-unter Einstellungen → Info „Aktualisieren und neu starten“, und der Reiter bekommt ein anderes
-Symbol. Dort lässt sich auch von Hand prüfen. Installiert wird nur auf Klick: Docky spult `main`
-im Quellordner vor, baut nach `build/update/Docky.app`, prüft das Ergebnis, beendet sich, tauscht
-die laufende App an ihrem Ort aus und öffnet sie wieder. Scheitert etwas, bleibt die bisherige
-App erhalten bzw. wird wiederhergestellt.
 
-Voraussetzungen: Der Quellordner ist ein Git-Checkout auf `main` ohne nicht committete Änderungen,
-`git fetch` gelingt ohne Rückfrage (SSH-Schlüssel im Agenten oder gespeicherte Zugangsdaten) und
-der Ordner der App ist beschreibbar. Docky verwirft, stasht oder überschreibt nichts und wechselt
-keinen Branch. Wird der Quellordner verschoben, einmal neu bauen. Bei `swift run` fehlt die
-Funktion. Weil jeder Neubau neu ad-hoc signiert ist, kann macOS danach Freigaben erneut verlangen.
+Docky merkt sich beim Bauen Quellordner und Commit. Beim Start, stündlich und nach dem
+Ruhezustand prüft es `origin/main`. Gibt es Neues, erscheint unter **Einstellungen → Info**
+„Aktualisieren und neu starten“. Installiert wird nur auf Klick: Docky spult `main` im
+Quellordner vor, baut nach `build/update/Docky.app`, prüft das Ergebnis und tauscht die laufende
+App aus. Scheitert ein Schritt, bleibt die bisherige App erhalten.
 
-## Launcher
-Öffnet mit ⌘4, über die Menüleiste, einen Dock-Eintrag oder eine Bildschirmecke (Einstellungen →
-Launcher). Das Kürzel gilt in allen Apps und lässt sich ändern oder abschalten. Tippen sucht,
-Tab wechselt zwischen Apps, Dateien, Zwischenablage und Emoji, Esc schließt.
+Voraussetzungen: Der Quellordner ist ein sauberer Git-Checkout auf `main`, `git fetch` gelingt
+ohne Rückfrage, und der Ordner der App ist beschreibbar. Docky verwirft, stasht oder überschreibt
+nichts und wechselt keinen Branch.
 
-## Notch
-Sitzt an der Kameraaussparung, auf anderen Bildschirmen als Pille, und klappt beim Klick auf
-(wahlweise beim Darüberfahren). Unter Einstellungen → Notch je Bildschirm abschaltbar.
+## Datenschutz und Netzzugriffe
 
-## Akku-Widget
-Zeigt den Akku des Mac und von Zubehör als Zellen, den niedrigsten Stand zuerst: klein das
-dringendste Gerät, breit eine Zelle je Gerät samt Restzeit und Verlauf der letzten Stunde. Die
-Warnschwellen sind die der Notch-Hinweise und lassen sich auch im Widget-Editor ändern. Gemessen
-wird nur, solange das Widget zu sehen ist (höchstens alle 30 Sekunden); der Verlauf bleibt im
-Speicher und hat deshalb Lücken.
+Docky sendet nur, was eine eingeschaltete Funktion braucht:
 
-## Grenzen
-- Akkustände von Zubehör: Maus, Tastatur und Trackpad von Apple liest Docky aus der IORegistry.
-  Deren Eigenschaften sind nicht dokumentiert und können nach einem macOS-Update ausfallen. Den
-  Ladezustand gibt es nur, wenn macOS ein Gerät als Stromquelle meldet. Verbundene
-  Bluetooth-Geräte erscheinen ohne eigene Quelle mit „keine Angabe“, denn dafür hat macOS keine
-  öffentliche Schnittstelle; das betrifft vor allem Kopfhörer. Reine Bluetooth-LE-Geräte fehlen
-  womöglich ganz. iPhone, iPad, Apple Watch und USV zeigt das Widget nicht.
-- Die Chiptemperatur liest Docky über eine private Schnittstelle (`IOHIDEventSystemClient`),
-  weil macOS Grad-Werte sonst nicht ohne Administratorrechte herausgibt. Nach einem
-  macOS-Update kann das ausfallen; dann zeigt das Widget den Wärmezustand.
-- Sonst keine privaten APIs. Deshalb fehlen die Pinch-Geste, die Bildschirmhelligkeit, der Fokus-Status
-  und Nachrichten in der Notch.
-- Das Hintergrundbild lässt sich nur für den sichtbaren Space setzen.
-- „Bei Aufnahme ausblenden“ wird nicht von allen Aufnahmeprogrammen beachtet.
+| Dienst | Wofür | Was gesendet wird |
+|---|---|---|
+| [Open-Meteo](https://open-meteo.com) | Wetter | Suchbegriff, Koordinaten des gewählten Orts |
+| [v6.bvg.transport.rest](https://v6.bvg.transport.rest), ersatzweise [v6.vbb.transport.rest](https://v6.vbb.transport.rest) | Abfahrten | Suchbegriff, gewählte Haltestelle (inoffizielle Dienste) |
+| `api.github.com` | Dispatch-Widget | nur lesende Abfragen für die gewählten Repos, mit Fine-grained Token aus dem Schlüsselbund |
+| Spotify | Cover | Bildadresse des laufenden Titels |
+| `origin` des Quellordners | Aktualisieren | `git fetch`, stündlich |
+
+Keine Telemetrie, keine Konten, keine Analyse.
 
 ## Berechtigungen
-Docky fragt erst, wenn eine Funktion sie braucht. Ohne Berechtigung bleibt die Funktion sichtbar
-und zeigt einen Hinweis. Weil das Bundle ad-hoc signiert ist, kann macOS Freigaben nach einem
-Neubau erneut verlangen.
+
+Docky fragt erst, wenn eine Funktion eine Berechtigung braucht. Fehlt sie, bleibt die Funktion
+sichtbar und zeigt einen Hinweis. Weil das Bundle ad-hoc signiert ist, kann macOS Freigaben nach
+einem Neubau erneut verlangen.
 
 | Berechtigung | Wofür |
 |---|---|
-| Dateien und Ordner | Inhalte von Ordnern, Downloads, Screenshots |
+| Dateien und Ordner | Ordnerinhalte, Downloads, Screenshots |
 | Festplattenvollzugriff | Papierkorb ansehen und zurücklegen |
-| Bedienungshilfen | Safari: neues (privates) Fenster; Tool-Bar: Bildschirm sperren; Aktivitätsanzeige: Ansicht wechseln |
-| Systemaudio aufnehmen | Leuchtrand zum Takt (standardmäßig aus; nur Pegelmessung) |
-| Bluetooth | Notch-Hinweise zu Geräten; verbundene Geräte im Akku-Widget (beides standardmäßig aus) |
-| Kalender | Termine im Kalender-Widget |
-| Automation | Spotify und Apple Music (Einstellungen → Musik → „Verbinden“); Dunkelmodus umschalten |
+| Bedienungshilfen | Safari-Fenster, Bildschirm sperren, Ansicht der Aktivitätsanzeige |
+| Systemaudio aufnehmen | Leuchtrand zum Takt (nur Pegel, standardmäßig aus) |
+| Bluetooth | Geräte-Hinweise und Akku-Widget (standardmäßig aus) |
+| Kalender | Kalender-Widget, Termin-Hinweise |
+| Automation | Spotify, Apple Music, Dunkelmodus |
 | Aus anderen Apps einsetzen | Verlauf der Zwischenablage |
 
-Netzzugriffe: Wetter von [Open-Meteo.com](https://open-meteo.com) (Suchbegriff und Koordinaten
-des gewählten Orts), Abfahrten von [v6.vbb.transport.rest](https://v6.vbb.transport.rest)
-(inoffizieller Dienst; Suchbegriff und gewählte Haltestelle), Cover von Spotify und stündlich
-`git fetch` gegen das `origin` des Quellordners (siehe [Aktualisieren](#aktualisieren)). Dazu für
-das Dispatch-Widget nur lesende Abfragen an `api.github.com`: für die im Widget gewählten Repos bei
-sichtbarem Dock, die Liste der für den Token sichtbaren Repos nur auf Knopfdruck. Dafür dient ein
-Fine-grained Token mit Leserechten (Einstellungen → GitHub), der nur im Schlüsselbund gespeichert
-wird. Sonst nichts.
+## Daten und Sicherheit
 
-Die Daten (Leisten, Dock-Einträge und Einstellungen) liegen in `~/Library/Application Support/Docky/docky.json`.
-Selbst gewählte Symbole, Bilder und GIFs werden daneben kopiert (`Icons/`, `Backgrounds/`,
-`GIFs/`, `LauncherBackgrounds/`, `Wallpapers/`). Daneben liegen auch `launcher.json` (Anordnung),
-`shelf.json` (Ablage), `pomodoro.json`, `countdown.json`, `wallpaper-backup.json` (bisheriges
-Schreibtischbild), die Zwischenspeicher `weather.json`, `transit.json` und `dispatch.json` (Wetter,
-Abfahrten, Dispatch; Letzterer enthält Issue-Titel, auch aus privaten Repos, aber nie den Token) und
-der Verlauf in `Clipboard/`.
-Eine beschädigte Datei wird als `docky.corrupt-<Zeitstempel>.json` daneben aufgehoben.
+Alles liegt in `~/Library/Application Support/Docky/`:
+
+- `docky.json` – Leisten, Einträge und Einstellungen. Eine beschädigte Datei wird als
+  `docky.corrupt-<Zeit>.json` aufgehoben, nie gelöscht; vor einer Schema-Migration entsteht eine
+  Sicherung. Stammt die Datei von einer neueren Version, schreibt Docky nichts.
+- `apple-dock-backup.json`, `wallpaper-backup.json` – Sicherungen der Systemeinstellungen, bis
+  sie nachweislich wiederhergestellt sind.
+- `launcher.json`, `shelf.json`, `pomodoro.json`, `countdown.json` – weitere Zustände.
+- `weather.json`, `transit.json`, `dispatch.json` – Zwischenspeicher (Dispatch enthält
+  Issue-Titel, nie den Token).
+- `Icons/`, `Backgrounds/`, `GIFs/`, `LauncherBackgrounds/`, `Wallpapers/`, `Clipboard/` – selbst
+  gewählte Dateien und der Verlauf der Zwischenablage.
+
+Dateien werden nie ohne Bestätigung endgültig gelöscht.
+
+## Grenzen
+
+- **Private Schnittstellen:** nur eine, begründet: Die Chiptemperatur kommt über
+  `IOHIDEventSystemClient`, weil macOS sie sonst nur mit Administratorrechten herausgibt. Fällt
+  sie nach einem Update aus, zeigt das Widget den Wärmezustand.
+- **Deshalb nicht möglich:** Pinch-Geste, Bildschirmhelligkeit, Fokus-Status und Nachrichten in
+  der Notch.
+- **Zubehör-Akkus:** Apple-Maus, -Tastatur und -Trackpad über die (undokumentierte) IORegistry;
+  andere Bluetooth-Geräte, vor allem Kopfhörer, ohne Wert. iPhone, iPad und Watch fehlen.
+- **Schreibtischbild** nur für den sichtbaren Space; „Bei Aufnahme ausblenden“ beachten nicht
+  alle Aufnahmeprogramme.
+
+## Entwicklung
+
+```sh
+swift build                                   # Debug-Build
+swift test                                    # Tests (Swift Testing)
+swift test --filter TransitTests              # eine Suite
+scripts/build-app.sh                          # App-Bundle bauen
+build/Docky.app/Contents/MacOS/Docky --render-widgets <Ordner>   # alle Widgets als PNG
+```
+
+**Aufbau:** Das Swift Package trennt die Logik im Library-Target `DockyCore` (ohne UI, mit
+Unit-Tests) von der App im Executable-Target `Docky` (SwiftUI, AppKit für Fenster wie `NSPanel`).
+Der gesamte persistente Zustand ist ein `DockyDocument`, das tolerant decodiert und versioniert
+migriert wird. Änderungen am Apple-Dock laufen ausschließlich über `AppleDockManager`
+(sichern → schreiben → nachweislich wiederherstellen).
+
+**Arbeitsweise:** Aufgaben sind GitHub-Issues und werden in der Reihenfolge ihrer Nummern
+umgesetzt, je Issue ein Pull Request. Architektur, Konventionen und Regeln für Erweiterungen
+stehen in [`CLAUDE.md`](CLAUDE.md). Die Oberfläche ist zweisprachig (Deutsch, Englisch).
+
+Docky hat eigenen Namen, eigenes Design und eigene Grafiken; es übernimmt keine Assets oder Texte
+anderer Apps.
