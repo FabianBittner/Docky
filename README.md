@@ -184,3 +184,5 @@ stehen in [`CLAUDE.md`](CLAUDE.md). Die Oberfläche ist zweisprachig (Deutsch, E
 
 Docky hat eigenen Namen, eigenes Design und eigene Grafiken; es übernimmt keine Assets oder Texte
 anderer Apps.
+
+**Unterstützen:** Docky ist ein Hobbyprojekt. Wenn es dir gefällt, freue ich mich über einen Kaffee auf [Ko-fi](https://ko-fi.com/fabianbittner).
