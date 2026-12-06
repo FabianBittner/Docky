@@ -227,12 +227,6 @@ public struct TransitDeparture: Codable, Equatable, Identifiable, Sendable {
     /// Wann die Fahrt tatsächlich abfährt; ein Ausfall zählt nach seiner Planzeit.
     public var time: Date { isCancelled ? planned : expected ?? planned }
 
-    /// Volle Minuten Verspätung; `nil` bei pünktlichen, verfrühten und ausgefallenen Fahrten.
-    public var delayMinutes: Int? {
-        guard !isCancelled, let delaySeconds, delaySeconds >= 60 else { return nil }
-        return delaySeconds / 60
-    }
-
     /// Abgerundet und nie negativ.
     public func minutesUntil(now: Date) -> Int {
         max(Int((time.timeIntervalSince(now) / 60).rounded(.down)), 0)
@@ -332,9 +326,9 @@ public enum TransitSchedule {
 }
 
 extension Signal {
-    /// Die Fahrt ist verspätet oder fällt aus.
+    /// Die Fahrt fällt aus. Verspätungen zeigt das Widget nicht, nur die tatsächliche Abfahrt.
     public static func transit(_ departure: TransitDeparture) -> Bool {
-        departure.isCancelled || departure.delayMinutes != nil
+        departure.isCancelled
     }
 
     /// Die Abfahrten sind veraltet oder ließen sich zuletzt nicht erneuern.

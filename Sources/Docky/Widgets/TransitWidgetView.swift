@@ -178,7 +178,6 @@ struct TransitWidgetView: View {
                     digits("\(departure.minutesUntil(now: now))", role: compact ? .value : .display)
                     label(String(localized: "transit.min", bundle: .docky))
                     Spacer(minLength: 0)
-                    delay(departure, role: .caption)
                 }
             }
             .frame(maxWidth: .infinity, minHeight: size * (compact ? 0.4 : 0.52), alignment: .leading)
@@ -195,7 +194,6 @@ struct TransitWidgetView: View {
             if departure.isCancelled {
                 label(String(localized: "transit.cancelled", bundle: .docky), color: color(departure))
             } else {
-                delay(departure, role: .label)
                 HStack(alignment: .firstTextBaseline, spacing: size * 0.02) {
                     digits("\(departure.minutesUntil(now: now))", role: .caption)
                     label(String(localized: "transit.min", bundle: .docky))
@@ -223,12 +221,6 @@ struct TransitWidgetView: View {
             .strikethrough(departure.isCancelled)
             .lineLimit(1)
             .truncationMode(.tail)
-    }
-
-    @ViewBuilder private func delay(_ departure: TransitDeparture, role: TypeRole) -> some View {
-        if let minutes = departure.delayMinutes {
-            digits("+\(minutes)", role: role, color: color(departure))
-        }
     }
 
     /// Beschriftung im gewählten Design.
@@ -296,7 +288,6 @@ struct TransitWidgetView: View {
             } else {
                 text += "\(departure.minutesUntil(now: now)) "
                     + String(localized: "transit.min", bundle: .docky)
-                if let delay = departure.delayMinutes { text += " +\(delay)" }
                 if !departure.isReachable(walkMinutes: options.walkMinutes, now: now) {
                     text += ", " + String(localized: "transit.unreachable", bundle: .docky)
                 }
@@ -364,9 +355,6 @@ struct TransitDetails: View {
                     HStack(spacing: 4) {
                         Text(verbatim: "\(departure.minutesUntil(now: now))").bold()
                         Text("transit.min", bundle: .docky)
-                        if let delay = departure.delayMinutes {
-                            Text(verbatim: "+\(delay)").bold().foregroundStyle(.instrument(color))
-                        }
                     }
                 }
             }

@@ -71,13 +71,11 @@ struct TransitTests {
         let expected2 = try utc("2026-11-29T22:47:00Z")
         #expect(late.expected == expected2)
         #expect(late.delaySeconds == 180)
-        #expect(late.delayMinutes == 3)
         #expect(late.platform == "Pos. 4")
         #expect(!late.isCancelled)
 
         let early = try #require(board.departures.first { $0.line == "245" })
         #expect(early.delaySeconds == -120)
-        #expect(early.delayMinutes == nil)
 
         let unknownDelay = try #require(board.departures.first { $0.line == "120" })
         #expect(unknownDelay.delaySeconds == nil)
@@ -285,13 +283,9 @@ struct TransitTests {
         #expect(departure("a", in: -90).minutesUntil(now: now) == 0)
     }
 
-    @Test func delayShowsOnlyFromOneMinute() {
-        #expect(departure("a", in: 60, delay: 59).delayMinutes == nil)
-        #expect(departure("a", in: 60, delay: 60).delayMinutes == 1)
-        #expect(departure("a", in: 60, delay: -120).delayMinutes == nil)
-        #expect(departure("a", in: 60, delay: 300, cancelled: true).delayMinutes == nil)
+    @Test func onlyCancellationsAreSignalled() {
         #expect(!Signal.transit(departure("a", in: 60, delay: 0)))
-        #expect(Signal.transit(departure("a", in: 60, delay: 180)))
+        #expect(!Signal.transit(departure("a", in: 60, delay: 180)))
         #expect(Signal.transit(departure("a", in: 60, cancelled: true)))
     }
 
