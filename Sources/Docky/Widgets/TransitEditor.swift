@@ -72,19 +72,21 @@ struct TransitEditor: View {
         }
         if let stop = options.wrappedValue.stop {
             let board = service.board(for: stop)
-            filter("transit.lines", options.lines, available: board?.availableLines ?? [])
-            filter("transit.directions", options.directions, available: board?.availableDirections ?? [])
-            Group {
-                if board != nil {
-                    Text("transit.filter.hint", bundle: .docky)
-                } else if service.failed.contains(stop.cacheKey) {
-                    Text("transit.unavailable", bundle: .docky)
-                } else {
-                    Text("transit.filter.waiting", bundle: .docky)
-                }
+            routeSection(board?.availableRoutes ?? [])
+            if !options.wrappedValue.lines.isEmpty || !options.wrappedValue.directions.isEmpty {
+                legacySection(board)
             }
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            if board == nil {
+                Group {
+                    if service.failed.contains(stop.cacheKey) {
+                        Text("transit.unavailable", bundle: .docky)
+                    } else {
+                        Text("transit.filter.waiting", bundle: .docky)
+                    }
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
         }
     }
 
@@ -133,26 +135,66 @@ struct TransitEditor: View {
         }
     }
 
-    @ViewBuilder private func filter(
-        _ title: LocalizedStringKey, _ selection: Binding<[String]>, available: [String]
-    ) -> some View {
-        let choices = TransitFilter.choices(selection: selection.wrappedValue, available: available)
-        if !choices.isEmpty {
-            Section {
-                ForEach(choices, id: \.self) { value in
-                    Toggle(isOn: Binding(
-                        get: { TransitFilter.isOn(value, selection: selection.wrappedValue) },
-                        set: {
-                            selection.wrappedValue = TransitFilter.toggled(
-                                value, isOn: $0, selection: selection.wrappedValue, available: available
-                            )
-                        }
-                    )) {
-                        Text(verbatim: value)
+    /// Linien mit Ziel zum Ankreuzen; ohne Kreuz erscheinen alle Abfahrten.
+    private func routeSection(_ available: [TransitRoute]) -> some View {
+        let chosen = options.wrappedValue.routes
+        let choices = TransitBoard.sorted(Set(available + chosen))
+        return Section {
+            ForEach(choices, id: \.self) { route in
+                Toggle(isOn: Binding(
+                    get: { options.wrappedValue.routes.contains(route) },
+                    set: { _ in options.wrappedValue.toggle(route) }
+                )) {
+                    HStack {
+                        Text(verbatim: route.line).bold()
+                        Text(verbatim: "→ \(route.direction)")
                     }
                 }
-            } header: {
-                Text(title, bundle: .docky)
+            }
+            if !chosen.isEmpty {
+                Button {
+                    options.wrappedValue.routes = []
+                } label: {
+                    Text("transit.routes.all", bundle: .docky)
+                }
+            }
+        } header: {
+            Text("transit.routes", bundle: .docky)
+        } footer: {
+            Text(chosen.isEmpty ? "transit.routes.hintAll" : "transit.routes.hint", bundle: .docky)
+        }
+    }
+
+    /// Filter aus früheren Versionen; sie wirken weiter und lassen sich hier aufheben.
+    private func legacySection(_ board: TransitBoard?) -> some View {
+        Section {
+            filterRows(options.lines, available: board?.availableLines ?? [])
+            filterRows(options.directions, available: board?.availableDirections ?? [])
+            Button {
+                options.wrappedValue.lines = []
+                options.wrappedValue.directions = []
+            } label: {
+                Text("transit.legacy.reset", bundle: .docky)
+            }
+        } header: {
+            Text("transit.legacy", bundle: .docky)
+        }
+    }
+
+    @ViewBuilder private func filterRows(
+        _ selection: Binding<[String]>, available: [String]
+    ) -> some View {
+        let choices = TransitFilter.choices(selection: selection.wrappedValue, available: available)
+        ForEach(choices, id: \.self) { value in
+            Toggle(isOn: Binding(
+                get: { TransitFilter.isOn(value, selection: selection.wrappedValue) },
+                set: {
+                    selection.wrappedValue = TransitFilter.toggled(
+                        value, isOn: $0, selection: selection.wrappedValue, available: available
+                    )
+                }
+            )) {
+                Text(verbatim: value)
             }
         }
     }

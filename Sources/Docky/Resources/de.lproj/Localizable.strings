@@ -613,8 +613,13 @@
 "transit.minutes %lld" = "%lld min";
 "transit.lines" = "Linien";
 "transit.directions" = "Richtungen";
-"transit.filter.waiting" = "Linien und Richtungen stehen zur Wahl, sobald Abfahrten geladen sind.";
-"transit.filter.hint" = "Zur Wahl steht, was in den nächsten 90 Minuten fährt. Eine Linie oder Richtung bleibt immer gewählt.";
+"transit.filter.waiting" = "Linien und Ziele stehen zur Wahl, sobald Abfahrten geladen sind.";
+"transit.routes" = "Linien und Ziele";
+"transit.routes.all" = "Alle anzeigen";
+"transit.routes.hintAll" = "Nichts angekreuzt: Das Widget zeigt alle Abfahrten. Kreuze die Linien und Ziele an, die du sehen willst. Zur Wahl steht, was in den nächsten 90 Minuten fährt.";
+"transit.routes.hint" = "Das Widget zeigt nur die angekreuzten Linien in der jeweiligen Richtung. Zur Wahl steht, was in den nächsten 90 Minuten fährt.";
+"transit.legacy" = "Frühere Filter";
+"transit.legacy.reset" = "Frühere Filter aufheben";
 "transit.source" = "Daten: VBB via transport.rest (inoffiziell)";
 "transit.privacy" = "Abfahrten von v6.vbb.transport.rest, einem inoffiziellen Dienst mit Daten des VBB, der jederzeit ausfallen kann. Dorthin werden der Suchbegriff und die gewählte Haltestelle übertragen.";
 

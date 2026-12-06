@@ -254,6 +254,25 @@ struct TransitTests {
         #expect(trips(["M5"], ["Nordbahnhof"]) == [])
     }
 
+    @Test func routesPairLineAndDirection() {
+        func trips(_ routes: [TransitRoute]) -> [String] {
+            board.visible(options: TransitOptions(routes: routes), now: now).map(\.tripId)
+        }
+        #expect(trips([TransitRoute(line: "M10", direction: "Nordbahnhof")]) == ["late"])
+        #expect(trips([TransitRoute(line: "M5", direction: "Nordbahnhof")]) == [])
+        #expect(trips([]).count == board.visible(options: TransitOptions(), now: now).count)
+        var options = TransitOptions()
+        let route = TransitRoute(line: "M10", direction: "Nordbahnhof")
+        options.toggle(route)
+        #expect(options.routes == [route])
+        options.toggle(route)
+        #expect(options.routes.isEmpty)
+        #expect(board.availableRoutes.contains(route))
+        options.routes = [route, TransitRoute(line: "N42", direction: "Mond")]
+        options.prune(available: board)
+        #expect(options.routes == [route])
+    }
+
     @Test func availableValuesAreSortedAndUnique() {
         #expect(board.availableLines == ["M4", "M5", "M10"])
         #expect(board.availableDirections == ["Falkenberg", "Hackescher Markt", "Nordbahnhof", "Zingster Str."])
