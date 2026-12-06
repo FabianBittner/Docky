@@ -761,3 +761,6 @@
 "dock.section.apps" = "Apps";
 "menu.hideDock" = "Hide Dock";
 "menu.quitDocky" = "Quit Docky";
+"general.launchAtLogin" = "Launch at login";
+"general.launchAtLogin.approval" = "Allow Docky in System Settings under “Login Items” so it starts when you log in.";
+"general.launchAtLogin.open" = "Open Login Items";

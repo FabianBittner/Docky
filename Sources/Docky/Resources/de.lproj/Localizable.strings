@@ -761,3 +761,6 @@
 "dock.section.apps" = "Apps";
 "menu.hideDock" = "Dock ausblenden";
 "menu.quitDocky" = "Docky beenden";
+"general.launchAtLogin" = "Bei der Anmeldung starten";
+"general.launchAtLogin.approval" = "Erlaube Docky in den Systemeinstellungen unter „Anmeldeobjekte“, damit es beim Anmelden startet.";
+"general.launchAtLogin.open" = "Anmeldeobjekte öffnen";

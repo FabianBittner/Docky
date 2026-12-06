@@ -74,6 +74,7 @@ final class AppModel {
 
     @ObservationIgnored let appearanceState = AppearanceState()
     @ObservationIgnored let dockTabState = DockTabState()
+    @ObservationIgnored let loginItem = LoginItem()
 
     /// Sucht neue Stände und installiert sie auf Wunsch.
     let updates = UpdateService()
