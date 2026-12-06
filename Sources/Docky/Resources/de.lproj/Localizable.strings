@@ -31,13 +31,12 @@
 "dock.item.downloads" = "Downloads";
 "dock.item.applications" = "Programme";
 
-"dock.autoFit" = "Automatische Höhe (verkleinern, bis alles passt)";
+"dock.autoFit" = "Automatisch verkleinern, bis alles passt";
 "dock.maxLength" = "Maximale Länge";
 "dock.bottomMargin" = "Abstand zum Bildschirmrand";
 "menu.addSeparator" = "Trennstrich hinzufügen";
 "menu.removeSeparator" = "Trennstrich entfernen";
 
-"tab.apps" = "Apps";
 "apps.running" = "Laufende Apps";
 "apps.running.inDock" = "Im Dock";
 "apps.running.folder" = "Im Ordner „Aktive Apps“";
@@ -85,7 +84,7 @@
 
 "menu.resetPosition" = "Position zurücksetzen und Dock anzeigen";
 "dock.mode" = "Modus";
-"dock.mode.edge" = "Am Bildschirmrand einblenden";
+"dock.mode.edge" = "Am Bildschirmrand";
 "dock.mode.floating" = "Frei schwebend";
 "dock.handle" = "Dock verschieben";
 
@@ -758,3 +757,10 @@
 "battery.bluetooth.hint" = "macOS gibt für diese Geräte keinen Akkustand heraus; ohne andere Quelle erscheinen sie mit „keine Angabe“.";
 "battery.thresholds" = "Warnschwellen";
 "battery.thresholds.hint" = "Die Schwellen gelten auch für die Hinweise in der Notch. Der Mac warnt nur ohne Netzteil.";
+"dock.edge" = "Rand";
+"dock.orientation" = "Ausrichtung";
+"dock.orientation.horizontal" = "Horizontal";
+"dock.orientation.vertical" = "Vertikal";
+"dock.section.position" = "Position";
+"dock.section.size" = "Größe";
+"dock.section.apps" = "Apps";

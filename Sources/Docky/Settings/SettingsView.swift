@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum SettingsTab: Hashable {
-    case general, dock, appearance, apps, appleDock, music, clipboard, launcher, notch, gitHub, info
+    case general, dock, appearance, appleDock, music, clipboard, launcher, notch, gitHub, info
 }
 
 struct SettingsView: View {
@@ -24,15 +24,10 @@ struct SettingsView: View {
                 .tabItem {
                     Label { Text("tab.appearance", bundle: .docky) } icon: { Image(systemName: "paintpalette") }
                 }
-            AppsTab(model: model)
-                .tag(SettingsTab.apps)
-                .tabItem {
-                    Label { Text("tab.apps", bundle: .docky) } icon: { Image(systemName: "square.grid.2x2") }
-                }
             AppleDockTab(model: model)
                 .tag(SettingsTab.appleDock)
                 .tabItem {
-                    Label { Text("tab.appleDock", bundle: .docky) } icon: { Image(systemName: "dock.rectangle") }
+                    Label { Text("tab.appleDock", bundle: .docky) } icon: { Image(systemName: "macwindow.on.rectangle") }
                 }
             MusicTab(model: model)
                 .tag(SettingsTab.music)

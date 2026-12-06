@@ -31,13 +31,12 @@
 "dock.item.downloads" = "Downloads";
 "dock.item.applications" = "Applications";
 
-"dock.autoFit" = "Automatic height (shrink until everything fits)";
+"dock.autoFit" = "Shrink automatically until everything fits";
 "dock.maxLength" = "Maximum length";
 "dock.bottomMargin" = "Distance to screen edge";
 "menu.addSeparator" = "Add separator";
 "menu.removeSeparator" = "Remove separator";
 
-"tab.apps" = "Apps";
 "apps.running" = "Running apps";
 "apps.running.inDock" = "In the dock";
 "apps.running.folder" = "In the “Active Apps” folder";
@@ -85,7 +84,7 @@
 
 "menu.resetPosition" = "Reset Position and Show Dock";
 "dock.mode" = "Mode";
-"dock.mode.edge" = "Reveal at screen edge";
+"dock.mode.edge" = "At screen edge";
 "dock.mode.floating" = "Floating";
 "dock.handle" = "Move dock";
 
@@ -758,3 +757,10 @@
 "battery.bluetooth.hint" = "macOS reports no battery level for these devices; without another source they show “no data”.";
 "battery.thresholds" = "Warning thresholds";
 "battery.thresholds.hint" = "The thresholds also apply to the notices in the notch. The Mac only warns without a power adapter.";
+"dock.edge" = "Edge";
+"dock.orientation" = "Orientation";
+"dock.orientation.horizontal" = "Horizontal";
+"dock.orientation.vertical" = "Vertical";
+"dock.section.position" = "Position";
+"dock.section.size" = "Size";
+"dock.section.apps" = "Apps";

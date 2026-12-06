@@ -20,102 +20,116 @@ struct DockTab: View {
         let bar = bars.first { $0.id == state.selected } ?? model.document.primaryBar
         let settings = bar.settings
         Form {
-            if bars.count > 1 {
-                Picker(selection: Binding(get: { bar.id }, set: { state.selected = $0 })) {
-                    ForEach(Array(bars.enumerated()), id: \.element.id) { index, bar in
-                        BarName(bar: bar, index: index).tag(bar.id)
+            Section {
+                if bars.count > 1 {
+                    Picker(selection: Binding(get: { bar.id }, set: { state.selected = $0 })) {
+                        ForEach(Array(bars.enumerated()), id: \.element.id) { index, bar in
+                            BarName(bar: bar, index: index).tag(bar.id)
+                        }
+                    } label: {
+                        Text("dock.bar", bundle: .docky)
                     }
+                }
+
+                Picker(selection: binding(bar.id, \.mode)) {
+                    Text("dock.mode.edge", bundle: .docky).tag(DockMode.edge)
+                    Text("dock.mode.floating", bundle: .docky).tag(DockMode.floating)
                 } label: {
-                    Text("dock.bar", bundle: .docky)
+                    Text("dock.mode", bundle: .docky)
                 }
-            }
 
-            Picker(selection: binding(bar.id, \.mode)) {
-                Text("dock.mode.edge", bundle: .docky).tag(DockMode.edge)
-                Text("dock.mode.floating", bundle: .docky).tag(DockMode.floating)
-            } label: {
-                Text("dock.mode", bundle: .docky)
-            }
+                positionPicker(bar.id, settings: settings)
 
-            Picker(selection: binding(bar.id, \.position)) {
-                ForEach(DockPosition.allCases, id: \.self) { position in
-                    title(for: position).tag(position)
-                }
-            } label: {
-                Text("dock.position", bundle: .docky)
-            }
-            .pickerStyle(.segmented)
-            if !settings.position.isHorizontal {
-                Text("dock.position.hint", bundle: .docky).font(.caption).foregroundStyle(.secondary)
-            } else if settings.position == .top {
-                Text("dock.position.top.hint", bundle: .docky).font(.caption).foregroundStyle(.secondary)
-            }
-
-            if settings.mode == .edge {
-                Picker(selection: binding(bar.id, \.alignment)) {
-                    ForEach(BarAlignment.allCases, id: \.self) { alignment in
-                        title(for: alignment).tag(alignment)
+                if settings.mode == .edge {
+                    Picker(selection: binding(bar.id, \.alignment)) {
+                        ForEach(BarAlignment.allCases, id: \.self) { alignment in
+                            title(for: alignment).tag(alignment)
+                        }
+                    } label: {
+                        Text("dock.alignment", bundle: .docky)
                     }
-                } label: {
-                    Text("dock.alignment", bundle: .docky)
+                    .pickerStyle(.segmented)
                 }
-                .pickerStyle(.segmented)
-            }
 
-            screenSettings(bar, revision: state.screenRevision)
+                screenSettings(bar, revision: state.screenRevision)
 
-            LabeledContent {
-                HStack {
-                    // Ohne `step`, sonst zeichnet macOS für jeden Wert eine Markierung.
-                    Slider(value: rounded(bar.id, \.iconSize), in: DockBarSettings.iconSizeRange) {
-                        Text("dock.iconSize", bundle: .docky)
-                    }
-                    .labelsHidden()
-                    Text(verbatim: "\(Int(settings.iconSize))")
-                        .monospacedDigit()
-                        .frame(width: 48, alignment: .trailing)
-                }
-            } label: {
-                Text("dock.iconSize", bundle: .docky)
-            }
-
-            Toggle(isOn: binding(bar.id, \.autoFit)) {
-                Text("dock.autoFit", bundle: .docky)
-            }
-
-            LabeledContent {
-                HStack {
-                    Slider(value: maxLengthPercent(bar.id), in: percentRange) {
-                        Text("dock.maxLength", bundle: .docky)
-                    }
-                    .labelsHidden()
-                    Text(verbatim: "\(Int(maxLengthPercent(bar.id).wrappedValue)) %")
-                        .monospacedDigit()
-                        .frame(width: 48, alignment: .trailing)
-                }
-            } label: {
-                Text("dock.maxLength", bundle: .docky)
-            }
-
-            LabeledContent {
-                HStack {
-                    Slider(value: rounded(bar.id, \.bottomMargin), in: DockBarSettings.bottomMarginRange) {
+                if settings.mode == .edge {
+                    LabeledContent {
+                        HStack {
+                            Slider(value: rounded(bar.id, \.bottomMargin), in: DockBarSettings.bottomMarginRange) {
+                                Text("dock.bottomMargin", bundle: .docky)
+                            }
+                            .labelsHidden()
+                            Text(verbatim: "\(Int(settings.bottomMargin))")
+                                .monospacedDigit()
+                                .frame(width: 48, alignment: .trailing)
+                        }
+                    } label: {
                         Text("dock.bottomMargin", bundle: .docky)
                     }
-                    .labelsHidden()
-                    Text(verbatim: "\(Int(settings.bottomMargin))")
-                        .monospacedDigit()
-                        .frame(width: 48, alignment: .trailing)
                 }
-            } label: {
-                Text("dock.bottomMargin", bundle: .docky)
+            } header: {
+                Text("dock.section.position", bundle: .docky)
             }
-            .disabled(settings.mode == .floating)
 
-            Button {
-                model.document.updateBar(id: bar.id) { $0.items.append(DockItem(kind: .separator)) }
-            } label: {
-                Text("menu.addSeparator", bundle: .docky)
+            Section {
+                LabeledContent {
+                    HStack {
+                        // Ohne `step`, sonst zeichnet macOS für jeden Wert eine Markierung.
+                        Slider(value: rounded(bar.id, \.iconSize), in: DockBarSettings.iconSizeRange) {
+                            Text("dock.iconSize", bundle: .docky)
+                        }
+                        .labelsHidden()
+                        Text(verbatim: "\(Int(settings.iconSize))")
+                            .monospacedDigit()
+                            .frame(width: 48, alignment: .trailing)
+                    }
+                } label: {
+                    Text("dock.iconSize", bundle: .docky)
+                }
+
+                Toggle(isOn: binding(bar.id, \.autoFit)) {
+                    Text("dock.autoFit", bundle: .docky)
+                }
+
+                LabeledContent {
+                    HStack {
+                        Slider(value: maxLengthPercent(bar.id), in: percentRange) {
+                            Text("dock.maxLength", bundle: .docky)
+                        }
+                        .labelsHidden()
+                        Text(verbatim: "\(Int(maxLengthPercent(bar.id).wrappedValue)) %")
+                            .monospacedDigit()
+                            .frame(width: 48, alignment: .trailing)
+                    }
+                } label: {
+                    Text("dock.maxLength", bundle: .docky)
+                }
+            } header: {
+                Text("dock.section.size", bundle: .docky)
+            }
+
+            Section {
+                Picker(selection: $model.document.settings.runningApps) {
+                    ForEach(RunningAppsDisplay.allCases, id: \.self) { display in
+                        title(for: display).tag(display)
+                    }
+                } label: {
+                    Text("apps.running", bundle: .docky)
+                }
+                .pickerStyle(.inline)
+
+                Toggle(isOn: $model.document.primaryBar.settings.showLabels) {
+                    Text("apps.showLabels", bundle: .docky)
+                }
+
+                Button {
+                    AppActions.chooseApps(for: model)
+                } label: {
+                    Text("menu.addApp", bundle: .docky)
+                }
+            } header: {
+                Text("dock.section.apps", bundle: .docky)
             }
         }
         .formStyle(.grouped)
@@ -207,6 +221,49 @@ struct DockTab: View {
         case .left: Text("dock.position.left", bundle: .docky)
         case .right: Text("dock.position.right", bundle: .docky)
         case .top: Text("dock.position.top", bundle: .docky)
+        }
+    }
+
+    private func title(for display: RunningAppsDisplay) -> Text {
+        switch display {
+        case .inDock: Text("apps.running.inDock", bundle: .docky)
+        case .folder: Text("apps.running.folder", bundle: .docky)
+        case .off: Text("apps.running.off", bundle: .docky)
+        }
+    }
+
+    /// Am Rand: Unten, Links, Rechts (und Oben). Schwebend nur die Ausrichtung; der gespeicherte Wert
+    /// bleibt beim Moduswechsel erhalten.
+    @ViewBuilder private func positionPicker(_ id: DockBar.ID, settings: DockBarSettings) -> some View {
+        if settings.mode == .floating {
+            let position = binding(id, \.position)
+            Picker(selection: Binding(
+                get: { position.wrappedValue.isHorizontal },
+                set: { horizontal in
+                    guard position.wrappedValue.isHorizontal != horizontal else { return }
+                    position.wrappedValue = horizontal ? .bottom : .left
+                }
+            )) {
+                Text("dock.orientation.horizontal", bundle: .docky).tag(true)
+                Text("dock.orientation.vertical", bundle: .docky).tag(false)
+            } label: {
+                Text("dock.orientation", bundle: .docky)
+            }
+            .pickerStyle(.segmented)
+        } else {
+            Picker(selection: binding(id, \.position)) {
+                ForEach(DockPosition.allCases, id: \.self) { position in
+                    title(for: position).tag(position)
+                }
+            } label: {
+                Text("dock.edge", bundle: .docky)
+            }
+            .pickerStyle(.segmented)
+        }
+        if !settings.position.isHorizontal {
+            Text("dock.position.hint", bundle: .docky).font(.caption).foregroundStyle(.secondary)
+        } else if settings.position == .top, settings.mode == .edge {
+            Text("dock.position.top.hint", bundle: .docky).font(.caption).foregroundStyle(.secondary)
         }
     }
 
