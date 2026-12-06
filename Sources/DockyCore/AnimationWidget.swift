@@ -2,15 +2,21 @@ import CoreGraphics
 import Foundation
 
 public enum GIFFormat: String, Codable, CaseIterable, Sendable {
-    case square, wide, panorama
+    case square, wide
 
-    public var widthFactor: CGFloat {
-        switch self {
-        case .square: 1
-        case .wide: 1.78
-        case .panorama: 3
+    /// Das frühere Format „panorama“ ist heute das breite.
+    public init(from decoder: any Decoder) throws {
+        let value = try decoder.singleValueContainer().decode(String.self)
+        if value == "panorama" {
+            self = .wide
+        } else if let format = GIFFormat(rawValue: value) {
+            self = format
+        } else {
+            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: value))
         }
     }
+
+    public var widthFactor: CGFloat { self == .square ? WidgetWidth.square : WidgetWidth.wide }
 }
 
 public struct GIFOptions: Codable, Equatable, Sendable {
@@ -144,7 +150,7 @@ public struct CatOptions: Codable, Equatable, Sendable {
         self.init(color: c.tolerant(.color, .ginger), pose: c.tolerant(.pose, .sitting))
     }
 
-    public var widthFactor: CGFloat { pose == .walking ? 2 : 1 }
+    public var widthFactor: CGFloat { pose == .walking ? WidgetWidth.wide : WidgetWidth.square }
 }
 
 /// Bewegung einer Katze zu einem Zeitpunkt; alle Werte folgen nur aus der Zeit.

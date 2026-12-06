@@ -86,7 +86,7 @@ struct CalendarWidgetView: View {
             cells: cells, layout: CellLayout(count: cells.count, columns: 7), square: false,
             fontSize: size * 0.11
         )
-        .frame(width: size * 1.4, height: size * 0.84)
+        .frame(width: size * 2.6, height: size * 0.84)
         .accessibilityLabel(Text(verbatim: now.formatted(date: .complete, time: .omitted)))
     }
 
@@ -154,7 +154,7 @@ struct CalendarWidgetView: View {
 
     private func dots(_ now: Date, _ calendar: Calendar) -> some View {
         let progress = CalendarLogic.progress(options.dots, date: now, calendar: calendar)
-        let area = CGSize(width: size * 2.15, height: size * 0.6)
+        let area = CGSize(width: size * 2.75, height: size * 0.6)
         // `done` zählt heute mit, die Zelle davor ist also heute.
         let cells = (0..<progress.total).map { index -> CellGrid.Cell in
             if Signal.calendar(day: index + 1, today: progress.done) { return CellGrid.Cell(state: .signal) }

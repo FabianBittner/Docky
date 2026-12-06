@@ -33,7 +33,10 @@ struct WidgetEditorView: View {
             if let widget = current {
                 Form {
                     Section {
-                        WidgetView(widget: widget, size: 72, context: nil, files: model.gifs)
+                        WidgetView(
+                            widget: widget, size: 72, context: nil, files: model.gifs,
+                            previewDesign: model.document.settings.widgetDesign
+                        )
                             .frame(maxWidth: .infinity)
                     }
                     switch widget {

@@ -41,9 +41,14 @@ struct AnimationTests {
         #expect(CatMotion(time: 9, pose: .walking).facesLeft)
     }
 
+    @Test func formerPanoramaBecomesWide() throws {
+        let json = #"{"format": "panorama", "file": "x.gif"}"#
+        #expect(try JSONDecoder().decode(GIFOptions.self, from: Data(json.utf8)).format == .wide)
+    }
+
     @Test func widgetsRoundTrip() throws {
         let items = [
-            DockItem(kind: .widget(.gif(GIFOptions(format: .panorama, file: "x.gif", focusX: 0.2)))),
+            DockItem(kind: .widget(.gif(GIFOptions(format: .wide, file: "x.gif", focusX: 0.2)))),
             DockItem(kind: .widget(.cat(CatOptions(color: .grey, pose: .walking)))),
         ]
         let data = try JSONEncoder().encode(items)

@@ -6,9 +6,8 @@ public enum MusicStyle: String, Codable, CaseIterable, Sendable {
 
     public var widthFactor: CGFloat {
         switch self {
-        case .cover: 1
-        case .compact, .wideCover, .vinyl: 2
-        case .player: 3
+        case .cover: WidgetWidth.square
+        case .compact, .player, .wideCover, .vinyl: WidgetWidth.wide
         }
     }
 }
@@ -36,7 +35,7 @@ public enum MusicWidgetGeometry {
     }
     /// Zurück, Play/Pause und Vor auf der Schallplatte, solange der Zeiger darauf steht.
     public static let vinylButtons: [CGRect] = [0, 1, 2].map {
-        CGRect(x: 0.1 + CGFloat($0) * 0.62, y: 0.2, width: 0.56, height: 0.6)
+        CGRect(x: 0.6 + CGFloat($0) * 0.62, y: 0.2, width: 0.56, height: 0.6)
     }
     /// Greiffläche um den schmalen Balken.
     static let seekArea = progress.insetBy(dx: -0.05, dy: -0.12)

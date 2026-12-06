@@ -6,9 +6,8 @@ public enum WeatherStyle: String, Codable, CaseIterable, Sendable {
 
     public var widthFactor: CGFloat {
         switch self {
-        case .compact: 1
-        case .detail: 2
-        case .forecast: 3
+        case .compact: WidgetWidth.square
+        case .detail, .forecast: WidgetWidth.wide
         }
     }
 }

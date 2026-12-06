@@ -393,7 +393,7 @@ struct TransitTests {
     @Test func widgetNeedsAStop() {
         #expect(DockWidget.transit(TransitOptions()).needsSetup)
         #expect(!DockWidget.transit(TransitOptions(stop: stop)).needsSetup)
-        #expect(DockWidget.transit(TransitOptions(style: .small)).widthFactor == 2)
-        #expect(DockWidget.transit(TransitOptions(style: .wide)).widthFactor == 4)
+        #expect(DockWidget.transit(TransitOptions(style: .small)).widthFactor == 3)
+        #expect(DockWidget.transit(TransitOptions(style: .wide)).widthFactor == 3)
     }
 }

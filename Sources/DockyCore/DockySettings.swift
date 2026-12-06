@@ -58,6 +58,8 @@ public struct DockySettings: Codable, Equatable, Sendable {
     /// Angeheftete Apps des Apple-Docks sind übernommen.
     public var importsAppleDockApps: Bool
     public var theme: DockTheme
+    /// Gilt für alle Widgets, wo immer sie gezeigt werden.
+    public var widgetDesign: WidgetDesign
     public var clipboard: ClipboardSettings
     public var appearance: AppearanceSettings
     public var pomodoro: PomodoroSettings
@@ -72,6 +74,7 @@ public struct DockySettings: Codable, Equatable, Sendable {
         showWithAppleDock: Bool = false,
         importsAppleDockApps: Bool = false,
         theme: DockTheme = .dark,
+        widgetDesign: WidgetDesign = .classic,
         clipboard: ClipboardSettings = ClipboardSettings(),
         appearance: AppearanceSettings = AppearanceSettings(),
         pomodoro: PomodoroSettings = PomodoroSettings(),
@@ -85,6 +88,7 @@ public struct DockySettings: Codable, Equatable, Sendable {
         self.showWithAppleDock = showWithAppleDock
         self.importsAppleDockApps = importsAppleDockApps
         self.theme = theme
+        self.widgetDesign = widgetDesign
         self.clipboard = clipboard
         self.appearance = appearance
         self.pomodoro = pomodoro
@@ -104,6 +108,7 @@ public struct DockySettings: Codable, Equatable, Sendable {
             showWithAppleDock: container.tolerant(.showWithAppleDock, defaults.showWithAppleDock),
             importsAppleDockApps: container.tolerant(.importsAppleDockApps, defaults.importsAppleDockApps),
             theme: container.tolerant(.theme, defaults.theme),
+            widgetDesign: container.tolerant(.widgetDesign, defaults.widgetDesign),
             clipboard: container.tolerant(.clipboard, defaults.clipboard),
             appearance: container.tolerant(.appearance, defaults.appearance),
             pomodoro: container.tolerant(.pomodoro, defaults.pomodoro),

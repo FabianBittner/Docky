@@ -122,7 +122,7 @@ struct MusicWidgetView: View {
                 .clipShape(RoundedRectangle(cornerRadius: Radius.key(size), style: .continuous))
             VStack(alignment: .leading, spacing: size * 0.08) {
                 titles(track)
-                bar(progress, width: size * 0.9)
+                bar(progress, width: size * 1.9)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -176,11 +176,11 @@ struct MusicWidgetView: View {
                     Rectangle().fill(.instrument(.dimmed))
                 }
             }
-            .frame(width: size * 2, height: size)
+            .frame(width: size * options.style.widthFactor, height: size)
             .clipped()
             VStack(alignment: .leading, spacing: size * 0.05) {
                 titles(track)
-                bar(progress, width: size * 1.7)
+                bar(progress, width: size * 2.7)
             }
             .padding(.horizontal, size * 0.15)
             .padding(.vertical, size * 0.1)
@@ -201,12 +201,12 @@ struct MusicWidgetView: View {
                 record(artwork)
                     .rotationEffect(.degrees((seconds * 60).truncatingRemainder(dividingBy: 360)))
             }
-            .offset(x: size * 1.22, y: size * 0.06)
+            .offset(x: size * 1.9, y: size * 0.06)
             VStack(alignment: .leading, spacing: size * 0.1) {
                 titles(track)
-                bar(progress, width: size * 0.95)
+                bar(progress, width: size * 1.5)
             }
-            .frame(width: size * 1.05, height: size, alignment: .leading)
+            .frame(width: size * 1.6, height: size, alignment: .leading)
             .offset(x: size * 0.16)
         }
         .overlay { skipOverlay(track) }

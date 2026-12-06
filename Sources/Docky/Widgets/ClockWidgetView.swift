@@ -77,7 +77,7 @@ struct ClockWidgetView: View {
     }
 
     private func flip(_ face: ClockFace) -> some View {
-        let card = CGSize(width: size * 0.38, height: size * 0.72)
+        let card = CGSize(width: size * 0.56, height: size * 0.72)
         return HStack(spacing: size * 0.12) {
             // Beide Gruppen zweistellig, damit sie gleich aussehen.
             BoardDigits(

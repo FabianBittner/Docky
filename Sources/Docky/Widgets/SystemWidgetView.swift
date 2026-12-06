@@ -7,7 +7,8 @@ struct SystemWidgetView: View {
     /// `nil` in der Vorschau.
     let monitor: SystemMonitor?
 
-    private struct Reading {
+    /// Was angezeigt wird; auch das klassische Design liest hier.
+    struct Reading {
         /// Füllstand für Segmente und Zellen, `nil` beim Netz.
         var level: Double?
         var value: String
@@ -39,7 +40,7 @@ struct SystemWidgetView: View {
         return String(localized: String.LocalizationValue(key), bundle: .docky)
     }
 
-    private var reading: Reading {
+    var reading: Reading {
         let sample = (0..<40).map { 0.35 + 0.2 * sin(Double($0) / 3) + 0.08 * sin(Double($0)) }
         func percent(_ history: SampleHistory?, preview: Double) -> Reading {
             let level = history.map { $0.values.last ?? 0 } ?? preview

@@ -100,23 +100,32 @@ struct WidgetSurface: ViewModifier {
     let size: CGFloat
     let background: SurfaceBackground
     let images: IconStore?
+    let design: WidgetDesign
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: DockStyle.tileRadius(size), style: .continuous)
         // Über einem Bild bleibt die Schrift weiß, darunter liegt ein Schleier.
         let darkText = background.kind == .image ? false : background.prefersDarkText
         let scheme: ColorScheme = darkText.map { $0 ? .light : .dark } ?? systemScheme
+        let isInstrument = design == .instrument
         content
-            .foregroundStyle(.instrument(.ink))
+            .foregroundStyle(
+                isInstrument ? AnyShapeStyle(.instrument(.ink))
+                    : AnyShapeStyle(scheme == .dark ? Color.white : Color.black)
+            )
             .background {
                 ZStack {
                     fill
                     // Dämpft den Hintergrund bei „Kontrast erhöhen“.
-                    Rectangle().fill(.instrument(.veil))
+                    if isInstrument { Rectangle().fill(.instrument(.veil)) }
                 }
             }
             .clipShape(shape)
-            .overlay { shape.strokeBorder(.instrument(.line), lineWidth: 1).allowsHitTesting(false) }
+            .overlay {
+                if isInstrument {
+                    shape.strokeBorder(.instrument(.line), lineWidth: 1).allowsHitTesting(false)
+                }
+            }
             .environment(\.colorScheme, scheme)
     }
 

@@ -19,7 +19,7 @@ public enum SystemMetric: String, Codable, CaseIterable, Sendable {
 public enum SystemStyle: String, Codable, CaseIterable, Sendable {
     case value, graph
 
-    public var widthFactor: CGFloat { self == .value ? 1 : 2 }
+    public var widthFactor: CGFloat { self == .value ? WidgetWidth.square : WidgetWidth.wide }
 }
 
 public struct SystemOptions: Codable, Equatable, Sendable {
