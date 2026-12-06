@@ -29,7 +29,14 @@ private final class RequestLog: @unchecked Sendable {
     private let lock = NSLock()
     private var stored: [URL] = []
     var urls: [URL] { lock.withLock { stored } }
-    func add(_ url: URL) { lock.withLock { stored.append(url) } }
+    private var storedTimeouts: [TimeInterval] = []
+    var timeouts: [TimeInterval] { lock.withLock { storedTimeouts } }
+    func add(_ url: URL, timeout: TimeInterval = 0) {
+        lock.withLock {
+            stored.append(url)
+            storedTimeouts.append(timeout)
+        }
+    }
 }
 
 private let stop = TransitStop(id: "900100003", name: "S+U Alexanderplatz Bhf", place: "Berlin")
@@ -122,7 +129,7 @@ struct TransitTests {
     @Test func departuresRequestContainsStopAndDuration() async throws {
         let log = RequestLog()
         let data = try fixture("vbb-departures")
-        let provider = VBBTransportRest { url in
+        let provider = VBBTransportRest { url, _ in
             log.add(url)
             return (data, 200)
         }
@@ -131,12 +138,12 @@ struct TransitTests {
         let url = try #require(log.urls.first)
         #expect(log.urls.count == 1)
         #expect(url.absoluteString
-            == "https://v6.vbb.transport.rest/stops/900100003/departures?duration=90&results=600&remarks=false")
+            == "https://v6.bvg.transport.rest/stops/900100003/departures?duration=90&results=600&remarks=false")
     }
 
     @Test func searchQueryIsEncoded() async throws {
         let log = RequestLog()
-        let provider = VBBTransportRest { url in
+        let provider = VBBTransportRest { url, _ in
             log.add(url)
             return (Data("[]".utf8), 200)
         }
@@ -146,18 +153,69 @@ struct TransitTests {
         #expect(url.contains("addresses=false"))
     }
 
+    @Test func searchUsesBvgFirst() async throws {
+        let log = RequestLog()
+        let provider = VBBTransportRest { url, _ in
+            log.add(url)
+            return (Data("[]".utf8), 200)
+        }
+        _ = try await provider.searchStops("Alex")
+        #expect(log.urls.map(\.host) == ["v6.bvg.transport.rest"])
+    }
+
+    @Test func fallsBackToNextBase() async throws {
+        let log = RequestLog()
+        let data = try fixture("vbb-locations")
+        let provider = VBBTransportRest { url, _ in
+            log.add(url)
+            if url.host == "v6.bvg.transport.rest" { throw URLError(.timedOut) }
+            return (data, 200)
+        }
+        let stops = try await provider.searchStops("Alex")
+        #expect(!stops.isEmpty)
+        #expect(log.urls.map(\.host) == ["v6.bvg.transport.rest", "v6.vbb.transport.rest"])
+        let board = try await VBBTransportRest { url, _ in
+            url.host == "v6.bvg.transport.rest" ? (Data(), 503) : (try fixture("vbb-departures"), 200)
+        }.departures(stop: stop, now: now)
+        #expect(board.departures.count == 9)
+    }
+
+    @Test func lastErrorIsThrownWhenAllFail() async {
+        let provider = VBBTransportRest { url, _ in
+            if url.host == "v6.bvg.transport.rest" { throw URLError(.timedOut) }
+            return (Data(), 503)
+        }
+        await #expect(throws: TransitError.unavailable) { try await provider.searchStops("Alex") }
+        let reversed = VBBTransportRest { url, _ in
+            if url.host == "v6.bvg.transport.rest" { return (Data(), 503) }
+            throw URLError(.timedOut)
+        }
+        await #expect(throws: URLError.self) { try await reversed.searchStops("Alex") }
+    }
+
+    @Test func searchIsShorterThanDepartures() async throws {
+        let log = RequestLog()
+        let provider = VBBTransportRest { url, timeout in
+            log.add(url, timeout: timeout)
+            return (Data("[]".utf8), 200)
+        }
+        _ = try await provider.searchStops("Alex")
+        #expect(log.timeouts == [VBBTransportRest.searchTimeout])
+        #expect(VBBTransportRest.searchTimeout < VBBTransportRest.departuresTimeout)
+    }
+
     @Test(arguments: [
         (429, TransitError.unavailable), (500, .unavailable), (503, .unavailable),
         (404, .invalidResponse),
     ])
     func httpErrorsThrow(status: Int, error: TransitError) async {
-        let provider = VBBTransportRest { _ in (Data(), status) }
+        let provider = VBBTransportRest { _, _ in (Data(), status) }
         await #expect(throws: error) { try await provider.departures(stop: stop, now: now) }
         await #expect(throws: error) { try await provider.searchStops("Alex") }
     }
 
     @Test func networkErrorsArePassedOn() async {
-        let provider = VBBTransportRest { _ in throw URLError(.notConnectedToInternet) }
+        let provider = VBBTransportRest { _, _ in throw URLError(.notConnectedToInternet) }
         await #expect(throws: URLError.self) { try await provider.departures(stop: stop, now: now) }
     }
 

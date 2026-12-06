@@ -10,7 +10,23 @@ final class StopSearch {
     private(set) var message: String.LocalizationValue?
     @ObservationIgnored private var task: Task<Void, Never>?
 
+    /// Nach so vielen Zeichen wird beim Tippen von selbst gesucht.
+    static let typingMinimum = 3
+
     func run(with service: TransitService) {
+        start(with: service, delay: nil)
+    }
+
+    /// Sucht nach einer Tipppause; jede weitere Eingabe verwirft die vorige Suche.
+    func queryChanged(with service: TransitService) {
+        guard query.trimmingCharacters(in: .whitespaces).count >= Self.typingMinimum else {
+            task?.cancel()
+            return
+        }
+        start(with: service, delay: .milliseconds(400))
+    }
+
+    private func start(with service: TransitService, delay: Duration?) {
         let query = query.trimmingCharacters(in: .whitespaces)
         task?.cancel()
         guard query.count >= 2 else { return }
@@ -18,6 +34,9 @@ final class StopSearch {
         results = []
         task = Task { [weak self] in
             do {
+                if let delay {
+                    try await Task.sleep(for: delay)
+                }
                 let stops = try await service.search(query)
                 guard !Task.isCancelled else { return }
                 self?.results = stops
@@ -81,6 +100,7 @@ struct TransitEditor: View {
             HStack {
                 TextField(String(localized: "transit.search", bundle: .docky), text: $search.query)
                     .onSubmit { search.run(with: service) }
+                    .onChange(of: search.query) { search.queryChanged(with: service) }
                     .labelsHidden()
                 Button {
                     search.run(with: service)
