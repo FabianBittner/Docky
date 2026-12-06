@@ -22,6 +22,7 @@ extension DispatchEntry {
 struct DispatchGlyph: View {
     let state: DispatchState
     let side: CGFloat
+    var design = WidgetDesign.instrument
 
     var body: some View {
         Canvas { context, size in
@@ -29,7 +30,9 @@ struct DispatchGlyph: View {
             let box = CGRect(origin: .zero, size: size).insetBy(dx: line / 2, dy: line / 2)
             let cell = Path(roundedRect: box, cornerRadius: box.width * 0.22)
             let color: ColorRole = Signal.dispatch(state) ? .signal : .ink
-            let shading = GraphicsContext.Shading.style(.instrument(color))
+            let shading: GraphicsContext.Shading = design == .classic
+                ? .color(Signal.dispatch(state) ? .orange : .primary)
+                : .style(.instrument(color))
             let stroke = StrokeStyle(lineWidth: line, lineCap: .round)
             switch state {
             case .todo:
@@ -64,6 +67,7 @@ struct DispatchWidgetView: View {
     /// `nil` in der Vorschau.
     let service: DispatchService?
     let isActive: Bool
+    var design = WidgetDesign.instrument
 
     var body: some View {
         // Die Daten veralten auch ohne neuen Abruf.
@@ -97,7 +101,7 @@ struct DispatchWidgetView: View {
     private func notice(_ notice: DispatchNotice) -> some View {
         VStack(spacing: size * 0.06) {
             Image(systemName: Self.symbol(notice)).font(.system(size: size * 0.28))
-            InstrumentLabel(Self.message(notice), tile: size)
+            label(Self.message(notice))
         }
         .padding(.horizontal, size * 0.08)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -111,19 +115,16 @@ struct DispatchWidgetView: View {
         let rest = DispatchWidgetGeometry.overflow(count: entries.count, style: .small)
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: size * 0.06) {
-                DispatchGlyph(state: entry.state, side: size * 0.15)
-                InstrumentLabel(
-                    Self.title(entry.state), tile: size,
-                    color: Signal.dispatch(entry.state) ? .signal : .secondaryInk
-                )
+                DispatchGlyph(state: entry.state, side: size * 0.15, design: design)
+                label(Self.title(entry.state), color: Signal.dispatch(entry.state) ? .signal : .secondaryInk)
             }
-            InstrumentDigits("#\(entry.number)", tile: size, role: .display, weight: .bold)
+            digits("#\(entry.number)", role: .display)
             HStack(spacing: size * 0.05) {
-                InstrumentLabel(Self.shortName(entry.repo), tile: size)
+                label(Self.shortName(entry.repo))
                 Spacer(minLength: 0)
                 if isOutdated { warning }
                 if rest > 0 {
-                    InstrumentDigits("+\(rest)", tile: size, role: .caption, weight: .bold)
+                    digits("+\(rest)", role: .caption)
                 }
             }
         }
@@ -144,7 +145,7 @@ struct DispatchWidgetView: View {
             }
             VStack(spacing: size * 0.08) {
                 if rest > 0 {
-                    InstrumentDigits("+\(rest)", tile: size, role: .caption, weight: .bold)
+                    digits("+\(rest)", role: .caption)
                 }
                 if isOutdated { warning }
             }
@@ -155,19 +156,18 @@ struct DispatchWidgetView: View {
 
     private func row(_ entry: DispatchEntry) -> some View {
         HStack(spacing: size * 0.08) {
-            DispatchGlyph(state: entry.state, side: size * 0.16)
-            InstrumentDigits("#\(entry.number)", tile: size, role: .caption, weight: .bold)
+            DispatchGlyph(state: entry.state, side: size * 0.16, design: design)
+            digits("#\(entry.number)", role: .caption)
                 .frame(width: size * 0.42, alignment: .leading)
             Text(verbatim: entry.title)
-                .font(InstrumentFont.text(.label, tile: size))
-                .foregroundStyle(.instrument(.ink))
+                .font(design == .classic
+                    ? .system(size: size * 0.15, weight: .semibold, design: .rounded)
+                    : InstrumentFont.text(.label, tile: size))
+                .foregroundStyle(style(.ink))
                 .lineLimit(1)
                 .truncationMode(.tail)
             Spacer(minLength: 0)
-            InstrumentLabel(
-                Self.title(entry.state), tile: size,
-                color: Signal.dispatch(entry.state) ? .signal : .secondaryInk
-            )
+            label(Self.title(entry.state), color: Signal.dispatch(entry.state) ? .signal : .secondaryInk)
             .frame(width: size * 0.7, alignment: .trailing)
         }
     }
@@ -175,7 +175,46 @@ struct DispatchWidgetView: View {
     private var warning: some View {
         Image(systemName: "clock.badge.exclamationmark")
             .font(.system(size: size * 0.16))
-            .foregroundStyle(.instrument(Signal.dispatch(isOutdated: true) ? .signal : .ink))
+            .foregroundStyle(style(Signal.dispatch(isOutdated: true) ? .signal : .ink))
+    }
+
+    /// Klassisch ist die Warnfarbe Orange, sonst gelten die Rollen der Designsprache.
+    private func style(_ role: ColorRole) -> AnyShapeStyle {
+        guard design == .classic else { return AnyShapeStyle(.instrument(role)) }
+        return switch role {
+        case .signal: AnyShapeStyle(.orange)
+        case .secondaryInk: AnyShapeStyle(.primary.opacity(0.65))
+        default: AnyShapeStyle(.primary)
+        }
+    }
+
+    /// Beschriftung im gewählten Design.
+    @ViewBuilder private func label(_ text: String, color: ColorRole = .secondaryInk) -> some View {
+        switch design {
+        case .classic:
+            Text(verbatim: text)
+                .font(.system(size: size * 0.15, weight: .semibold, design: .rounded))
+                .foregroundStyle(style(color))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+        case .instrument:
+            InstrumentLabel(text, tile: size, color: color)
+        }
+    }
+
+    /// Zahlen und große Werte im gewählten Design.
+    @ViewBuilder private func digits(_ text: String, role: TypeRole) -> some View {
+        switch design {
+        case .classic:
+            Text(verbatim: text)
+                .font(.system(size: role.size(tile: size), weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(style(.ink))
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+        case .instrument:
+            InstrumentDigits(text, tile: size, role: role, weight: .bold)
+        }
     }
 
     private func spoken(_ entries: [DispatchEntry], isOutdated: Bool, problem: DispatchProblem?) -> String {

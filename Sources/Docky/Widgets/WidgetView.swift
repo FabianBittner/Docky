@@ -119,11 +119,15 @@ struct WidgetView: View {
                 options: options, size: size, service: hub?.transit, isActive: isActive, design: design
             )
         case let .dispatch(options):
-            DispatchWidgetView(options: options, size: size, service: hub?.dispatch, isActive: isActive)
+            DispatchWidgetView(
+                options: options, size: size, service: hub?.dispatch, isActive: isActive,
+                design: design
+            )
         case let .battery(options):
             BatteryWidgetView(
                 options: options, size: size, service: hub?.battery,
-                settings: context?.model.document.settings.notch.notices ?? NoticeSettings()
+                settings: context?.model.document.settings.notch.notices ?? NoticeSettings(),
+                design: design
             )
         case .wallpaper:
             WallpaperWidgetView(

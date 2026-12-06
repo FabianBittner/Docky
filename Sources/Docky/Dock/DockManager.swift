@@ -418,7 +418,7 @@ final class DockManager {
                     options: options, service: widgets.transit, design: self.model.document.settings.widgetDesign
                 ))
             case let .battery(options):
-                AnyView(BatteryDetails(options: options, model: model))
+                AnyView(BatteryDetails(options: options, model: model, design: self.model.document.settings.widgetDesign))
             case .clock, .music, .calendar, .pomodoro, .gif, .cat, .wallpaper, .toolbar, .dispatch:
                 nil
             }
