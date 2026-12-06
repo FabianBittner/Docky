@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 
 public enum WidgetKind: String, Codable, CaseIterable, Sendable {
-    case clock, weather, system, music, calendar, pomodoro, gif, cat, wallpaper, toolbar, transit, dispatch, battery
+    case clock, weather, system, music, calendar, pomodoro, gif, wallpaper, toolbar, transit, dispatch, battery
 }
 
 /// Ein Widget im Dock samt seinen Einstellungen. Von jeder Art sind beliebig viele möglich.
@@ -14,7 +14,6 @@ public enum DockWidget: Equatable, Sendable {
     case calendar(CalendarOptions)
     case pomodoro(PomodoroOptions)
     case gif(GIFOptions)
-    case cat(CatOptions)
     /// Die Einstellungen gelten für den ganzen Schreibtisch und liegen in `DockySettings`.
     case wallpaper
     case toolbar(ToolBarOptions)
@@ -31,7 +30,6 @@ public enum DockWidget: Equatable, Sendable {
         case .calendar: .calendar
         case .pomodoro: .pomodoro
         case .gif: .gif
-        case .cat: .cat
         case .wallpaper: .wallpaper
         case .toolbar: .toolbar
         case .transit: .transit
@@ -61,7 +59,6 @@ public enum DockWidget: Equatable, Sendable {
         case let .calendar(options): options.style.widthFactor
         case let .pomodoro(options): options.style.widthFactor
         case let .gif(options): options.format.widthFactor
-        case let .cat(options): options.widthFactor
         case .wallpaper: 1
         case let .toolbar(options): options.widthFactor
         case let .transit(options): options.style.widthFactor

@@ -57,9 +57,7 @@ struct WidgetEditorView: View {
                     case let .pomodoro(options):
                         PomodoroEditor(options: binding(options) { .pomodoro($0) }, model: model)
                     case let .gif(options):
-                        GIFEditor(options: binding(options) { .gif($0) }, model: model)
-                    case let .cat(options):
-                        CatEditor(options: binding(options) { .cat($0) })
+                        GIFEditor(options: binding(options) { .gif($0) }, model: model, search: model.gifSearch)
                     case .wallpaper:
                         WallpaperEditor(model: model)
                     case let .toolbar(options):
@@ -285,6 +283,7 @@ private struct PomodoroEditor: View {
 private struct GIFEditor: View {
     let options: Binding<GIFOptions>
     let model: AppModel
+    @Bindable var search: GifSearch
 
     var body: some View {
         Picker(selection: options.format) {
@@ -307,6 +306,64 @@ private struct GIFEditor: View {
             Slider(value: options.focusY, in: 0...1) { Text("gif.focusY", bundle: .docky) }
         }
         Text("gif.limits", bundle: .docky).font(.caption).foregroundStyle(.secondary)
+        webSearch
+    }
+
+    @ViewBuilder private var webSearch: some View {
+        Section {
+            HStack {
+                TextField(String(localized: "gifsearch.query", bundle: .docky), text: $search.query)
+                    .onSubmit { search.search() }
+                    .labelsHidden()
+                Button { search.search() } label: { Text("gifsearch.button", bundle: .docky) }
+                    .disabled(search.isBusy)
+            }
+            if let message = search.message {
+                Text(verbatim: search.text(message)).foregroundStyle(.secondary)
+            }
+            if search.hasKey != true {
+                SecureField(String(localized: "gifsearch.key", bundle: .docky), text: $search.keyInput)
+                    .onSubmit { search.saveKey() }
+                Button { search.saveKey() } label: { Text("gifsearch.saveKey", bundle: .docky) }
+                Text("gifsearch.keyHint", bundle: .docky).font(.caption).foregroundStyle(.secondary)
+            } else if search.hasKey == true {
+                Button { search.deleteKey() } label: { Text("gifsearch.deleteKey", bundle: .docky) }
+            }
+            if !search.results.isEmpty {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 84), spacing: 8)], spacing: 8) {
+                    ForEach(search.results) { result in
+                        Button { pick(result) } label: {
+                            AsyncImage(url: GiphyAPI.isAllowed(result.preview) ? result.preview : nil) { image in
+                                image.resizable().scaledToFill()
+                            } placeholder: {
+                                Color.secondary.opacity(0.15)
+                            }
+                            .frame(width: 84, height: 84)
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                            .overlay {
+                                if search.downloading == result.id { ProgressView() }
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .help(result.title)
+                    }
+                }
+                Text("gifsearch.attribution", bundle: .docky).font(.caption).foregroundStyle(.secondary)
+            }
+        } header: {
+            Text("gifsearch.title", bundle: .docky)
+        } footer: {
+            Text("gifsearch.privacy", bundle: .docky)
+        }
+    }
+
+    private func pick(_ result: GiphyResult) {
+        Task {
+            if let name = await search.choose(result, into: model.gifs) {
+                options.wrappedValue.file = name
+                model.gifProblem = nil
+            }
+        }
     }
 
     private func choose() {
@@ -322,27 +379,6 @@ private struct GIFEditor: View {
             model.gifProblem = nil
         } catch {
             model.gifProblem = error.localizedDescription
-        }
-    }
-}
-
-private struct CatEditor: View {
-    let options: Binding<CatOptions>
-
-    var body: some View {
-        Picker(selection: options.pose) {
-            ForEach(CatPose.allCases, id: \.self) { pose in
-                Text(verbatim: WidgetTemplate.title(pose)).tag(pose)
-            }
-        } label: {
-            Text("cat.pose", bundle: .docky)
-        }
-        Picker(selection: options.color) {
-            ForEach(CatColor.allCases, id: \.self) { color in
-                Text(verbatim: WidgetTemplate.title(color)).tag(color)
-            }
-        } label: {
-            Text("cat.color", bundle: .docky)
         }
     }
 }

@@ -12,12 +12,14 @@ struct KeychainTokenStore: TokenStore {
     }
 
     private let service: String
+    private let label: String
     private let account = "token"
     /// Die Unterdrückung von Dialogen gilt für den ganzen Prozess.
     private static let lock = NSLock()
 
-    init(service: String = "local.docky.Docky.github") {
+    init(service: String = "local.docky.Docky.github", label: String = "Docky GitHub Token") {
         self.service = service
+        self.label = label
     }
 
     private var query: [CFString: Any] {
@@ -66,7 +68,7 @@ struct KeychainTokenStore: TokenStore {
         try Self.lock.withLock {
             var item = query
             item[kSecValueData] = Data(token.utf8)
-            item[kSecAttrLabel] = "Docky GitHub Token"
+            item[kSecAttrLabel] = label
             let status = SecItemAdd(item as CFDictionary, nil)
             guard status == errSecSuccess else { throw Failure(status: status) }
         }

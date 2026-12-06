@@ -44,6 +44,7 @@ final class AppModel {
     }
     @ObservationIgnored let launcherPlaceSearch = PlaceSearch()
     @ObservationIgnored let stopSearch = StopSearch()
+    @ObservationIgnored let gifSearch = GifSearch()
     @ObservationIgnored let dispatchRepoPicker = DispatchRepoPicker()
     @ObservationIgnored let gitHubTokenForm = GitHubTokenForm()
     /// Die gewählte Seite der Einstellungen, damit sich eine bestimmte öffnen lässt.

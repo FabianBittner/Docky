@@ -34,13 +34,6 @@ struct AnimationTests {
         #expect(options.focusX == 1)
     }
 
-    @Test func catMovesOverTime() {
-        #expect(CatMotion(time: 100, pose: .sleeping).eyesClosed)
-        #expect(!CatMotion(time: 1, pose: .sitting).eyesClosed)
-        #expect(CatMotion(time: 3, pose: .walking).walk == 0.5)
-        #expect(CatMotion(time: 9, pose: .walking).facesLeft)
-    }
-
     @Test func formerPanoramaBecomesWide() throws {
         let json = #"{"format": "panorama", "file": "x.gif"}"#
         #expect(try JSONDecoder().decode(GIFOptions.self, from: Data(json.utf8)).format == .wide)
@@ -49,7 +42,7 @@ struct AnimationTests {
     @Test func widgetsRoundTrip() throws {
         let items = [
             DockItem(kind: .widget(.gif(GIFOptions(format: .wide, file: "x.gif", focusX: 0.2)))),
-            DockItem(kind: .widget(.cat(CatOptions(color: .grey, pose: .walking)))),
+            DockItem(kind: .widget(.gif(GIFOptions(format: .square, file: "y.gif")))),
         ]
         let data = try JSONEncoder().encode(items)
         #expect(try JSONDecoder().decode([DockItem].self, from: data) == items)

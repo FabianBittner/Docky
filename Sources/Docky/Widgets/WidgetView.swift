@@ -107,8 +107,6 @@ struct WidgetView: View {
                 options: options, size: size, files: files ?? context?.model.gifs, isActive: isActive,
                 design: design
             )
-        case let .cat(options):
-            CatWidgetView(options: options, size: size, isActive: isActive)
         case let .toolbar(options):
             ToolBarWidgetView(
                 options: options, size: size, controls: hub?.controls,
@@ -145,7 +143,6 @@ struct WidgetView: View {
         case .calendar: String(localized: "widget.calendar", bundle: .docky)
         case .pomodoro: String(localized: "widget.pomodoro", bundle: .docky)
         case .gif: String(localized: "widget.gif", bundle: .docky)
-        case .cat: String(localized: "widget.cat", bundle: .docky)
         case .wallpaper: String(localized: "widget.wallpaper", bundle: .docky)
         case .toolbar: String(localized: "widget.toolbar", bundle: .docky)
         case .transit: String(localized: "widget.transit", bundle: .docky)

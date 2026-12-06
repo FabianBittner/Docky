@@ -30,7 +30,6 @@ struct WidgetDesignTests {
             + CalendarStyle.allCases.map { .calendar(CalendarOptions(style: $0)) }
             + PomodoroStyle.allCases.map { .pomodoro(PomodoroOptions(style: $0)) }
             + GIFFormat.allCases.map { .gif(GIFOptions(format: $0)) }
-            + CatPose.allCases.map { .cat(CatOptions(pose: $0)) }
             + TransitStyle.allCases.map { .transit(TransitOptions(style: $0)) }
             + [.wallpaper, .toolbar(ToolBarOptions())]
         for widget in widgets {

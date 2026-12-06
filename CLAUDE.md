@@ -57,6 +57,8 @@ api.github.com, auch nach Weiterleitungen). Was abgefragt werden darf, entscheid
 `DispatchSchedule` und `DispatchFetcher`; der Zwischenspeicher `dispatch.json` (0600) hält ETags.
 `DispatchService` beginnt Anfragen nur bei sichtbarem Dock mit Dispatch-Widget oder auf Knopfdruck.
 
+**GIF-Suche.** Das GIF-Widget sucht bei Giphy (`GiphyAPI` in `DockyCore`: nur `GET`, nur giphy.com; `GifSearch` im Editor). Der API-Schlüssel liegt wie der GitHub-Token nur im Schlüsselbund (eigener Service) und wird nur auf Klick gelesen. Ein gewähltes GIF wird geladen, geprüft (`GIFLimits`) und als lokale Datei abgelegt; danach läuft alles wie bei einer eigenen Datei.
+
 **Geheimnisse** wie der GitHub-Token liegen nur im Schlüsselbund (`TokenStore`,
 `KeychainTokenStore`), nie im Dokument, in Dateien oder Logs. Von selbst wird höchstens einmal je
 Start und ohne Systemdialog gelesen; einen Dialog darf nur ein Klick auslösen (nach einem Neubau

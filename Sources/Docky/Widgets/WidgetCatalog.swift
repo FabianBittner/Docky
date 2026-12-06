@@ -8,6 +8,9 @@ struct WidgetTemplate: Identifiable {
     let title: String
     let widget: DockWidget
 
+    /// Noch nicht freigegebene Arten: In der Galerie sichtbar, aber nicht hinzufügbar.
+    static func isComingSoon(_ kind: WidgetKind) -> Bool { kind == .dispatch }
+
     static var all: [WidgetTemplate] { WidgetKind.allCases.flatMap(templates) }
 
     static func templates(_ kind: WidgetKind) -> [WidgetTemplate] {
@@ -64,16 +67,6 @@ struct WidgetTemplate: Identifiable {
                     widget: .gif(GIFOptions(format: $0))
                 )
             }
-        case .cat:
-            CatPose.allCases.flatMap { pose in
-                CatColor.allCases.map { color in
-                    WidgetTemplate(
-                        id: "cat.\(pose.rawValue).\(color.rawValue)", kind: kind,
-                        title: "\(title(pose)) · \(title(color))",
-                        widget: .cat(CatOptions(color: color, pose: pose))
-                    )
-                }
-            }
         case .wallpaper:
             [WidgetTemplate(id: "wallpaper", kind: kind, title: text("widget.wallpaper"), widget: .wallpaper)]
         case .toolbar:
@@ -127,24 +120,6 @@ struct WidgetTemplate: Identifiable {
         switch format {
         case .square: text("gif.square")
         case .wide: text("gif.wide")
-        }
-    }
-
-    static func title(_ pose: CatPose) -> String {
-        switch pose {
-        case .sitting: text("cat.sitting")
-        case .sleeping: text("cat.sleeping")
-        case .walking: text("cat.walking")
-        }
-    }
-
-    static func title(_ color: CatColor) -> String {
-        switch color {
-        case .ginger: text("cat.ginger")
-        case .black: text("cat.black")
-        case .white: text("cat.white")
-        case .grey: text("cat.grey")
-        case .brown: text("cat.brown")
         }
     }
 
@@ -211,7 +186,6 @@ struct WidgetTemplate: Identifiable {
         case .calendar: "calendar"
         case .pomodoro: "timer"
         case .gif: "photo"
-        case .cat: "cat"
         case .wallpaper: "photo.on.rectangle"
         case .toolbar: "switch.2"
         case .transit: "tram.fill"

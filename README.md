@@ -30,7 +30,7 @@ Lizenz oder Telemetrie.
 |---|---|
 | **Dock** | Apps, Finder-Ordner mit Vorschau, App-Ordner, Dateien, Trennstriche und Systemelemente (Finder, Downloads, Programme, Zwischenablage, Papierkorb). Am Rand (unten, links, rechts, oben) oder frei schwebend, je Monitor gemerkt. Mehrere Leisten mit eigenem Bildschirm und eigener Ausrichtung. |
 | **Apple-Dock** | Parallel betreiben, automatisch ausblenden oder unterdrücken; angeheftete Apps übernehmen. Jede Änderung wird gesichert und beim Ausschalten, Beenden und nach einem Absturz vollständig zurückgenommen. |
-| **Widgets** | Uhr, Wetter, System (CPU, RAM, Temperatur), Musik, Kalender, Pomodoro, GIF, Katzen, Hintergrundbild, Tool-Bar, ÖPNV-Abfahrten (Berlin/Brandenburg), Dispatch (GitHub-Issues und PRs), Akku. Zwei Breiten, zwei Designs. |
+| **Widgets** | Uhr, Wetter, System (CPU, RAM, Temperatur), Musik, Kalender, Pomodoro, GIF (eigene Datei oder Suche bei Giphy), Hintergrundbild, Tool-Bar, ÖPNV-Abfahrten (Berlin/Brandenburg), Dispatch (GitHub-Issues und PRs), Akku. Zwei Breiten, zwei Designs. |
 | **Launcher** | Vollbild-Raster mit Ordnern und Kategorien, Suche über Apps, Dateien, Zwischenablage und Emoji, eingebauter Rechner, eigene Hintergründe bis hin zu Video und Live-Wetter. |
 | **Notch** | An der Kameraaussparung bzw. als Pille: Widgets, Ablage mit AirDrop, Zwischenablage, Timer, Musik und Hinweise (Akku, Bluetooth, Termine). |
 | **Zwischenablage** | Durchsuchbarer Verlauf mit Ausschlussliste für Apps und Screenshot-Ordner; standardmäßig aus. |

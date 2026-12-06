@@ -68,7 +68,17 @@ struct WidgetGalleryView: View {
 
     private func section(_ kind: WidgetKind) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(verbatim: WidgetView.name(kind)).font(.headline)
+            HStack(spacing: 8) {
+                Text(verbatim: WidgetView.name(kind)).font(.headline)
+                if WidgetTemplate.isComingSoon(kind) {
+                    Text("gallery.comingSoon", bundle: .docky)
+                        .font(.caption.weight(.semibold))
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2)
+                        .background(.secondary.opacity(0.2), in: Capsule())
+                        .foregroundStyle(.secondary)
+                }
+            }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 12, alignment: .top)], spacing: 12) {
                 ForEach(WidgetTemplate.templates(kind)) { template in
                     card(template)
@@ -78,7 +88,8 @@ struct WidgetGalleryView: View {
     }
 
     private func card(_ template: WidgetTemplate) -> some View {
-        VStack(spacing: 10) {
+        let comingSoon = WidgetTemplate.isComingSoon(template.kind)
+        return VStack(spacing: 10) {
             WidgetView(
                 widget: template.widget, size: 60, context: nil,
                 previewDesign: model.document.settings.widgetDesign
@@ -97,13 +108,16 @@ struct WidgetGalleryView: View {
                     }
                 }
                 .controlSize(.small)
+                .disabled(comingSoon)
             }
         }
+        .opacity(comingSoon ? 0.45 : 1)
         .padding(12)
         .background(.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     private func add(_ template: WidgetTemplate) {
+        guard !WidgetTemplate.isComingSoon(template.kind) else { return }
         // Ist die Leiste inzwischen weg, nimmt die Hauptleiste das Widget.
         let bar = gallery.bar.flatMap { model.document.bar(id: $0) } ?? model.document.primaryBar
         let index = min(gallery.insertIndex, bar.items.count)
