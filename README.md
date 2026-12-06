@@ -9,6 +9,8 @@ Docky runs as a menu bar app, locally and without accounts, licenses or telemetr
 
 ![Platform](https://img.shields.io/badge/macOS-15%2B-black) ![Swift](https://img.shields.io/badge/Swift-6-orange) ![Distribution](https://img.shields.io/badge/distribution-local-lightgrey)
 
+https://github.com/user-attachments/assets/c87c3114-ddf5-4ce5-9d82-6f698ec6f47c
+
 ---
 
 ## Contents
