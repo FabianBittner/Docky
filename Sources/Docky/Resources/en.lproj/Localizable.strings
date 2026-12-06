@@ -759,3 +759,5 @@
 "dock.section.position" = "Position";
 "dock.section.size" = "Size";
 "dock.section.apps" = "Apps";
+"menu.hideDock" = "Hide Dock";
+"menu.quitDocky" = "Quit Docky";
