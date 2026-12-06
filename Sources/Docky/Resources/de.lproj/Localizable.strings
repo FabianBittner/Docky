@@ -549,11 +549,6 @@
 "notice.kind.bluetooth.hint" = "macOS fragt nach dem Zugriff auf Bluetooth.";
 "notice.kind.events" = "Anstehende Termine";
 "notice.kind.downloads" = "Fertige Downloads";
-"notice.kind.focus" = "Fokus-Status";
-"notice.kind.focus.hint" = "Die öffentliche Schnittstelle verlangt eine von Apple vergebene Berechtigung, die Docky nicht hat.";
-"notice.kind.messages" = "Nachrichten mit Antworten";
-"notice.kind.messages.hint" = "Ohne private Schnittstellen oder Datenbankzugriff sind eingehende Nachrichten nicht zuverlässig lesbar.";
-"notice.unavailable" = "Nicht verfügbar";
 "notice.duration %lld" = "Anzeigedauer: %lld Sekunden";
 "notice.low %lld" = "Akku niedrig ab %lld %%";
 "notice.critical %lld" = "Akku kritisch ab %lld %%";

@@ -549,11 +549,6 @@
 "notice.kind.bluetooth.hint" = "macOS will ask for Bluetooth access.";
 "notice.kind.events" = "Upcoming events";
 "notice.kind.downloads" = "Finished downloads";
-"notice.kind.focus" = "Focus status";
-"notice.kind.focus.hint" = "The public interface requires an Apple-granted entitlement that Docky does not have.";
-"notice.kind.messages" = "Messages with replies";
-"notice.kind.messages.hint" = "Incoming messages cannot be read reliably without private interfaces or database access.";
-"notice.unavailable" = "Not available";
 "notice.duration %lld" = "Display time: %lld seconds";
 "notice.low %lld" = "Low battery at %lld %%";
 "notice.critical %lld" = "Critical battery at %lld %%";

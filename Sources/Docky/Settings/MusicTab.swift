@@ -31,10 +31,9 @@ struct MusicTab: View {
                     .frame(maxWidth: .infinity)
                 }
             }
-            Section {
-            } footer: {
-                Text("music.otherSources", bundle: .docky)
-            }
+            Text("music.otherSources", bundle: .docky)
+                .font(.caption)
+                .foregroundStyle(.secondary)
             PlayerSection(model: model)
         }
         .formStyle(.grouped)
