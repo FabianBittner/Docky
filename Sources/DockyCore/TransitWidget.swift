@@ -66,6 +66,26 @@ public enum TransitProduct: String, Codable, CaseIterable, Sendable {
     }
 }
 
+/// Eine Linie in eine Richtung, etwa „U2 nach Pankow“.
+public struct TransitRoute: Codable, Equatable, Hashable, Sendable {
+    public var line: String
+    public var direction: String
+
+    public init(line: String, direction: String) {
+        self.line = line
+        self.direction = direction
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(line: c.tolerant(.line, ""), direction: c.tolerant(.direction, ""))
+    }
+
+    public init(_ departure: TransitDeparture) {
+        self.init(line: departure.line, direction: departure.direction)
+    }
+}
+
 public struct TransitOptions: Codable, Equatable, Sendable {
     public static let walkRange = 0...30
 
@@ -76,17 +96,20 @@ public struct TransitOptions: Codable, Equatable, Sendable {
     public var lines: [String]
     /// Gezeigte Richtungen; leer heißt alle.
     public var directions: [String]
+    /// Gezeigte Linien jeweils mit ihrem Ziel; leer heißt alle. Gilt zusätzlich zu `lines` und `directions`.
+    public var routes: [TransitRoute]
     /// Fußweg zur Haltestelle.
     public var walkMinutes: Int
 
     public init(
         style: TransitStyle = .wide, stop: TransitStop? = nil, lines: [String] = [],
-        directions: [String] = [], walkMinutes: Int = 0
+        directions: [String] = [], routes: [TransitRoute] = [], walkMinutes: Int = 0
     ) {
         self.style = style
         self.stop = stop?.id.isEmpty == false ? stop : nil
         self.lines = lines
         self.directions = directions
+        self.routes = routes
         self.walkMinutes = min(max(walkMinutes, Self.walkRange.lowerBound), Self.walkRange.upperBound)
     }
 
@@ -98,6 +121,7 @@ public struct TransitOptions: Codable, Equatable, Sendable {
             stop: c.tolerant(.stop, d.stop),
             lines: c.tolerant(.lines, d.lines),
             directions: c.tolerant(.directions, d.directions),
+            routes: c.tolerant(.routes, d.routes),
             walkMinutes: c.tolerant(.walkMinutes, d.walkMinutes)
         )
     }
@@ -107,6 +131,7 @@ public struct TransitOptions: Codable, Equatable, Sendable {
         if new.id != stop?.id {
             lines = []
             directions = []
+            routes = []
         }
         stop = new
     }
@@ -118,6 +143,25 @@ public struct TransitOptions: Codable, Equatable, Sendable {
         let knownDirections = Set(board.availableDirections)
         lines.removeAll { !knownLines.contains($0) }
         directions.removeAll { !knownDirections.contains($0) }
+        let knownRoutes = Set(board.availableRoutes)
+        routes.removeAll { !knownRoutes.contains($0) }
+    }
+
+    /// Ob die Abfahrt zu den gewählten Linien und Zielen passt.
+    public func matches(_ departure: TransitDeparture) -> Bool {
+        TransitFilter.isOn(departure.line, selection: lines)
+            && TransitFilter.isOn(departure.direction, selection: directions)
+            && (routes.isEmpty || routes.contains(TransitRoute(departure)))
+    }
+
+    /// Schaltet eine Linie samt Ziel um. Leer heißt alle: Die erste Wahl wählt nur diese eine,
+    /// und wer die letzte abwählt, sieht wieder alles.
+    public mutating func toggle(_ route: TransitRoute) {
+        if let index = routes.firstIndex(of: route) {
+            routes.remove(at: index)
+        } else {
+            routes.append(route)
+        }
     }
 }
 
@@ -231,9 +275,7 @@ public struct TransitBoard: Codable, Equatable, Sendable {
     public func visible(options: TransitOptions, now: Date) -> [TransitDeparture] {
         departures
             .filter {
-                TransitFilter.isOn($0.line, selection: options.lines)
-                    && TransitFilter.isOn($0.direction, selection: options.directions)
-                    && $0.time >= now - Self.grace
+                options.matches($0) && $0.time >= now - Self.grace
             }
             .sorted { ($0.time, $0.line) < ($1.time, $1.line) }
     }
@@ -241,6 +283,21 @@ public struct TransitBoard: Codable, Equatable, Sendable {
     public var availableLines: [String] { Self.sortedUnique(departures.map(\.line)) }
 
     public var availableDirections: [String] { Self.sortedUnique(departures.map(\.direction)) }
+
+    /// Jede Linie mit jedem Ziel, zu dem gerade etwas fährt.
+    public var availableRoutes: [TransitRoute] {
+        Self.sorted(Set(departures.map(TransitRoute.init)).filter { !$0.line.isEmpty })
+    }
+
+    /// Nach Linie (Zahlen nach ihrem Wert), dann nach Ziel.
+    public static func sorted(_ routes: some Sequence<TransitRoute>) -> [TransitRoute] {
+        routes.sorted {
+            let order = $0.line.localizedStandardCompare($1.line)
+            return order == .orderedSame
+                ? $0.direction.localizedStandardCompare($1.direction) == .orderedAscending
+                : order == .orderedAscending
+        }
+    }
 
     /// Was in den Zwischenspeicher gehört.
     public static func cacheable(_ boards: [String: TransitBoard], now: Date) -> [String: TransitBoard] {

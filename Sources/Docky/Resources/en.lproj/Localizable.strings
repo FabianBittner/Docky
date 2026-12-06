@@ -613,8 +613,13 @@
 "transit.minutes %lld" = "%lld min";
 "transit.lines" = "Lines";
 "transit.directions" = "Directions";
-"transit.filter.waiting" = "Lines and directions can be chosen once departures have loaded.";
-"transit.filter.hint" = "The choices are what runs within the next 90 minutes. At least one line and one direction stay selected.";
+"transit.filter.waiting" = "Lines and destinations can be chosen once departures have loaded.";
+"transit.routes" = "Lines and destinations";
+"transit.routes.all" = "Show all";
+"transit.routes.hintAll" = "Nothing ticked: the widget shows every departure. Tick the lines and destinations you want to see. The choices are what runs in the next 90 minutes.";
+"transit.routes.hint" = "The widget shows only the ticked lines in the ticked direction. The choices are what runs in the next 90 minutes.";
+"transit.legacy" = "Earlier filters";
+"transit.legacy.reset" = "Clear earlier filters";
 "transit.source" = "Data: VBB via transport.rest (unofficial)";
 "transit.privacy" = "Departures from v6.vbb.transport.rest, an unofficial service using VBB data that may be unavailable at any time. The search term and the chosen stop are sent there.";
 
