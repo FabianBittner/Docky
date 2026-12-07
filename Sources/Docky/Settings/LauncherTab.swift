@@ -23,6 +23,7 @@ struct LauncherTab: View {
                             Image(systemName: "exclamationmark.triangle")
                         }
                     }
+                    HotKeyConflictNotice(model: model, owner: .launcher)
                     Text("launcher.hotKey.hint", bundle: .docky).font(.caption).foregroundStyle(.secondary)
                 }
                 Picker(selection: settings.corner) {

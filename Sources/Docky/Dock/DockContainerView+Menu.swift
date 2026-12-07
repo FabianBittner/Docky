@@ -37,9 +37,13 @@ extension DockContainerView {
         menu.addItem(systemItemsMenu(at: index))
         menu.addItem(ActionMenuItem("menu.widgets") { [weak self] in self?.onGallery?(index) })
         menu.addItem(.separator())
+        menu.addItem(ActionMenuItem("menu.newBarHere") { [weak self] in
+            guard let self, let screen = self.window?.screen ?? NSScreen.main else { return }
+            self.onNewBar?(screen, NSEvent.mouseLocation)
+        })
         menu.addItem(ActionMenuItem("menu.dockSettings") { [weak self] in self?.onSettings?() })
         menu.addItem(.separator())
-        menu.addItem(ActionMenuItem("menu.hideDock") { model.document.primaryBar.settings.enabled = false })
+        menu.addItem(ActionMenuItem("menu.hideDock") { state.updateBar { $0.settings.enabled = false } })
         menu.addItem(ActionMenuItem("menu.quitDocky") { NSApp.terminate(nil) })
         onMenu?(menu)
         return menu

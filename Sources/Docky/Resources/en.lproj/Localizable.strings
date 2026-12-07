@@ -777,3 +777,22 @@
 "appearance.style" = "Style";
 "design.classic" = "Classic";
 "design.instrument" = "Instrument";
+
+/* Leisten verwalten */
+"bars.section" = "Bars";
+"bars.name" = "Bar name";
+"bars.add" = "Add Bar";
+"bars.duplicate" = "Duplicate Bar";
+"bars.delete" = "Delete Bar";
+"bars.delete.cancel" = "Cancel";
+"bars.delete.confirm %@" = "Really delete bar “%@”? Its items will be lost.";
+"bars.overview" = "Displays and bars";
+"bars.overview.automatic" = "Dashed: the bar follows the pointer and is shown here on the main display.";
+"bar.copyName %@" = "%@ copy";
+"menu.newBarHere" = "New Bar Here";
+"hotKey.conflict %@" = "The same shortcut is also used by: %@.";
+"hotKey.owner.clipboard" = "Clipboard";
+"hotKey.owner.launcher" = "Launcher";
+"dock.hotKey" = "Shortcut to show/hide";
+"dock.section.hotKey" = "Shortcut";
+"general.allBarsHotKey" = "Show/hide all bars";

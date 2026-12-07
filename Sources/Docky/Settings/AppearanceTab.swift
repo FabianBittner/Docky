@@ -210,6 +210,11 @@ struct BarName: View {
     let bar: DockBar
     let index: Int
 
+    /// Als Zeichenkette, etwa für Hinweise.
+    static func string(_ bar: DockBar, index: Int) -> String {
+        bar.name.isEmpty ? String(localized: "bar.defaultName \(index + 1)", bundle: .docky) : bar.name
+    }
+
     var body: some View {
         if bar.name.isEmpty {
             Text("bar.defaultName \(index + 1)", bundle: .docky)

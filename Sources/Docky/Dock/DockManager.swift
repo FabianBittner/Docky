@@ -30,6 +30,8 @@ final class DockManager {
     /// Gehört dem Launcher.
     private static let launcherHotKeyID: UInt32 = 3
     private let clipboardHotKey = HotKeyCenter(id: DockManager.clipboardHotKeyID)
+    private static let allBarsHotKeyID: UInt32 = 4
+    private let allBarsHotKey = HotKeyCenter(id: DockManager.allBarsHotKeyID)
 
     private var targets: [DockBar.ID: ScreenResolver.Target] = [:]
     /// Je Bildschirm, verworfen bei jeder Änderung.
@@ -85,6 +87,7 @@ final class DockManager {
         model.widgets.music.onChange = { [weak self] in self?.widgetsChanged() }
 
         clipboardHotKey.onPress = { [weak self] in self?.showClipboard() }
+        allBarsHotKey.onPress = { [weak self] in self?.toggleAll() }
         model.observe { [weak self] in
             // `didSet` soll fertig sein, bevor die Fenster neu rechnen.
             DispatchQueue.main.async { self?.apply() }
@@ -134,9 +137,7 @@ final class DockManager {
         model.widgets.clipboard.apply(settings.clipboard)
         model.widgets.wallpaper.apply(settings.wallpaper)
         // Das Kürzel gilt, sobald der Verlauf läuft oder in einer Leiste liegt.
-        let usesClipboard = settings.clipboard.isEnabled || model.document.bars.contains { bar in
-            bar.items.contains { $0.kind == .system(.clipboard) }
-        }
+        let usesClipboard = model.document.activeHotKeys().contains { $0.0 == .clipboard }
         let clipboardKey = usesClipboard && !model.isRecordingHotKey ? settings.clipboard.hotKey : nil
         let clipboardUnavailable = !clipboardHotKey.register(clipboardKey)
         if model.clipboardHotKeyUnavailable != clipboardUnavailable, !model.isRecordingHotKey {
@@ -147,9 +148,15 @@ final class DockManager {
         for controller in controllers { controller.apply() }
         screensResolved()
         for controller in controllers { controller.update() }
+        publishLayout()
         if let origin = controller(folders.barID) { folders.side = origin.position }
         if let origin = controller(clipboard.barID) { clipboard.side = origin.position }
         folders.reload()
+        if let pending = pendingReveal {
+            pendingReveal = nil
+            controller(pending.bar)?.reveal(on: pending.screen)
+            publishLayout()
+        }
     }
 
     /// Je Leiste des Dokuments ein Controller.
@@ -173,12 +180,16 @@ final class DockManager {
     }
 
     private func registerHotKeys() {
-        let bars = model.isRecordingHotKey ? [] : model.document.bars.filter(\.settings.enabled)
+        let settings = model.document.settings
+        let allBarsKey = settings.allBarsHotKeyEnabled && !model.isRecordingHotKey ? settings.allBarsHotKey : nil
+        let bars = model.isRecordingHotKey ? [] : model.document.bars.filter {
+            $0.settings.enabled && $0.settings.hotKeyEnabled && $0.settings.hotKey != allBarsKey
+        }
         let wanted = bars.map(\.settings.hotKey)
         // Erst abmelden, was niemand mehr braucht.
         hotKeys.removeAll { !wanted.contains($0.key) }
         for key in wanted where !hotKeys.contains(where: { $0.key == key }) {
-            let used = hotKeys.map(\.center.id) + [Self.clipboardHotKeyID, Self.launcherHotKeyID]
+            let used = hotKeys.map(\.center.id) + [Self.clipboardHotKeyID, Self.launcherHotKeyID, Self.allBarsHotKeyID]
             var id: UInt32 = 1
             while used.contains(id) { id += 1 }
             let center = HotKeyCenter(id: id)
@@ -187,18 +198,29 @@ final class DockManager {
         }
         var failed: [HotKey] = []
         for (key, center) in hotKeys where !center.register(key) { failed.append(key) }
-        // Die Einstellungen zeigen das Kürzel der Hauptleiste.
-        let unavailable = failed.contains(model.document.primaryBar.settings.hotKey)
-        if model.hotKeyUnavailable != unavailable, !model.isRecordingHotKey {
-            model.hotKeyUnavailable = unavailable
+        let allBarsUnavailable = !allBarsHotKey.register(allBarsKey)
+        guard !model.isRecordingHotKey else { return }
+        let unavailable = Set(bars.filter { failed.contains($0.settings.hotKey) }.map(\.id))
+        if model.unavailableBarHotKeys != unavailable { model.unavailableBarHotKeys = unavailable }
+        if model.allBarsHotKeyUnavailable != allBarsUnavailable {
+            model.allBarsHotKeyUnavailable = allBarsUnavailable
         }
     }
 
     /// Schaltet alle Leisten mit diesem Kürzel gemeinsam.
     private func toggle(_ key: HotKey) {
-        let group = controllers.filter {
-            $0.state.settings.enabled && $0.state.settings.hotKey == key
-        }
+        toggle(controllers.filter {
+            $0.state.settings.enabled && $0.state.settings.hotKeyEnabled
+                && $0.state.settings.hotKey == key
+        })
+    }
+
+    /// Schaltet alle eingeschalteten Leisten gemeinsam.
+    func toggleAll() {
+        toggle(controllers.filter { $0.state.settings.enabled })
+    }
+
+    private func toggle(_ group: [DockController]) {
         // Verdeckte holt das Kürzel nach vorn, statt auszublenden.
         let covered = group.filter(\.isCovered)
         guard covered.isEmpty else {
@@ -207,6 +229,96 @@ final class DockManager {
         }
         let hides = group.contains(where: \.isVisible)
         for controller in group where controller.isVisible == hides { controller.toggle() }
+    }
+
+    /// Schreibt die Lage der Leisten für die Übersicht, nur bei einer Änderung.
+    private func publishLayout() {
+        let screens = NSScreen.screens
+        let infos = screens.map {
+            BarOverview.ScreenInfo(id: $0.identifier, name: $0.localizedName, frame: $0.frame)
+        }
+        var bars: [BarOverview.BarInfo] = []
+        for bar in model.document.bars where bar.settings.enabled {
+            let target = target(for: bar.id)
+            // Automatische Leisten zeigt die Übersicht auf dem Hauptbildschirm.
+            for (index, screen) in screens.enumerated() where target.includes(index) && (target != .automatic || index == 0) {
+                guard let frame = placement(of: bar.id, on: screen)?.frame else { continue }
+                bars.append(.init(id: bar.id, screen: index, frame: frame, isAutomatic: bar.settings.screen == nil))
+            }
+        }
+        let layout = BarOverview.Input(screens: infos, bars: bars)
+        if model.barLayout != layout { model.barLayout = layout }
+    }
+
+    // MARK: - Neue Leiste
+
+    /// Zeigt die neue Leiste nach dem nächsten `apply`.
+    private var pendingReveal: (bar: DockBar.ID, screen: NSScreen)?
+
+    /// „Neue Leiste hier“: eine leere Leiste hinter `source`, fest auf diesem Bildschirm.
+    func newBar(like source: DockController, on screen: NSScreen, at point: NSPoint) {
+        let template = source.state.settings
+        var anchor: DockAnchor?
+        if template.mode == .floating {
+            let bounds = floatingBounds(of: screen, position: template.position)
+            anchor = FloatingPlacement.anchor(for: CGRect(origin: point, size: .zero), visible: bounds)
+        }
+        let settings = DockBarSettings.newBar(like: template, screen: screen.identifier, anchor: anchor)
+        let id = model.document.addBar(after: source.barID, settings: settings)
+        model.dockTabState.selected = id
+        pendingReveal = (id, screen)
+    }
+
+    // MARK: - Ziehen zwischen Leisten
+
+    private struct DragTarget {
+        let bar: DockBar.ID
+        let source: DockBar.ID
+        let item: DockItem.ID
+        let index: Int
+    }
+
+    private var dragTarget: DragTarget?
+    private static let dragHold = ObjectIdentifier(DockState.self)
+
+    /// Der Zeiger ist beim Ziehen aus `source` an dieser Stelle auf dem Bildschirm; `nil` heißt zurück.
+    func dragOver(from source: DockController, at pointer: NSPoint?) {
+        guard let pointer, let itemID = source.state.drag?.id,
+              let item = model.document.item(itemID, in: source.barID)
+        else {
+            clearDragTarget()
+            return
+        }
+        let target = controllers.first {
+            $0.barID != source.barID && $0.isShown && $0.panel.frame.contains(pointer)
+        }
+        guard let target, model.document.canReceive(item, in: target.barID) else {
+            clearDragTarget()
+            return
+        }
+        if let current = dragTarget, current.bar != target.barID { clearDragTarget() }
+        target.setHold(Self.dragHold, true)
+        let index = target.state.insertionIndex(at: target.alongPosition(ofScreenPoint: pointer))
+        if target.state.incoming != index { target.state.incoming = index }
+        dragTarget = DragTarget(bar: target.barID, source: source.barID, item: itemID, index: index)
+    }
+
+    /// Der Zeiger wurde über einer Zielleiste losgelassen.
+    func dropDragged(_ item: DockItem.ID, from source: DockController, copy: Bool) {
+        guard let target = dragTarget, target.source == source.barID, target.item == item else {
+            clearDragTarget()
+            return
+        }
+        clearDragTarget()
+        model.document.transferItem(item, from: source.barID, to: target.bar, at: target.index, copy: copy)
+    }
+
+    private func clearDragTarget() {
+        dragTarget = nil
+        for controller in controllers {
+            if controller.state.incoming != nil { controller.state.incoming = nil }
+            controller.setHold(Self.dragHold, false)
+        }
     }
 
     // MARK: - Bildschirme und Anordnung
@@ -281,6 +393,7 @@ final class DockManager {
     func relayout() {
         arrangements = [:]
         for controller in controllers where controller.isShown { controller.layoutPanel() }
+        publishLayout()
     }
 
     func widgetsChanged() {
@@ -566,6 +679,7 @@ final class DockManager {
         hideHover()
         screensResolved()
         for controller in controllers { controller.update() }
+        publishLayout()
     }
 
     private func spaceChanged() {

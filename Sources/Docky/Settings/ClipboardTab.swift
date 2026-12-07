@@ -29,6 +29,7 @@ struct ClipboardTab: View {
                         Image(systemName: "exclamationmark.triangle")
                     }
                 }
+                HotKeyConflictNotice(model: model, owner: .clipboard)
                 Picker(selection: $model.document.settings.clipboard.limit) {
                     ForEach(Array(Set([50, 100, 200, 500, 1000, settings.limit])).sorted(), id: \.self) {
                         Text(verbatim: "\($0)").tag($0)

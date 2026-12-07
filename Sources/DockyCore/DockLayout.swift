@@ -121,4 +121,13 @@ public struct DockLayout: Equatable, Sendable {
     public func insertionIndex(at position: CGFloat) -> Int {
         frames.map(along).count { $0.midX < position }
     }
+
+    /// Stelle entlang des Inhalts zwischen den Einträgen `index - 1` und `index`; am Anfang und
+    /// Ende das Padding.
+    public func insertionMarker(for index: Int) -> CGFloat {
+        let along = frames.map(self.along)
+        guard !along.isEmpty, index > 0 else { return Self.padding }
+        guard index < along.count else { return contentLength - Self.padding }
+        return (along[index - 1].maxX + along[index].minX) / 2
+    }
 }

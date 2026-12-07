@@ -29,6 +29,14 @@ final class DockContainerView: NSView {
     var onOtherClick: (() -> Void)?
     /// Das Fenster wurde am Griff verschoben: `true` beim Beginn, `false` beim Loslassen.
     var onMoving: ((Bool) -> Void)?
+    /// Der Zeiger ist beim Ziehen eines Eintrags aus dem Fenster heraus (Bildschirmposition) oder
+    /// zurück (`nil`).
+    var onDragOutside: ((NSPoint?) -> Void)?
+    /// Beim Loslassen außerhalb: Eintrag und ob kopiert wird.
+    var onDropOutside: ((DockItem.ID, Bool) -> Void)?
+    private var isOutside = false
+    /// „Neue Leiste hier“: Bildschirm und Stelle des Klicks.
+    var onNewBar: ((NSScreen, NSPoint) -> Void)?
     /// Ein Menü dieser Leiste öffnet sich gleich.
     var onMenu: ((NSMenu) -> Void)?
     /// Etwas hat Widgets in allen Leisten verändert.
@@ -89,6 +97,12 @@ final class DockContainerView: NSView {
         state.isVertical ? bounds.height - point.y : point.x
     }
 
+    /// Stelle entlang des Docks für einen Punkt in Bildschirmkoordinaten.
+    func position(ofScreenPoint point: NSPoint) -> CGFloat {
+        guard let window else { return 0 }
+        return position(convert(window.convertPoint(fromScreen: point), from: nil))
+    }
+
     private var length: CGFloat { state.isVertical ? bounds.height : bounds.width }
 
     override func mouseDown(with event: NSEvent) {
@@ -120,6 +134,7 @@ final class DockContainerView: NSView {
         }
         let position = position(of: event)
         if state.drag != nil {
+            updateOutside(modifiers: event.modifierFlags)
             state.moveDrag(to: position)
         } else if let pressed, abs(position - pressed.position) >= Self.dragThreshold {
             // Auch wenn sich der Eintrag nicht verschieben lässt, ist es kein Klick mehr.
@@ -128,6 +143,7 @@ final class DockContainerView: NSView {
             state.moveDrag(to: position)
             onDragging?(true)
             startAutoScroll()
+            updateOutside(modifiers: event.modifierFlags)
         }
     }
 
@@ -136,7 +152,13 @@ final class DockContainerView: NSView {
             finishMove()
             return
         }
-        finishDrag(commit: true)
+        if isOutside, let id = state.drag?.id {
+            // Das eigene Ziehen endet ohne Speichern, danach wandert der Eintrag.
+            onDropOutside?(id, event.modifierFlags.contains(.option))
+            finishDrag(commit: false)
+        } else {
+            finishDrag(commit: true)
+        }
         if let pressed, let entry = state.entry(at: position(of: event)), entry.id == pressed.id {
             click(entry, at: convert(event.locationInWindow, from: nil))
         }
@@ -273,9 +295,36 @@ final class DockContainerView: NSView {
         pressed = nil
     }
 
+    /// Meldet, wenn der Zeiger beim Ziehen das eigene Fenster verlässt oder wieder betritt.
+    private func updateOutside(modifiers: NSEvent.ModifierFlags) {
+        guard let window else { return }
+        let pointer = NSEvent.mouseLocation
+        let outside = !window.frame.contains(pointer)
+        if outside {
+            if !isOutside {
+                isOutside = true
+                state.setDragOutside(true)
+            }
+            onDragOutside?(pointer)
+            (modifiers.contains(.option) ? NSCursor.dragCopy : NSCursor.arrow).set()
+        } else if isOutside {
+            endOutside()
+        }
+    }
+
+    private func endOutside() {
+        if isOutside {
+            isOutside = false
+            state.setDragOutside(false)
+        }
+        onDragOutside?(nil)
+        NSCursor.arrow.set()
+    }
+
     private func finishDrag(commit: Bool) {
         autoScrollTimer?.invalidate()
         autoScrollTimer = nil
+        if isOutside { endOutside() }
         guard state.drag != nil else { return }
         state.endDrag(commit: commit)
         onDragging?(false)
@@ -285,7 +334,7 @@ final class DockContainerView: NSView {
     private func startAutoScroll() {
         let timer = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
-                guard let self, let position = self.state.drag?.position else { return }
+                guard let self, !self.isOutside, let position = self.state.drag?.position else { return }
                 if position < Self.autoScrollZone {
                     self.state.scroll(by: -6)
                 } else if position > self.length - Self.autoScrollZone {

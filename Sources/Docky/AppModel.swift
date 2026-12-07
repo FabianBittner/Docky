@@ -22,7 +22,10 @@ final class AppModel {
     /// Kein `@State` in der View: Dessen Makro fehlt in den Command Line Tools.
     @ObservationIgnored var hotKeyMonitor: Any?
     /// macOS hat die Anmeldung abgelehnt, meist weil das Kürzel schon vergeben ist.
-    var hotKeyUnavailable = false
+    var unavailableBarHotKeys: Set<DockBar.ID> = []
+    var allBarsHotKeyUnavailable = false
+    /// Lage der Leisten auf den Bildschirmen für die Übersicht; nur der `DockManager` setzt sie.
+    var barLayout: BarOverview.Input?
     var clipboardHotKeyUnavailable = false
     var launcherHotKeyUnavailable = false
     /// Warum ein gewähltes GIF abgelehnt wurde.

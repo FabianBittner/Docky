@@ -777,3 +777,22 @@
 "appearance.style" = "Stil";
 "design.classic" = "Klassisch";
 "design.instrument" = "Instrument";
+
+/* Leisten verwalten */
+"bars.section" = "Leisten";
+"bars.name" = "Name der Leiste";
+"bars.add" = "Leiste hinzufügen";
+"bars.duplicate" = "Leiste duplizieren";
+"bars.delete" = "Leiste löschen";
+"bars.delete.cancel" = "Abbrechen";
+"bars.delete.confirm %@" = "Leiste „%@“ wirklich löschen? Ihre Einträge gehen verloren.";
+"bars.overview" = "Bildschirme und Leisten";
+"bars.overview.automatic" = "Gestrichelt: Die Leiste folgt dem Zeiger und steht hier auf dem Hauptbildschirm.";
+"bar.copyName %@" = "%@ Kopie";
+"menu.newBarHere" = "Neue Leiste hier";
+"hotKey.conflict %@" = "Dasselbe Kürzel belegt auch: %@.";
+"hotKey.owner.clipboard" = "Zwischenablage";
+"hotKey.owner.launcher" = "Launcher";
+"dock.hotKey" = "Kürzel zum Ein- und Ausblenden";
+"dock.section.hotKey" = "Kürzel";
+"general.allBarsHotKey" = "Alle Leisten ein-/ausblenden";

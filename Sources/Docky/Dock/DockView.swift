@@ -58,6 +58,23 @@ struct DockView: View {
                 )
             }
         }
+        .overlay(alignment: .topLeading) {
+            if let incoming = state.incoming {
+                // Die Einfügemarke einer Leiste, auf die ein Eintrag gezogen wird.
+                let along = layout.insertionMarker(for: incoming) - state.scrollOffset - 1.5
+                Capsule()
+                    .fill(.tint)
+                    .frame(
+                        width: layout.isVertical ? layout.size.width - 2 * DockLayout.padding : 3,
+                        height: layout.isVertical ? 3 : layout.size.height - 2 * DockLayout.padding
+                    )
+                    .offset(
+                        x: layout.isVertical ? DockLayout.padding : along,
+                        y: layout.isVertical ? along : DockLayout.padding
+                    )
+                    .allowsHitTesting(false)
+            }
+        }
         .frame(width: layout.size.width, height: layout.size.height, alignment: .topLeading)
         .clipShape(RoundedRectangle(
             cornerRadius: DockStyle.dockRadius(layout.iconSize), style: .continuous
