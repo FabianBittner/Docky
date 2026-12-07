@@ -9,6 +9,8 @@ final class DockTabState {
     var selected: DockBar.ID?
     /// Zählt Änderungen an den Bildschirmen, damit die Auswahl ihnen folgt.
     var screenRevision = 0
+    /// Die Leiste, deren Löschen noch bestätigt werden muss.
+    var pendingDelete: DockBar.ID?
 }
 
 struct DockTab: View {
@@ -20,17 +22,9 @@ struct DockTab: View {
         let bar = bars.first { $0.id == state.selected } ?? model.document.primaryBar
         let settings = bar.settings
         Form {
-            Section {
-                if bars.count > 1 {
-                    Picker(selection: Binding(get: { bar.id }, set: { state.selected = $0 })) {
-                        ForEach(Array(bars.enumerated()), id: \.element.id) { index, bar in
-                            BarName(bar: bar, index: index).tag(bar.id)
-                        }
-                    } label: {
-                        Text("dock.bar", bundle: .docky)
-                    }
-                }
+            barsSection(bars, selected: bar.id)
 
+            Section {
                 Picker(selection: binding(bar.id, \.mode)) {
                     Text("dock.mode.edge", bundle: .docky).tag(DockMode.edge)
                     Text("dock.mode.floating", bundle: .docky).tag(DockMode.floating)
@@ -109,6 +103,8 @@ struct DockTab: View {
                 Text("dock.section.size", bundle: .docky)
             }
 
+            hotKeySection(bar)
+
             Section {
                 Picker(selection: $model.document.settings.runningApps) {
                     ForEach(RunningAppsDisplay.allCases, id: \.self) { display in
@@ -119,12 +115,12 @@ struct DockTab: View {
                 }
                 .pickerStyle(.inline)
 
-                Toggle(isOn: $model.document.primaryBar.settings.showLabels) {
+                Toggle(isOn: binding(bar.id, \.showLabels)) {
                     Text("apps.showLabels", bundle: .docky)
                 }
 
                 Button {
-                    AppActions.chooseApps(for: model)
+                    AppActions.chooseApps(for: model, bar: bar.id)
                 } label: {
                     Text("menu.addApp", bundle: .docky)
                 }
@@ -137,6 +133,120 @@ struct DockTab: View {
             for: NSApplication.didChangeScreenParametersNotification
         )) { _ in
             state.screenRevision += 1
+        }
+    }
+
+    // MARK: - Leisten
+
+    @ViewBuilder private func barsSection(_ bars: [DockBar], selected: DockBar.ID) -> some View {
+        let state = model.dockTabState
+        Section {
+            ForEach(Array(bars.enumerated()), id: \.element.id) { index, bar in
+                HStack {
+                    Button {
+                        state.selected = bar.id
+                    } label: {
+                        Image(systemName: bar.id == selected ? "largecircle.fill.circle" : "circle")
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text(verbatim: BarName.string(bar, index: index)))
+                    TextField(text: Binding(
+                        get: { model.document.bar(id: bar.id)?.name ?? "" },
+                        set: { name in model.document.updateBar(id: bar.id) { $0.name = name } }
+                    ), prompt: Text("bar.defaultName \(index + 1)", bundle: .docky)) {
+                        Text("bars.name", bundle: .docky)
+                    }
+                    .labelsHidden()
+                    Toggle(isOn: binding(bar.id, \.enabled)) {
+                        Text("menu.dockEnabled", bundle: .docky)
+                    }
+                    .labelsHidden()
+                    Button {
+                        let name = String(
+                            localized: "bar.copyName \(BarName.string(bar, index: index))", bundle: .docky
+                        )
+                        if let id = model.document.duplicateBar(bar.id, name: name) { state.selected = id }
+                    } label: {
+                        Image(systemName: "plus.square.on.square")
+                    }
+                    .help(Text("bars.duplicate", bundle: .docky))
+                    Button(role: .destructive) {
+                        state.pendingDelete = bar.id
+                    } label: {
+                        Image(systemName: "trash")
+                    }
+                    .help(Text("bars.delete", bundle: .docky))
+                    .disabled(bars.count <= 1)
+                }
+            }
+            Button {
+                let id = model.document.addBar(after: selected)
+                state.selected = id
+            } label: {
+                Label {
+                    Text("bars.add", bundle: .docky)
+                } icon: {
+                    Image(systemName: "plus")
+                }
+            }
+            if let layout = model.barLayout, !layout.screens.isEmpty {
+                BarOverviewView(layout: layout, selected: selected) { state.selected = $0 }
+            }
+        } header: {
+            Text("bars.section", bundle: .docky)
+        }
+        .confirmationDialog(
+            deleteTitle(bars),
+            isPresented: Binding(
+                get: { state.pendingDelete != nil },
+                set: { if !$0 { state.pendingDelete = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button(role: .destructive) {
+                if let id = state.pendingDelete, model.document.removeBar(id) {
+                    if state.selected == id { state.selected = nil }
+                }
+                state.pendingDelete = nil
+            } label: {
+                Text("bars.delete", bundle: .docky)
+            }
+            Button(role: .cancel) {
+                state.pendingDelete = nil
+            } label: {
+                Text("bars.delete.cancel", bundle: .docky)
+            }
+        }
+    }
+
+    private func deleteTitle(_ bars: [DockBar]) -> Text {
+        guard let id = model.dockTabState.pendingDelete, let index = bars.firstIndex(where: { $0.id == id })
+        else { return Text(verbatim: "") }
+        return Text("bars.delete.confirm \(BarName.string(bars[index], index: index))", bundle: .docky)
+    }
+
+    @ViewBuilder private func hotKeySection(_ bar: DockBar) -> some View {
+        Section {
+            Toggle(isOn: binding(bar.id, \.hotKeyEnabled)) {
+                Text("dock.hotKey", bundle: .docky)
+            }
+            if bar.settings.hotKeyEnabled {
+                LabeledContent {
+                    HotKeyRecorder(model: model, hotKey: \.[hotKeyOf: bar.id])
+                } label: {
+                    Text("general.hotKey", bundle: .docky)
+                }
+                if model.unavailableBarHotKeys.contains(bar.id) {
+                    Label {
+                        Text("general.hotKey.unavailable", bundle: .docky)
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle")
+                    }
+                }
+                HotKeyConflictNotice(model: model, owner: .bar(bar.id))
+            }
+        } header: {
+            Text("dock.section.hotKey", bundle: .docky)
         }
     }
 

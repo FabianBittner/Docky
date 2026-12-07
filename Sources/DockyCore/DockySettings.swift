@@ -67,6 +67,12 @@ public struct DockySettings: Codable, Equatable, Sendable {
     public var launcher: LauncherSettings
     public var notch: NotchSettings
     public var player: PlayerSettings
+    /// Blendet alle eingeschalteten Leisten zusammen ein und aus.
+    public var allBarsHotKey: HotKey
+    public var allBarsHotKeyEnabled: Bool
+
+    /// Ctrl+Option+Cmd+B
+    public static let defaultAllBarsHotKey = HotKey(keyCode: 11, modifiers: [.control, .option, .command])
 
     public init(
         runningApps: RunningAppsDisplay = .inDock,
@@ -81,7 +87,9 @@ public struct DockySettings: Codable, Equatable, Sendable {
         wallpaper: WallpaperSettings = WallpaperSettings(),
         launcher: LauncherSettings = LauncherSettings(),
         notch: NotchSettings = NotchSettings(),
-        player: PlayerSettings = PlayerSettings()
+        player: PlayerSettings = PlayerSettings(),
+        allBarsHotKey: HotKey = DockySettings.defaultAllBarsHotKey,
+        allBarsHotKeyEnabled: Bool = false
     ) {
         self.runningApps = runningApps
         self.appleDock = appleDock
@@ -96,6 +104,8 @@ public struct DockySettings: Codable, Equatable, Sendable {
         self.launcher = launcher
         self.notch = notch
         self.player = player
+        self.allBarsHotKey = allBarsHotKey.isValid ? allBarsHotKey : Self.defaultAllBarsHotKey
+        self.allBarsHotKeyEnabled = allBarsHotKeyEnabled
     }
 
     /// Fehlende oder unbrauchbare Felder fallen auf die Defaults zurück.
@@ -115,7 +125,9 @@ public struct DockySettings: Codable, Equatable, Sendable {
             wallpaper: container.tolerant(.wallpaper, defaults.wallpaper),
             launcher: container.tolerant(.launcher, defaults.launcher),
             notch: container.tolerant(.notch, defaults.notch),
-            player: container.tolerant(.player, defaults.player)
+            player: container.tolerant(.player, defaults.player),
+            allBarsHotKey: container.tolerant(.allBarsHotKey, defaults.allBarsHotKey),
+            allBarsHotKeyEnabled: container.tolerant(.allBarsHotKeyEnabled, defaults.allBarsHotKeyEnabled)
         )
     }
 }

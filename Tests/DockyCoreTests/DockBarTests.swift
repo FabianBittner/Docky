@@ -434,4 +434,27 @@ import Testing
         unchanged.apply(preset, to: .bar(UUID()))
         #expect(unchanged == start)
     }
+
+    @Test func oldFilesLoadWithHotKeyDefaults() throws {
+        let doc = try decode(#"{"schemaVersion": 5, "bars": [{"id": "00000000-0000-0000-0000-0000000000A1"}]}"#)
+        #expect(doc.bars[0].settings.hotKeyEnabled)
+        #expect(doc.bars[0].settings.hotKey == .defaultToggleDock)
+        #expect(doc.settings.allBarsHotKeyEnabled == false)
+        #expect(doc.settings.allBarsHotKey == DockySettings.defaultAllBarsHotKey)
+        #expect(DockySettings.defaultAllBarsHotKey.keyCode == 11)
+    }
+
+    @Test func newHotKeyFieldsSurviveRoundtrip() throws {
+        var doc = DockyDocument()
+        doc.bars[0].settings.hotKeyEnabled = false
+        doc.settings.allBarsHotKeyEnabled = true
+        doc.settings.allBarsHotKey = HotKey(keyCode: 5, modifiers: [.command, .shift])
+        let data = try JSONEncoder().encode(doc)
+        #expect(try JSONDecoder().decode(DockyDocument.self, from: data) == doc)
+    }
+
+    @Test func invalidAllBarsHotKeyFallsBack() throws {
+        let doc = try decode(#"{"schemaVersion": 5, "settings": {"allBarsHotKey": {"keyCode": 3, "modifiers": 4}}}"#)
+        #expect(doc.settings.allBarsHotKey == DockySettings.defaultAllBarsHotKey)
+    }
 }

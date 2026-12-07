@@ -68,6 +68,8 @@ public struct DockBarSettings: Codable, Equatable, Sendable {
     public var floatingScreen: String?
     /// Blendet das Dock ein und aus.
     public var hotKey: HotKey
+    /// Schaltet das Kürzel dieser Leiste ein; neue Leisten haben keins.
+    public var hotKeyEnabled: Bool
     /// Fester Bildschirm der Leiste, `nil` wählt ihn automatisch.
     public var screen: String?
     /// Eigenes Aussehen, `nil` übernimmt das globale.
@@ -81,7 +83,7 @@ public struct DockBarSettings: Codable, Equatable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case enabled = "dockEnabled"
         case position, iconSize, maxLength, bottomMargin, autoFit, showLabels, mode
-        case floatingPositions, floatingScreen, hotKey, screen, appearance, alignment, missingScreen
+        case floatingPositions, floatingScreen, hotKey, hotKeyEnabled, screen, appearance, alignment, missingScreen
     }
 
     public init(
@@ -92,6 +94,7 @@ public struct DockBarSettings: Codable, Equatable, Sendable {
         bottomMargin: Double = 8,
         autoFit: Bool = true,
         hotKey: HotKey = .defaultToggleDock,
+        hotKeyEnabled: Bool = true,
         showLabels: Bool = false,
         mode: DockMode = .edge,
         floatingPositions: [String: DockAnchor] = [:],
@@ -108,6 +111,7 @@ public struct DockBarSettings: Codable, Equatable, Sendable {
         self.bottomMargin = Self.clamp(bottomMargin, to: Self.bottomMarginRange)
         self.autoFit = autoFit
         self.hotKey = hotKey
+        self.hotKeyEnabled = hotKeyEnabled
         self.showLabels = showLabels
         self.mode = mode
         self.floatingPositions = floatingPositions
@@ -131,6 +135,7 @@ public struct DockBarSettings: Codable, Equatable, Sendable {
             bottomMargin: container.tolerant(.bottomMargin, defaults.bottomMargin),
             autoFit: container.tolerant(.autoFit, defaults.autoFit),
             hotKey: hotKey.isValid ? hotKey : defaults.hotKey,
+            hotKeyEnabled: container.tolerant(.hotKeyEnabled, defaults.hotKeyEnabled),
             showLabels: container.tolerant(.showLabels, defaults.showLabels),
             mode: container.tolerant(.mode, defaults.mode),
             floatingPositions: container.tolerant(.floatingPositions, defaults.floatingPositions),
@@ -140,6 +145,25 @@ public struct DockBarSettings: Codable, Equatable, Sendable {
             alignment: container.tolerant(.alignment, defaults.alignment),
             missingScreen: container.tolerant(.missingScreen, defaults.missingScreen)
         )
+    }
+
+    /// Einstellungen einer neuen Leiste, die `template` in Modus und Rand folgt. Sie steht fest auf
+    /// `screen`, eine schwebende an der Klickstelle `anchor`; ein Kürzel hat sie nicht.
+    public static func newBar(like template: DockBarSettings, screen: String, anchor: DockAnchor?) -> DockBarSettings {
+        var settings = DockBarSettings(
+            enabled: true,
+            position: template.position,
+            bottomMargin: template.bottomMargin,
+            hotKeyEnabled: false,
+            mode: template.mode,
+            screen: screen,
+            alignment: template.alignment
+        )
+        if template.mode == .floating, let anchor {
+            settings.floatingPositions[screen] = anchor
+            settings.floatingScreen = screen
+        }
+        return settings
     }
 
     private static func clamp(_ value: Double, to range: ClosedRange<Double>) -> Double {

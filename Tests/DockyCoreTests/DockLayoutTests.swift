@@ -86,4 +86,14 @@ import Testing
         let encoded = try JSONEncoder().encode(changed)
         #expect(try JSONDecoder().decode(DockBarSettings.self, from: encoded) == changed)
     }
+
+    @Test func insertionMarkerSitsBetweenItems() {
+        let result = layout([false, true, false])
+        #expect(result.insertionMarker(for: 0) == 10)
+        #expect(result.insertionMarker(for: 1) == 62)
+        #expect(result.insertionMarker(for: 2) == 82)
+        #expect(result.insertionMarker(for: 3) == 134)
+        #expect(result.insertionMarker(for: 9) == 134)
+        #expect(layout([]).insertionMarker(for: 0) == 10)
+    }
 }

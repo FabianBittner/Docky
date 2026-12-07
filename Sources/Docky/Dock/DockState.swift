@@ -13,6 +13,8 @@ final class DockState {
         var position: CGFloat
         /// Zielposition unter den gespeicherten Einträgen.
         var index: Int
+        /// Ausgangsposition, auf die der Eintrag zurückfällt, solange der Zeiger draußen ist.
+        let origin: Int
         /// Eintrag, auf den beim Loslassen gelegt wird.
         var mergeTarget: DockItem.ID?
     }
@@ -33,6 +35,11 @@ final class DockState {
     var dropTarget: DockEntry.ID?
     /// Eintrag unter dem Zeiger.
     var hovered: DockEntry.ID?
+    /// Stelle unter den gespeicherten Einträgen, an der ein von einer anderen Leiste gezogener
+    /// Eintrag landen würde.
+    var incoming: Int?
+    /// Der Zeiger ist beim Ziehen aus dem eigenen Fenster heraus: Die Reihenfolge bleibt wie zu Beginn.
+    private(set) var isDragOutside = false
     private(set) var runningApps: [RunningApp] = []
     @ObservationIgnored private var screenSize = CGSize.zero
     /// Höchstlänge, die die Anordnung zuteilt; `nil` ohne Begrenzung.
@@ -198,7 +205,7 @@ final class DockState {
         guard case let .item(itemID) = id, let index = entries.firstIndex(where: { $0.id == id })
         else { return false }
         let grabOffset = contentPosition(position) - layout.along(layout.frames[index]).minX
-        drag = Drag(id: itemID, grabOffset: grabOffset, position: position, index: index)
+        drag = Drag(id: itemID, grabOffset: grabOffset, position: position, index: index, origin: index)
         return true
     }
 
@@ -225,13 +232,24 @@ final class DockState {
         case let .merge(target):
             if case let .item(item) = entries[target].content { drag.mergeTarget = item.id }
         }
+        if isDragOutside {
+            drag.index = drag.origin
+            drag.mergeTarget = nil
+        }
         self.drag = drag
         relayout()
+    }
+
+    func setDragOutside(_ outside: Bool) {
+        guard outside != isDragOutside else { return }
+        isDragOutside = outside
+        if let drag { moveDrag(to: drag.position) }
     }
 
     func endDrag(commit: Bool) {
         guard let drag else { return }
         self.drag = nil
+        isDragOutside = false
         if commit {
             if let target = drag.mergeTarget, let item = items.first(where: { $0.id == drag.id }) {
                 updateBar { $0.merge([item], into: target, folderName: AppActions.newFolderName) }

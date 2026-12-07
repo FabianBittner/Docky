@@ -36,6 +36,18 @@ final class DockController {
         content.onGallery = { [weak manager] in manager?.widgetWindows?.showGallery(bar: barID, at: $0) }
         content.onEditWidget = { [weak manager] in manager?.widgetWindows?.edit($0, bar: barID) }
         content.onDragging = { [weak self] dragging in self?.setDragging(dragging) }
+        content.onDragOutside = { [weak self] pointer in
+            guard let self else { return }
+            self.manager.dragOver(from: self, at: pointer)
+        }
+        content.onDropOutside = { [weak self] id, copy in
+            guard let self else { return }
+            self.manager.dropDragged(id, from: self, copy: copy)
+        }
+        content.onNewBar = { [weak self] screen, point in
+            guard let self else { return }
+            self.manager.newBar(like: self, on: screen, at: point)
+        }
         content.onFolder = { [weak self] id, toggle in
             guard let self else { return }
             self.manager.showFolder(id, of: self, toggle: toggle)
@@ -223,6 +235,13 @@ final class DockController {
                 at: pointer, screen: screen.frame, others: NSScreen.screens.map(\.frame), position: position
             ) : DockVisibility.showDelay
         )
+    }
+
+    // MARK: - Ziehen zwischen Leisten
+
+    /// Stelle entlang des Docks, an der ein Punkt auf dem Bildschirm liegt.
+    func alongPosition(ofScreenPoint point: NSPoint) -> CGFloat {
+        content.position(ofScreenPoint: point)
     }
 
     // MARK: - Offenhalten
