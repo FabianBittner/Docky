@@ -14,6 +14,7 @@ private let allKinds: [DockItemKind] = [
 ] + SystemItemKind.allCases.map { .system($0) }
     + [
         .widget(.clock(ClockOptions())),
+        .widget(.ticker(TickerOptions(assets: [TickerAsset(kind: .crypto, symbol: "BTC")!], currency: .usd))),
         .widget(.dispatch(DispatchOptions(style: .small, repos: [DispatchRepo("octo/app")!]))),
         .widget(.battery(BatteryOptions(style: .wide, showsBluetooth: true))),
     ]

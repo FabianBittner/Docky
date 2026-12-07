@@ -92,10 +92,24 @@ struct WidgetTemplate: Identifiable {
                     widget: .battery(BatteryOptions(style: $0))
                 )
             }
+        case .ticker:
+            TickerStyle.allCases.map {
+                WidgetTemplate(
+                    id: "ticker.\($0.rawValue)", kind: kind, title: title($0),
+                    widget: .ticker(TickerOptions(style: $0))
+                )
+            }
         }
     }
 
     static func title(_ style: BatteryStyle) -> String {
+        switch style {
+        case .small: text("style.small")
+        case .wide: text("style.wide")
+        }
+    }
+
+    static func title(_ style: TickerStyle) -> String {
         switch style {
         case .small: text("style.small")
         case .wide: text("style.wide")
@@ -191,6 +205,7 @@ struct WidgetTemplate: Identifiable {
         case .transit: "tram.fill"
         case .dispatch: "checklist"
         case .battery: "battery.50percent"
+        case .ticker: "chart.line.uptrend.xyaxis"
         }
     }
 

@@ -59,6 +59,8 @@ api.github.com, auch nach Weiterleitungen). Was abgefragt werden darf, entscheid
 `DispatchSchedule` und `DispatchFetcher`; der Zwischenspeicher `dispatch.json` (0600) hält ETags.
 `DispatchService` beginnt Anfragen nur bei sichtbarem Dock mit Dispatch-Widget oder auf Knopfdruck.
 
+**Kurs-Widget.** Krypto über `KrakenPublicAPI` (nur `GET`, nur api.kraken.com unter `/0/public/`), Aktien und Devisen über `YahooChartAPI` (nur `GET`, nur query1/query2.finance.yahoo.com unter `/v8/finance/chart/`); beide haben `isAllowed`, die Sitzung in `TickerService` lehnt andere Weiterleitungen ab. Der einzige private Pfad ist `POST /0/private/Balance` in `KrakenPrivateAPI.balanceRequest`; Order, Auszahlungen und alles andere gibt es nicht und darf es nicht geben, das Signieren (`KrakenSignature`) bleibt `internal`. Der Schlüssel (Recht nur „Query Funds“) liegt nur im Schlüsselbund (`local.docky.Docky.kraken`, Format `KrakenCredentials.encoded`), von selbst höchstens einmal je Start ohne Dialog gelesen; Bestände und deren Preise bleiben im Speicher und stehen nie in `ticker.json` (nur öffentliche Kurse) oder `docky.json`. Das Depot wird nur für sichtbare Leisten mit `showsPortfolio` abgefragt. Zum Ausprobieren einen Ersatz-`TokenStore` oder einen eigenen Service-Namen verwenden.
+
 **GIF-Suche.** Das GIF-Widget sucht bei Giphy (`GiphyAPI` in `DockyCore`: nur `GET`, nur giphy.com; `GifSearch` im Editor). Der API-Schlüssel liegt wie der GitHub-Token nur im Schlüsselbund (eigener Service) und wird nur auf Klick gelesen. Ein gewähltes GIF wird geladen, geprüft (`GIFLimits`) und als lokale Datei abgelegt; danach läuft alles wie bei einer eigenen Datei.
 
 **Geheimnisse** wie der GitHub-Token liegen nur im Schlüsselbund (`TokenStore`,

@@ -127,6 +127,10 @@ struct WidgetView: View {
                 settings: context?.model.document.settings.notch.notices ?? NoticeSettings(),
                 design: design
             )
+        case let .ticker(options):
+            TickerWidgetView(
+                options: options, size: size, service: hub?.ticker, isActive: isActive, design: design
+            )
         case .wallpaper:
             WallpaperWidgetView(
                 size: size, settings: context?.model.document.settings.wallpaper ?? WallpaperSettings()
@@ -148,6 +152,7 @@ struct WidgetView: View {
         case .transit: String(localized: "widget.transit", bundle: .docky)
         case .dispatch: String(localized: "widget.dispatch", bundle: .docky)
         case .battery: String(localized: "widget.battery", bundle: .docky)
+        case .ticker: String(localized: "widget.ticker", bundle: .docky)
         }
     }
 }

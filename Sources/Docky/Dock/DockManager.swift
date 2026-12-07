@@ -532,6 +532,10 @@ final class DockManager {
                 ))
             case let .battery(options):
                 AnyView(BatteryDetails(options: options, model: model, design: self.model.document.settings.widgetDesign))
+            case let .ticker(options):
+                AnyView(TickerDetails(
+                    options: options, service: widgets.ticker, design: self.model.document.settings.widgetDesign
+                ))
             case .clock, .music, .calendar, .pomodoro, .gif, .wallpaper, .toolbar, .dispatch:
                 nil
             }
@@ -553,6 +557,7 @@ final class DockManager {
         case let .system(options): options.metric == .cpu || options.metric == .ram
         case let .transit(options): options.stop.flatMap { model.widgets.transit.board(for: $0) } != nil
         case let .battery(options): !options.visible(model.widgets.battery.devices ?? []).isEmpty
+        case let .ticker(options): !options.assets.isEmpty || options.showsPortfolio
         case .clock, .music, .calendar, .pomodoro, .gif, .wallpaper, .toolbar, .dispatch: false
         }
     }
