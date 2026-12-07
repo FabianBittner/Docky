@@ -6,6 +6,7 @@ import Foundation
 final class WidgetHub {
     let weather: WeatherService
     let transit: TransitService
+    let ticker: TickerService
     let dispatch: DispatchService
     let system = SystemMonitor()
     let music = MusicService()
@@ -24,6 +25,7 @@ final class WidgetHub {
         wallpaper = WallpaperService(directory: directory)
         weather = WeatherService(cacheURL: directory.appending(path: "weather.json"))
         transit = TransitService(cacheURL: directory.appending(path: "transit.json"))
+        ticker = TickerService(cacheURL: directory.appending(path: "ticker.json"))
         dispatch = DispatchService(cacheURL: directory.appending(path: "dispatch.json"))
     }
 
@@ -41,6 +43,14 @@ final class WidgetHub {
         transit.refresh(widgets.compactMap {
             if case let .transit(options) = $0 { options.stop } else { nil }
         })
+        let tickers = widgets.compactMap { widget -> TickerOptions? in
+            if case let .ticker(options) = widget { options } else { nil }
+        }
+        // Nur sichtbare Leisten fragen das Depot ab, nicht Launcher oder Notch.
+        let portfolio = demand.barWidgets.compactMap { widget -> TickerCurrency? in
+            if case let .ticker(options) = widget, options.showsPortfolio { options.currency } else { nil }
+        }.first
+        if tickers.isEmpty { ticker.pause() } else { ticker.refresh(tickers, portfolio: portfolio) }
         if widgets.contains(where: { $0.kind == .toolbar }) { controls.refresh() }
         battery.tick(widgets)
         activate(widgets)
@@ -69,5 +79,10 @@ final class WidgetHub {
         }
         repos.isEmpty ? dispatch.pause() : dispatch.refresh(repos)
         if !widgets.contains(where: { $0.kind == .battery }) { battery.pause() }
+        if !widgets.contains(where: { $0.kind == .ticker }) { ticker.pause() }
+        let showsPortfolio = demand.barWidgets.contains { widget in
+            if case let .ticker(options) = widget { options.showsPortfolio } else { false }
+        }
+        if !showsPortfolio { ticker.pausePortfolio() }
     }
 }

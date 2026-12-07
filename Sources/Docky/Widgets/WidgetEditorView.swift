@@ -75,6 +75,10 @@ struct WidgetEditorView: View {
                         )
                     case let .battery(options):
                         BatteryEditor(options: binding(options) { .battery($0) }, model: model)
+                    case let .ticker(options):
+                        TickerEditor(
+                            options: binding(options) { .ticker($0) }, model: model, state: model.tickerEditor
+                        )
                     }
                 }
                 .formStyle(.grouped)

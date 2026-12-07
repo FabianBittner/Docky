@@ -50,6 +50,7 @@ final class AppModel {
     @ObservationIgnored let gifSearch = GifSearch()
     @ObservationIgnored let dispatchRepoPicker = DispatchRepoPicker()
     @ObservationIgnored let gitHubTokenForm = GitHubTokenForm()
+    @ObservationIgnored let tickerEditor = TickerEditorState()
     /// Die gewählte Seite der Einstellungen, damit sich eine bestimmte öffnen lässt.
     var settingsTab = SettingsTab.general
     @ObservationIgnored let notchPlaceSearch = PlaceSearch()

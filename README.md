@@ -31,7 +31,7 @@ https://github.com/user-attachments/assets/c87c3114-ddf5-4ce5-9d82-6f698ec6f47c
 |---|---|
 | **Dock** | Apps, Finder folders with preview, app folders, files, separators and system items (Finder, Downloads, Applications, clipboard, Trash). On an edge (bottom, left, right, top) or floating, remembered per monitor. Several bars, each with its own screen and orientation. |
 | **Apple Dock** | Run alongside it, hide it automatically or suppress it; adopt pinned apps. Every change is backed up and fully reverted when switched off, on quit and after a crash. |
-| **Widgets** | Clock, weather, system (CPU, RAM, temperature), music, calendar, Pomodoro, GIF (your own file or a search on Giphy), wallpaper, tool bar, public transport departures (Berlin/Brandenburg), Dispatch (GitHub issues and PRs, coming soon), battery. Two widths, two designs. |
+| **Widgets** | Clock, weather, system (CPU, RAM, temperature), music, calendar, Pomodoro, GIF (your own file or a search on Giphy), wallpaper, tool bar, public transport departures (Berlin/Brandenburg), Dispatch (GitHub issues and PRs, coming soon), battery, prices (stocks and crypto watchlist in EUR or USD, optionally the value of your own Kraken portfolio). Two widths, two designs. |
 | **Launcher** | Full-screen grid with folders and categories, search across apps, files, clipboard and emoji, built-in calculator, custom backgrounds up to video and live weather. |
 | **Notch** | At the camera cutout or as a pill: widgets, shelf with AirDrop, clipboard, timer, music and notices (battery, Bluetooth, events). |
 | **Clipboard** | Searchable history with an exclusion list for apps and a screenshot folder; off by default. |
@@ -111,6 +111,8 @@ Docky sends only what an enabled feature needs:
 | [v6.bvg.transport.rest](https://v6.bvg.transport.rest), alternatively [v6.vbb.transport.rest](https://v6.vbb.transport.rest) | Departures | Search term, chosen stop (unofficial services) |
 | `api.github.com` | Dispatch widget | Read-only queries for the chosen repos, using a fine-grained token from the keychain |
 | `api.giphy.com` and Giphy image servers | GIF search | Search term and your API key (from the keychain); the chosen GIF is downloaded and stored locally |
+| `api.kraken.com` | Prices widget | Public price queries (no key). Optional portfolio: only `POST /0/private/Balance` with a read-only key (“Query Funds”) from the keychain; nothing else is ever called |
+| `query1.finance.yahoo.com`, `query2.finance.yahoo.com` | Prices widget (stocks, exchange rates) | The symbols of your watchlist (unofficial interface) |
 | Spotify | Cover art | Image address of the current track |
 | `origin` of the source folder | Updating | `git fetch`, hourly |
 
@@ -143,8 +145,8 @@ Everything lives in `~/Library/Application Support/Docky/`:
 - `apple-dock-backup.json`, `wallpaper-backup.json` – backups of system settings, kept until
   they are provably restored.
 - `launcher.json`, `shelf.json`, `pomodoro.json`, `countdown.json` – further state.
-- `weather.json`, `transit.json`, `dispatch.json` – caches (Dispatch contains issue titles,
-  never the token).
+- `weather.json`, `transit.json`, `dispatch.json`, `ticker.json` – caches (Dispatch contains issue
+  titles, `ticker.json` only public prices; never a token or key, never portfolio balances).
 - `Icons/`, `Backgrounds/`, `GIFs/`, `LauncherBackgrounds/`, `Wallpapers/`, `Clipboard/` – files
   you chose yourself and the clipboard history.
 
