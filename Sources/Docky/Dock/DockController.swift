@@ -166,11 +166,21 @@ final class DockController {
 
     func evaluate() {
         guard !isRemoved else { return }
-        if mode == .edge, !visibility.isVisible, manager.target(for: barID) == .automatic {
+        if mode.staysAtEdge, manager.target(for: barID) == .automatic {
             let pointer = NSEvent.mouseLocation
-            if let touched = NSScreen.screens.first(where: { isAtEdge(pointer, on: $0) }), touched != screen {
-                screen = touched
+            var wanted: NSScreen?
+            if let apple = appleDockToAlign {
+                // Mit dem Apple-Dock auf dessen Bildschirm.
+                wanted = apple.isAutoHidden
+                    ? visibility.isVisible ? nil : NSScreen.screens.first { apple.isAtEdge(pointer, screen: $0.frame) }
+                    : manager.appleDockScreen()
+            } else if !visibility.isVisible {
+                wanted = NSScreen.screens.first { isAtEdge(pointer, on: $0) }
+            }
+            if let wanted, wanted != screen {
+                screen = wanted
                 updateLayout()
+                if isShown { layoutPanel() }
             }
         }
         visibility.update(input(), now: now)
@@ -179,14 +189,28 @@ final class DockController {
 
     private var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
 
-    /// Berührt der Zeiger den Rand dort, wo diese Leiste erscheint?
+    /// Berührt der Zeiger den Rand dort, wo diese Leiste oder eine andere am selben Rand erscheint?
+    /// Leisten am selben Rand erscheinen gemeinsam.
     private func isAtEdge(_ point: CGPoint, on screen: NSScreen) -> Bool {
-        guard let placement = manager.placement(of: barID, on: screen) else { return false }
-        return DockGeometry.isAtEdge(
-            point, screen: screen.frame, position: position, span: placement.triggerSpan,
-            others: NSScreen.screens.map(\.frame),
-            excluding: position == .top ? manager.notchTriggerAreas() : []
-        )
+        let group = manager.edgeGroup(of: barID, on: screen)
+        guard !group.isEmpty else { return false }
+        let others = NSScreen.screens.map(\.frame)
+        let excluded = position == .top ? manager.notchTriggerAreas() : []
+        return group.contains {
+            DockGeometry.isAtEdge(
+                point, screen: screen.frame, position: position, span: $0.placement.triggerSpan,
+                others: others, excluding: excluded
+            )
+        }
+    }
+
+    /// Über dieser Leiste oder einer anderen desselben Rands, samt Streifen bis zum Rand.
+    private func isInKeepArea(_ point: CGPoint, on screen: NSScreen) -> Bool {
+        let excluded = position == .top ? manager.notchExpandedFrames() : []
+        let frames = [panelFrame(on: screen)] + manager.edgeGroup(of: barID, on: screen).map(\.frame)
+        return frames.contains {
+            DockGeometry.isInKeepArea(point, panel: $0, screen: screen.frame, position: position, excluding: excluded)
+        }
     }
 
     private func input() -> DockVisibility.Input {
@@ -194,36 +218,22 @@ final class DockController {
               let screen = screen ?? NSScreen.main
         else { return .init(isBlocked: true) }
         self.screen = screen
-        if mode == .floating {
-            guard let apple = appleDockToFollow else {
-                return .init(
-                    isHeld: !holds.isEmpty,
-                    isBlocked: manager.isFullScreen(screen, lifetime: 2),
-                    isPersistent: true
-                )
-            }
-            // Erscheint und verschwindet zusammen mit dem Apple-Dock.
-            let pointer = NSEvent.mouseLocation
-            let screens = NSScreen.screens.map(\.frame)
-            let atEdge = screens.contains { apple.isAtEdge(pointer, screen: $0) }
-            let overDock = visibility.isVisible && panelFrame(on: screen)
-                .insetBy(dx: -DockGeometry.keepTolerance, dy: -DockGeometry.keepTolerance)
-                .contains(pointer)
-            let overAppleDock = visibility.isVisible
-                && screens.contains { apple.isInStrip(pointer, screen: $0) }
-            return .init(
-                atEdge: atEdge,
-                inKeepArea: overDock || overAppleDock,
-                isHeld: !holds.isEmpty,
-                isBlocked: (atEdge || visibility.isVisible) && manager.isFullScreen(screen, lifetime: 2)
-            )
+        // Bleibt stehen, bis das Kürzel es ausblendet.
+        func persistent() -> DockVisibility.Input {
+            .init(isHeld: !holds.isEmpty, isBlocked: manager.isFullScreen(screen, lifetime: 2), isPersistent: true)
         }
+        if mode == .floating {
+            guard let apple = appleDockToFollow else { return persistent() }
+            return following(apple, on: screen)
+        }
+        if mode == .appleDock, let apple = appleDockToAlign {
+            // Wie das Apple-Dock: dauerhaft oder zusammen mit ihm.
+            return apple.isAutoHidden ? following(apple, on: screen) : persistent()
+        }
+        if mode == .edge, state.settings.alwaysVisible { return persistent() }
         let pointer = NSEvent.mouseLocation
         let atEdge = isAtEdge(pointer, on: screen)
-        let inKeepArea = visibility.isVisible && DockGeometry.isInKeepArea(
-            pointer, panel: panelFrame(on: screen), screen: screen.frame, position: position,
-            excluding: position == .top ? manager.notchExpandedFrames() : []
-        )
+        let inKeepArea = visibility.isVisible && isInKeepArea(pointer, on: screen)
         // Die Fensterliste nur abfragen, wenn es darauf ankommt.
         let needsCheck = atEdge || visibility.isVisible
         return .init(
@@ -234,6 +244,26 @@ final class DockController {
             showDelay: atEdge ? DockGeometry.showDelay(
                 at: pointer, screen: screen.frame, others: NSScreen.screens.map(\.frame), position: position
             ) : DockVisibility.showDelay
+        )
+    }
+
+    /// Erscheint und verschwindet zusammen mit dem ausgeblendeten Apple-Dock.
+    private func following(_ apple: AppleDockInfo, on screen: NSScreen) -> DockVisibility.Input {
+        let pointer = NSEvent.mouseLocation
+        let screens = NSScreen.screens.map(\.frame)
+        let atEdge = screens.contains { apple.isAtEdge(pointer, screen: $0) }
+        let overDock = visibility.isVisible && (mode.staysAtEdge
+            ? isInKeepArea(pointer, on: screen)
+            : panelFrame(on: screen)
+                .insetBy(dx: -DockGeometry.keepTolerance, dy: -DockGeometry.keepTolerance)
+                .contains(pointer))
+        let overAppleDock = visibility.isVisible
+            && screens.contains { apple.isInStrip(pointer, screen: $0) }
+        return .init(
+            atEdge: atEdge,
+            inKeepArea: overDock || overAppleDock,
+            isHeld: !holds.isEmpty,
+            isBlocked: (atEdge || visibility.isVisible) && manager.isFullScreen(screen, lifetime: 2)
         )
     }
 
@@ -317,10 +347,16 @@ final class DockController {
         return info
     }
 
-    /// Das dauerhaft stehende, schwebende Dock dürfen andere Fenster überdecken. Was nur kurz
-    /// erscheint, bleibt darüber.
+    /// Im Modus „Am Apple-Dock“ das Apple-Dock, an dem sich die Leiste ausrichtet. Ist es
+    /// unterdrückt, verhält sie sich wie am Rand.
+    private var appleDockToAlign: AppleDockInfo? {
+        mode == .appleDock ? manager.appleDockToAlign : nil
+    }
+
+    /// Das dauerhaft stehende, schwebende Dock dürfen andere Fenster überdecken. Was am Rand steht
+    /// oder nur kurz erscheint, bleibt darüber.
     private func updateLevel() {
-        let staysOnTop = mode == .edge || appleDockToFollow != nil
+        let staysOnTop = mode.staysAtEdge || appleDockToFollow != nil
         if panel.staysOnTop != staysOnTop { panel.staysOnTop = staysOnTop }
     }
 

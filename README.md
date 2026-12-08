@@ -79,7 +79,7 @@ login, turn it on under **Settings → General**.
 | Tab | Contents |
 |---|---|
 | General | Dock on/off, start at login, keyboard shortcuts |
-| Dock | Mode (on a screen edge with a choice of edge, or floating with horizontal/vertical orientation), size, maximum length, running apps, names under icons |
+| Dock | Mode (on a screen edge with a choice of edge and “Always show”, floating with horizontal/vertical orientation, or aligned with the Apple Dock), size, maximum length, running apps, names under icons |
 | Appearance | Appearance, widget design, backgrounds, palettes, presets, desktop picture |
 | Apple Dock | Behavior of the Apple Dock, adopt apps |
 | Music | Connect players, full-screen player, glow edge |

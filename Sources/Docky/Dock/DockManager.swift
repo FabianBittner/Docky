@@ -134,6 +134,7 @@ final class DockManager {
         syncControllers()
         registerHotKeys()
         appleDock?.update()
+        alignWithAppleDock()
         model.widgets.clipboard.apply(settings.clipboard)
         model.widgets.wallpaper.apply(settings.wallpaper)
         // Das Kürzel gilt, sobald der Verlauf läuft oder in einer Leiste liegt.
@@ -363,9 +364,46 @@ final class DockManager {
 
     /// Der Platz einer Leiste auf einem Bildschirm; `nil`, wenn sie dort nicht erscheint.
     func placement(of bar: DockBar.ID, on screen: NSScreen) -> BarArrangement.Placement? {
-        guard let index = NSScreen.screens.firstIndex(of: screen) else { return nil }
+        arrangement(on: screen)[bar]
+    }
+
+    /// Die Leisten am selben Rand erscheinen gemeinsam: deren Plätze und Fensterrahmen.
+    func edgeGroup(of bar: DockBar.ID, on screen: NSScreen) -> [(placement: BarArrangement.Placement, frame: CGRect)] {
+        let result = arrangement(on: screen)
+        return BarArrangement.edgeGroup(of: bar, in: result).compactMap { id in
+            guard let placement = result[id], let member = controller(id) else { return nil }
+            return (placement, placement.fit(member.state.size))
+        }
+    }
+
+    /// Das Apple-Dock, an dem sich Leisten im Modus „Am Apple-Dock“ ausrichten; `nil`, wenn es
+    /// unterdrückt ist oder nichts darüber bekannt ist.
+    var appleDockToAlign: AppleDockInfo? {
+        guard model.document.settings.appleDock != .suppressed else { return nil }
+        return appleDock?.info
+    }
+
+    /// Der Bildschirm des dauerhaft eingeblendeten Apple-Docks: macOS zieht es dort vom sichtbaren
+    /// Bereich ab.
+    func appleDockScreen() -> NSScreen? {
+        guard let info = appleDockToAlign, !info.isAutoHidden else { return nil }
+        return NSScreen.screens.first {
+            info.reserved(at: info.edge, screen: $0.frame, visible: $0.visibleFrame, isSuppressed: false) > 0
+        }
+    }
+
+    /// Leisten im Modus „Am Apple-Dock“ stehen an dessen Seite.
+    private func alignWithAppleDock() {
+        guard let edge = appleDockToAlign?.edge else { return }
+        for bar in model.document.bars where bar.settings.mode == .appleDock && bar.settings.position != edge {
+            model.document.updateBar(id: bar.id) { $0.settings.position = edge }
+        }
+    }
+
+    private func arrangement(on screen: NSScreen) -> [UUID: BarArrangement.Placement] {
+        guard let index = NSScreen.screens.firstIndex(of: screen) else { return [:] }
         let description = description(of: screen)
-        if let cached = arrangements[index], cached.screen == description { return cached.result[bar] }
+        if let cached = arrangements[index], cached.screen == description { return cached.result }
         // Auch ausgeblendete Leisten behalten ihren Platz.
         let items: [BarArrangement.Item] = controllers.compactMap { controller in
             guard target(for: controller.barID).includes(index), let own = controller.state.bar
@@ -373,20 +411,21 @@ final class DockManager {
             let settings = own.settings
             let demand = controller.state.demand(on: layoutSize(of: screen))
             // Am Rand dem Apple-Dock ausweichen.
-            let reserved = settings.mode == .edge ? appleDock?.info.reserved(
+            let reserved = settings.mode.staysAtEdge ? appleDock?.info.reserved(
                 at: settings.position, screen: screen.frame, visible: screen.visibleFrame,
                 isSuppressed: model.document.settings.appleDock == .suppressed
             ) ?? 0 : 0
             return BarArrangement.Item(
                 id: own.id, mode: settings.mode, position: settings.position,
-                alignment: settings.alignment, length: demand.length, minLength: demand.minLength,
+                // Mittig wie das Apple-Dock.
+                alignment: settings.mode == .appleDock ? .center : settings.alignment, length: demand.length, minLength: demand.minLength,
                 thickness: demand.thickness, margin: settings.bottomMargin, reserved: reserved,
                 anchor: settings.floatingPositions[screen.identifier]
             )
         }
         let result = BarArrangement.arrange(items, on: description)
         arrangements[index] = (description, result)
-        return result[bar]
+        return result
     }
 
     /// Größen haben sich geändert: neu anordnen.
@@ -678,6 +717,7 @@ final class DockManager {
 
     private func screensChanged() {
         appleDock?.refreshInfo()
+        alignWithAppleDock()
         fullScreenCache = [:]
         for controller in controllers { controller.abortDrag() }
         folders.close()
@@ -690,6 +730,7 @@ final class DockManager {
     private func spaceChanged() {
         runningAppsMonitor.refresh()
         appleDock?.refreshInfo()
+        alignWithAppleDock()
         relayout()
         fullScreenCache = [:]
         evaluate()

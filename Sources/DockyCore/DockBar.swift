@@ -78,12 +78,15 @@ public struct DockBarSettings: Codable, Equatable, Sendable {
     public var alignment: BarAlignment
     /// Gilt nur mit festem `screen`.
     public var missingScreen: MissingScreenPolicy
+    /// Im Modus „Rand“ dauerhaft zu sehen statt nur am Rand.
+    public var alwaysVisible: Bool
 
     /// `enabled` behält in der Datei seinen bisherigen Namen.
     private enum CodingKeys: String, CodingKey {
         case enabled = "dockEnabled"
         case position, iconSize, maxLength, bottomMargin, autoFit, showLabels, mode
         case floatingPositions, floatingScreen, hotKey, hotKeyEnabled, screen, appearance, alignment, missingScreen
+        case alwaysVisible
     }
 
     public init(
@@ -102,7 +105,8 @@ public struct DockBarSettings: Codable, Equatable, Sendable {
         screen: String? = nil,
         appearance: BarAppearance? = nil,
         alignment: BarAlignment = .center,
-        missingScreen: MissingScreenPolicy = .fallback
+        missingScreen: MissingScreenPolicy = .fallback,
+        alwaysVisible: Bool = false
     ) {
         self.enabled = enabled
         self.position = position
@@ -120,6 +124,7 @@ public struct DockBarSettings: Codable, Equatable, Sendable {
         self.appearance = appearance
         self.alignment = alignment
         self.missingScreen = missingScreen
+        self.alwaysVisible = alwaysVisible
     }
 
     /// Fehlende oder unbrauchbare Felder (z. B. eine unbekannte Position) fallen auf die Defaults zurück.
@@ -143,7 +148,8 @@ public struct DockBarSettings: Codable, Equatable, Sendable {
             screen: container.tolerant(.screen, defaults.screen),
             appearance: container.tolerant(.appearance, defaults.appearance),
             alignment: container.tolerant(.alignment, defaults.alignment),
-            missingScreen: container.tolerant(.missingScreen, defaults.missingScreen)
+            missingScreen: container.tolerant(.missingScreen, defaults.missingScreen),
+            alwaysVisible: container.tolerant(.alwaysVisible, defaults.alwaysVisible)
         )
     }
 
@@ -157,7 +163,8 @@ public struct DockBarSettings: Codable, Equatable, Sendable {
             hotKeyEnabled: false,
             mode: template.mode,
             screen: screen,
-            alignment: template.alignment
+            alignment: template.alignment,
+            alwaysVisible: template.alwaysVisible
         )
         if template.mode == .floating, let anchor {
             settings.floatingPositions[screen] = anchor

@@ -3,8 +3,9 @@ import Foundation
 
 /// Verteilt die Leisten eines Bildschirms, ohne dass sie sich überlappen.
 ///
-/// Das Ergebnis hängt nur von der Eingabe ab, nicht davon, welche Leiste gerade zu sehen ist.
-/// Bei Konflikten hat die frühere Leiste im Dokument Vorrang.
+/// Leisten am selben Rand stehen in der Reihenfolge des Dokuments vom Rand nach innen
+/// gestapelt, je Leiste eine Reihe. Das Ergebnis hängt nur von der Eingabe ab, nicht davon, welche
+/// Leiste gerade zu sehen ist. Bei Konflikten hat die frühere Leiste im Dokument Vorrang.
 public enum BarArrangement {
     /// Abstand zwischen zwei Leisten.
     public static let spacing: CGFloat = 8
@@ -93,7 +94,7 @@ public enum BarArrangement {
             var origin = CGPoint(
                 x: (frame.midX - size.width / 2).rounded(), y: (frame.midY - size.height / 2).rounded()
             )
-            if mode == .edge {
+            if mode.staysAtEdge {
                 switch position {
                 case .bottom: origin.y = frame.minY
                 case .top: origin.y = frame.maxY - size.height
@@ -124,7 +125,7 @@ public enum BarArrangement {
     ///   diesem Bildschirm erscheinen können, ob sie gerade zu sehen sind oder nicht.
     public static func arrange(_ items: [Item], on screen: Screen) -> [UUID: Placement] {
         var result: [UUID: Placement] = [:]
-        let edgeItems = items.filter { $0.mode == .edge }
+        let edgeItems = items.filter(\.mode.staysAtEdge)
         // Der Rand der frühesten Leiste wird zuerst belegt.
         var edges: [DockPosition] = []
         for item in edgeItems where !edges.contains(item.position) { edges.append(item.position) }
@@ -151,6 +152,15 @@ public enum BarArrangement {
             )
         }
         return result
+    }
+
+    /// Die Leisten, die zusammen mit `id` erscheinen: alle am selben Rand, sie eingeschlossen.
+    /// Schwebende stehen für sich.
+    public static func edgeGroup(of id: UUID, in result: [UUID: Placement]) -> [UUID] {
+        guard let own = result[id], own.mode.staysAtEdge else { return result[id] == nil ? [] : [id] }
+        return result.filter { $0.value.mode.staysAtEdge && $0.value.position == own.position }
+            .map(\.key)
+            .sorted { $0.uuidString < $1.uuidString }
     }
 
     // MARK: - Ränder
@@ -219,7 +229,7 @@ public enum BarArrangement {
                 )
             }
 
-            var row = [first]
+            let row = [first]
             var range = free(depth(row).near, depth(row).far)
             if range.high - range.low - insets(row) < first.minLength {
                 let near = depth(row).near
@@ -230,16 +240,6 @@ public enum BarArrangement {
                 }
                 // Nirgends Platz: ohne Rücksicht auf Hindernisse, aber im Bildschirm.
                 range = (along.low, along.high, true)
-            } else {
-                for item in queue.dropFirst() {
-                    let candidate = row + [item]
-                    let space = free(depth(candidate).near, depth(candidate).far)
-                    let needed = candidate.reduce(0) { $0 + $1.minLength }
-                        + spacing * CGFloat(candidate.count - 1) + insets(candidate)
-                    guard needed <= space.high - space.low else { break }
-                    row = candidate
-                    range = space
-                }
             }
 
             place(
@@ -313,7 +313,7 @@ public enum BarArrangement {
                     frame.origin.x = max(min(frame.minX, screen.frame.maxX - frame.width), screen.frame.minX)
                 }
                 result[item.id] = Placement(
-                    frame: frame, maxLength: length, mode: .edge, position: edge, alignment: item.alignment
+                    frame: frame, maxLength: length, mode: item.mode, position: edge, alignment: item.alignment
                 )
             }
         }

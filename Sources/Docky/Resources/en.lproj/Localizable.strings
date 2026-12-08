@@ -87,6 +87,11 @@
 "dock.mode" = "Mode";
 "dock.mode.edge" = "At screen edge";
 "dock.mode.floating" = "Floating";
+"dock.mode.appleDock" = "Align with Apple Dock";
+"dock.mode.appleDock.hint" = "The bar sits above or next to the Apple Dock, on its side. It is visible whenever the Apple Dock is and shows and hides along with it.";
+"dock.mode.appleDock.suppressed" = "The Apple Dock is suppressed, so the bar appears at the screen edge instead.";
+"dock.alwaysVisible" = "Always show";
+"dock.alwaysVisible.hint" = "The bar stays on screen instead of appearing only at the edge. The keyboard shortcut hides and shows it.";
 "dock.handle" = "Move dock";
 
 "tab.appleDock" = "Apple Dock";

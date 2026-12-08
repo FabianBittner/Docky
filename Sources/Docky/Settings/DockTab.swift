@@ -28,8 +28,16 @@ struct DockTab: View {
                 Picker(selection: binding(bar.id, \.mode)) {
                     Text("dock.mode.edge", bundle: .docky).tag(DockMode.edge)
                     Text("dock.mode.floating", bundle: .docky).tag(DockMode.floating)
+                    Text("dock.mode.appleDock", bundle: .docky).tag(DockMode.appleDock)
                 } label: {
                     Text("dock.mode", bundle: .docky)
+                }
+
+                if settings.mode == .edge {
+                    Toggle(isOn: binding(bar.id, \.alwaysVisible)) {
+                        Text("dock.alwaysVisible", bundle: .docky)
+                        Text("dock.alwaysVisible.hint", bundle: .docky)
+                    }
                 }
 
                 positionPicker(bar.id, settings: settings)
@@ -47,7 +55,7 @@ struct DockTab: View {
 
                 screenSettings(bar, revision: state.screenRevision)
 
-                if settings.mode == .edge {
+                if settings.mode.staysAtEdge {
                     LabeledContent {
                         HStack {
                             Slider(value: rounded(bar.id, \.bottomMargin), in: DockBarSettings.bottomMarginRange) {
@@ -343,8 +351,20 @@ struct DockTab: View {
     }
 
     /// Am Rand: Unten, Links, Rechts (und Oben). Schwebend nur die Ausrichtung; der gespeicherte Wert
-    /// bleibt beim Moduswechsel erhalten.
+    /// bleibt beim Moduswechsel erhalten. Am Apple-Dock gibt dieses die Seite vor.
     @ViewBuilder private func positionPicker(_ id: DockBar.ID, settings: DockBarSettings) -> some View {
+        if settings.mode == .appleDock {
+            Text("dock.mode.appleDock.hint", bundle: .docky).font(.caption).foregroundStyle(.secondary)
+            if model.document.settings.appleDock == .suppressed {
+                Text("dock.mode.appleDock.suppressed", bundle: .docky)
+                    .font(.caption).foregroundStyle(.orange)
+            }
+        } else {
+            edgePicker(id, settings: settings)
+        }
+    }
+
+    @ViewBuilder private func edgePicker(_ id: DockBar.ID, settings: DockBarSettings) -> some View {
         if settings.mode == .floating {
             let position = binding(id, \.position)
             Picker(selection: Binding(

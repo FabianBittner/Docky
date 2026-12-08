@@ -310,6 +310,24 @@ import Testing
         #expect(settings.missingScreen == .fallback)
     }
 
+    @Test func alwaysVisibleAndAppleDockModeSurviveSaving() throws {
+        let settings = DockBarSettings(mode: .appleDock, alwaysVisible: true)
+        let document = DockyDocument(bars: [DockBar(settings: settings)])
+        try DocumentStore(fileURL: fileURL).save(document)
+        let loaded = DocumentStore(fileURL: fileURL).load().document
+        #expect(loaded.primaryBar.settings.alwaysVisible)
+        #expect(loaded.primaryBar.settings.mode == .appleDock)
+        #expect(DockBarSettings.newBar(like: settings, screen: "A", anchor: nil).alwaysVisible)
+    }
+
+    @Test func missingOrUnknownAlwaysVisibleIsOff() throws {
+        let missing = try decode(#"{"schemaVersion": 5, "bars": [{"settings": {"mode": "edge"}}]}"#)
+        #expect(!missing.primaryBar.settings.alwaysVisible)
+        let unknown = try decode(#"{"schemaVersion": 5, "bars": [{"settings": {"alwaysVisible": "ja", "mode": "neu"}}]}"#)
+        #expect(!unknown.primaryBar.settings.alwaysVisible)
+        #expect(unknown.primaryBar.settings.mode == .edge)
+    }
+
     @Test func duplicateBarIDsAreReplaced() throws {
         let id = "00000000-0000-0000-0000-00000000000A"
         let document = try decode("""
