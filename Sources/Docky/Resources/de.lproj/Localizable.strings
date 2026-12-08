@@ -87,6 +87,11 @@
 "dock.mode" = "Modus";
 "dock.mode.edge" = "Am Bildschirmrand";
 "dock.mode.floating" = "Frei schwebend";
+"dock.mode.appleDock" = "Am Apple-Dock ausrichten";
+"dock.mode.appleDock.hint" = "Die Leiste steht über bzw. neben dem Apple-Dock auf dessen Seite. Sie ist zu sehen, solange das Apple-Dock zu sehen ist, und blendet sich mit ihm ein und aus.";
+"dock.mode.appleDock.suppressed" = "Das Apple-Dock ist unterdrückt. Die Leiste blendet sich deshalb wie am Bildschirmrand ein.";
+"dock.alwaysVisible" = "Immer zeigen";
+"dock.alwaysVisible.hint" = "Die Leiste bleibt stehen, statt sich erst am Rand einzublenden. Das Tastenkürzel blendet sie aus und wieder ein.";
 "dock.handle" = "Dock verschieben";
 
 "tab.appleDock" = "Apple-Dock";

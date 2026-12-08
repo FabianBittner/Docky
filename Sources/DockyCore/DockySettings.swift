@@ -39,6 +39,11 @@ public enum DockMode: String, Codable, CaseIterable, Sendable {
     case edge
     /// Steht frei auf dem Bildschirm.
     case floating
+    /// Steht am Rand des Apple-Docks, über oder neben ihm, und erscheint mit ihm.
+    case appleDock
+
+    /// Steht am Bildschirmrand und wird dort angeordnet.
+    public var staysAtEdge: Bool { self != .floating }
 }
 
 /// Farbwelt von Dock und Fenstern darüber.

@@ -80,43 +80,57 @@ import Testing
     @Test func alignmentsSitAtStartMiddleAndEnd() {
         let horizontal = frames([item(1, .bottom, .end), item(2, .bottom, .start), item(3)])
         #expect(horizontal.map(\.minX) == [1192, 8, 600])
-        #expect(horizontal.allSatisfy { $0.minY == 8 })
+        #expect(horizontal.map(\.minY) == [8, 86, 164])
         // Anfang ist senkrecht oben.
         let vertical = frames([
             item(1, .left, .start, length: 200), item(2, .left, .center, length: 200),
             item(3, .left, .end, length: 200),
         ])
         #expect(vertical.map(\.maxY) == [967, 588, 208])
+        #expect(vertical.map(\.minX) == [8, 86, 164])
     }
 
+    /// Am selben Rand übereinander (oben, unten) oder nebeneinander (links, rechts), die erste
+    /// Leiste der Einstellungen am Rand.
     @Test(arguments: DockPosition.allCases, BarAlignment.allCases)
-    func sameAlignmentStandsSideBySideInDocumentOrder(position: DockPosition, alignment: BarAlignment) {
+    func sameEdgeStacksInDocumentOrder(position: DockPosition, alignment: BarAlignment) {
         let items = (1...3).map { item(UInt8($0), position, alignment, length: 200) }
         let result = frames(items)
         #expect(!overlap(result))
-        if position.isHorizontal {
-            #expect(result[0].minX < result[1].minX && result[1].minX < result[2].minX)
-            #expect(Set(result.map(\.minY)).count == 1)
-        } else {
-            #expect(result[0].minY > result[1].minY && result[1].minY > result[2].minY)
-            #expect(Set(result.map(\.minX)).count == 1)
+        switch position {
+        case .bottom: #expect(result[0].minY == 8 && result[1].minY == result[0].maxY + 8 && result[2].minY == result[1].maxY + 8)
+        case .top: #expect(result[1].maxY == result[0].minY - 8 && result[2].maxY == result[1].minY - 8)
+        case .left: #expect(result[0].minX == 8 && result[1].minX == result[0].maxX + 8 && result[2].minX == result[1].maxX + 8)
+        case .right: #expect(result[1].maxX == result[0].minX - 8 && result[2].maxX == result[1].minX - 8)
         }
+        let along = position.isHorizontal ? result.map(\.minX) : result.map(\.minY)
+        #expect(Set(along).count == 1)
     }
 
-    @Test func centerMakesRoomForTheEnds() {
-        let result = frames([item(1, .bottom, .start, length: 700), item(2, length: 500), item(3, .bottom, .end)])
-        #expect(!overlap(result))
-        #expect(result[1].minX == result[0].maxX + 8)
-    }
-
-    @Test func longBarsAreShortenedFirst() {
+    @Test func stackedBarsKeepTheirLength() {
         let items = [item(1, length: 1400), item(2, length: 300), item(3, length: 1400)]
         let result = BarArrangement.arrange(items, on: screen)
-        let lengths = items.map { result[$0.id]!.maxLength }
-        #expect(lengths[1] == 300)
-        #expect(abs(lengths[0] - lengths[2]) <= 1)
-        #expect(lengths.reduce(0, +) + 16 == 1600)
+        #expect(items.map { result[$0.id]!.maxLength } == [1400, 300, 1400])
         #expect(!overlap(frames(items)))
+    }
+
+    @Test func appleDockModeStacksWithEdgeBars() {
+        let items = [item(1), item(2, mode: .appleDock)]
+        let result = BarArrangement.arrange(items, on: screen)
+        #expect(result[items[1].id]?.frame.minY == result[items[0].id]!.frame.maxY + 8)
+        #expect(result[items[1].id]?.mode == .appleDock)
+        let size = CGSize(width: 300, height: 50)
+        #expect(result[items[1].id]?.fit(size).minY == result[items[1].id]?.frame.minY)
+    }
+
+    @Test func edgeGroupHoldsBarsOfTheSameEdge() {
+        let items = [item(1), item(2, .left), item(3, mode: .appleDock), item(4, mode: .floating)]
+        let result = BarArrangement.arrange(items, on: screen)
+        let ids = items.map(\.id)
+        #expect(Set(BarArrangement.edgeGroup(of: ids[0], in: result)) == [ids[0], ids[2]])
+        #expect(BarArrangement.edgeGroup(of: ids[1], in: result) == [ids[1]])
+        #expect(BarArrangement.edgeGroup(of: ids[3], in: result) == [ids[3]])
+        #expect(BarArrangement.edgeGroup(of: UUID(), in: result).isEmpty)
     }
 
     @Test(arguments: DockPosition.allCases)
@@ -126,8 +140,8 @@ import Testing
         #expect(!overlap(result))
         #expect(result.allSatisfy { screen.frame.contains($0) })
         switch position {
-        case .bottom: #expect(result[2].minY == result[0].maxY + 8)
-        case .top: #expect(result[2].maxY == result[0].minY - 8)
+        case .bottom: #expect(result[1].minY == result[0].maxY + 8)
+        case .top: #expect(result[1].maxY == result[0].minY - 8)
         case .left: #expect(result[1].minX == result[0].maxX + 8)
         case .right: #expect(result[1].maxX == result[0].minX - 8)
         }
