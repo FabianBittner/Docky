@@ -25,6 +25,16 @@ extension DockContainerView {
             menu.addItem(.separator())
         }
 
+        // Ausgeblendete Widgets bleiben so erreichbar.
+        if !state.hiddenItems.isEmpty {
+            for item in state.hiddenItems {
+                menu.addItem(ActionMenuItem("menu.editHiddenBattery") { [weak self] in
+                    self?.onEditWidget?(item.id)
+                })
+            }
+            menu.addItem(.separator())
+        }
+
         menu.addItem(ActionMenuItem("menu.addApp") { AppActions.chooseApps(for: model, bar: bar, at: index) })
         menu.addItem(ActionMenuItem("menu.addFolder") { AppActions.chooseFolders(for: model, bar: bar, at: index) })
         menu.addItem(ActionMenuItem("menu.newAppFolder") {
@@ -184,7 +194,7 @@ extension DockContainerView {
     private func systemItemsMenu(at index: Int) -> NSMenuItem {
         let state = state
         // Doppelte zählen nur innerhalb dieser Leiste.
-        let items = state.items
+        let items = state.allItems
         let submenu = NSMenu()
         let finderPath = "/System/Library/CoreServices/Finder.app"
         let hasFinder = items.contains {

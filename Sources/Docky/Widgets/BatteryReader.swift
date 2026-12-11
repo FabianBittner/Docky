@@ -146,6 +146,17 @@ enum BatteryReader {
         }
     }
 
+    /// Akkustände verbundener Bluetooth-Geräte aus `system_profiler`. Nur bei erteilter Freigabe
+    /// aufrufen.
+    static func profiledDevices() async -> [BatteryDevice] {
+        let command = Command(
+            executable: "/usr/sbin/system_profiler", arguments: ["SPBluetoothDataType", "-json"],
+            timeout: .seconds(15)
+        )
+        guard let result = try? await ProcessCommandRunner().run(command), result.status == 0 else { return [] }
+        return BluetoothProfile.devices(json: Data(result.output.utf8))
+    }
+
     /// Verbundene Bluetooth-Geräte, ohne Akkustand: Dafür hat IOBluetooth keine öffentliche
     /// Angabe. Ohne Freigabe fragt macOS beim ersten Aufruf, deshalb nur auf Wunsch aufrufen oder
     /// wenn `bluetoothAccess` schon `.granted` ist.

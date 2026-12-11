@@ -54,7 +54,24 @@ final class DockState {
     /// Eine entfernte Leiste ist leer.
     var bar: DockBar? { model.document.bar(id: barID) }
     var settings: DockBarSettings { bar?.settings ?? DockBarSettings() }
-    var items: [DockItem] { bar?.items ?? [] }
+    var allItems: [DockItem] { bar?.items ?? [] }
+    /// Die Einträge, die gerade zu sehen sind.
+    var items: [DockItem] { allItems.filter { !isHidden($0) } }
+    var hiddenItems: [DockItem] { allItems.filter(isHidden) }
+
+    /// Ein Akku-Widget ohne verbundenes Gerät verschwindet.
+    private func isHidden(_ item: DockItem) -> Bool {
+        guard case let .widget(.battery(options)) = item.kind else { return false }
+        return options.hidesInDock(widgets.battery.devices)
+    }
+
+    /// Platz in der gespeicherten Liste zum sichtbaren `index`.
+    private func storedIndex(_ index: Int, without dragged: DockItem.ID? = nil) -> Int {
+        HiddenItems.storedIndex(
+            forVisible: index, in: allItems.map(\.id).filter { $0 != dragged },
+            hidden: Set(hiddenItems.map(\.id))
+        )
+    }
 
     /// Ändert diese Leiste.
     func updateBar(_ change: (inout DockBar) -> Void) {
@@ -114,7 +131,11 @@ final class DockState {
     func refresh() {
         guard isVisible else { return }
         refreshTiles()
-        widgets.tick(entries.compactMap(\.widget), consumer: .bar(barID))
+        // Auch ausgeblendete Widgets melden Bedarf, sonst kämen sie nie wieder.
+        widgets.tick(
+            allItems.compactMap { if case let .widget(widget) = $0.kind { widget } else { nil } },
+            consumer: .bar(barID)
+        )
     }
 
     func refreshTiles() {
@@ -195,6 +216,11 @@ final class DockState {
 
     /// Stelle unter den gespeicherten Einträgen, an der etwas bei `position` eingefügt würde.
     func insertionIndex(at position: CGFloat) -> Int {
+        storedIndex(visibleInsertionIndex(at: position))
+    }
+
+    /// Dieselbe Stelle unter den sichtbaren Einträgen, für die Markierung.
+    func visibleInsertionIndex(at position: CGFloat) -> Int {
         min(layout.insertionIndex(at: contentPosition(position)), items.count)
     }
 
@@ -254,7 +280,8 @@ final class DockState {
             if let target = drag.mergeTarget, let item = items.first(where: { $0.id == drag.id }) {
                 updateBar { $0.merge([item], into: target, folderName: AppActions.newFolderName) }
             } else {
-                updateBar { $0.moveItem(drag.id, to: drag.index) }
+                let index = storedIndex(drag.index, without: drag.id)
+                updateBar { $0.moveItem(drag.id, to: index) }
             }
         }
         relayout()

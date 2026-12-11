@@ -763,7 +763,12 @@
 "battery.bluetooth.allow" = "Allow Bluetooth access";
 "battery.bluetooth.denied" = "No access to Bluetooth. Allow it in System Settings under Privacy & Security → Bluetooth.";
 "battery.bluetooth.unavailable" = "Bluetooth is only available in the built app.";
-"battery.bluetooth.hint" = "macOS reports no battery level for these devices; without another source they show “no data”.";
+"battery.bluetooth.hint" = "Levels of Bluetooth mice, keyboards and headsets only appear with this access. A device that reports no level shows “no data”.";
+"battery.devices" = "Devices";
+"battery.devices.all" = "All devices";
+"battery.notConnected" = "not connected";
+"battery.devices.hint" = "If none of the selected devices is connected, the widget disappears from the dock. Several battery widgets can each show a different device.";
+"menu.editHiddenBattery" = "Edit hidden battery widget";
 "battery.thresholds" = "Warning thresholds";
 "battery.thresholds.hint" = "The thresholds also apply to the notices in the notch. The Mac only warns without a power adapter.";
 "dock.edge" = "Edge";

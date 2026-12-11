@@ -85,6 +85,10 @@ final class DockManager {
         }
         runningAppsMonitor.start()
         model.widgets.music.onChange = { [weak self] in self?.widgetsChanged() }
+        // Erst im nächsten Durchlauf: Gemessen wird auch mitten in einem Neuaufbau der Leisten.
+        model.widgets.battery.onChange = { [weak self] in
+            DispatchQueue.main.async { self?.widgetsChanged() }
+        }
 
         clipboardHotKey.onPress = { [weak self] in self?.showClipboard() }
         allBarsHotKey.onPress = { [weak self] in self?.toggleAll() }
@@ -300,7 +304,8 @@ final class DockManager {
         if let current = dragTarget, current.bar != target.barID { clearDragTarget() }
         target.setHold(Self.dragHold, true)
         let index = target.state.insertionIndex(at: target.alongPosition(ofScreenPoint: pointer))
-        if target.state.incoming != index { target.state.incoming = index }
+        let marker = target.state.visibleInsertionIndex(at: target.alongPosition(ofScreenPoint: pointer))
+        if target.state.incoming != marker { target.state.incoming = marker }
         dragTarget = DragTarget(bar: target.barID, source: source.barID, item: itemID, index: index)
     }
 
