@@ -388,3 +388,49 @@ private let start = Date(timeIntervalSinceReferenceDate: 800_000_000)
         #expect(history.samples(for: "a") == [.init(date: start, percent: 70)])
     }
 }
+
+@Suite struct BatterySelectionTests {
+    private let mac = BatteryDevice(id: BatteryDevice.macID, name: "Mac", kind: .mac, percent: 80)
+    private let mouse = BatteryDevice(id: "aabbccddee01", name: "Mouse", kind: .mouse, percent: 40)
+
+    @Test func selectionFiltersAndHidesWhenDisconnected() {
+        let options = BatteryOptions(selection: [BatteryChoice(mouse)])
+        #expect(options.visible([mac, mouse]) == [mouse])
+        #expect(!options.hidesInDock(nil))
+        #expect(!options.hidesInDock([mac, mouse]))
+        #expect(options.hidesInDock([mac]))
+        #expect(!BatteryOptions().hidesInDock([]))
+        #expect(options.wantsBluetooth)
+        #expect(!BatteryOptions(selection: [BatteryChoice(mac)]).wantsBluetooth)
+    }
+
+    @Test func selectionSurvivesCodingWithoutAddress() throws {
+        let options = BatteryOptions(selection: [BatteryChoice(mouse)])
+        let data = try JSONEncoder().encode(options)
+        #expect(!String(decoding: data, as: UTF8.self).contains("aabbccddee01"))
+        #expect(try JSONDecoder().decode(BatteryOptions.self, from: data) == options)
+    }
+
+    @Test func profileReadsConnectedDevices() {
+        let json = """
+        {"SPBluetoothDataType":[{"device_connected":[
+          {"MX Ergo S":{"device_address":"AA:BB:CC:DD:EE:01","device_minorType":"Mouse","device_batteryLevelMain":"55%"}},
+          {"Buds":{"device_address":"AA:BB:CC:DD:EE:02","device_minorType":"Headset",
+            "device_batteryLevelLeft":"70%","device_batteryLevelRight":"60%","device_batteryLevelCase":"10%"}},
+          {"Phone":{"device_address":"AA:BB:CC:DD:EE:03"}}
+        ],"device_not_connected":[{"Old":{"device_address":"AA:BB:CC:DD:EE:04","device_minorType":"Mouse"}}]}]}
+        """
+        let devices = BluetoothProfile.devices(json: Data(json.utf8))
+        #expect(devices.map(\.name) == ["MX Ergo S", "Buds"])
+        #expect(devices.map(\.percent) == [55, 60])
+        #expect(devices.map(\.kind) == [.mouse, .headphones])
+        #expect(devices.first?.id == "aabbccddee01")
+    }
+
+    @Test func hiddenItemsKeepTheirPlaces() {
+        let all = ["a", "x", "b"]
+        #expect(HiddenItems.storedIndex(forVisible: 0, in: all, hidden: ["x"]) == 0)
+        #expect(HiddenItems.storedIndex(forVisible: 1, in: all, hidden: ["x"]) == 2)
+        #expect(HiddenItems.storedIndex(forVisible: 2, in: all, hidden: ["x"]) == 3)
+    }
+}

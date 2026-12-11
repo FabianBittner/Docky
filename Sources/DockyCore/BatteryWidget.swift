@@ -1,4 +1,5 @@
 import CoreGraphics
+import CryptoKit
 import Foundation
 
 public enum BatteryStyle: String, Codable, CaseIterable, Sendable {
@@ -8,29 +9,71 @@ public enum BatteryStyle: String, Codable, CaseIterable, Sendable {
     public var widthFactor: CGFloat { self == .small ? 1 : 2.6 }
 }
 
+/// Ein ausgewähltes Gerät. Gespeichert wird nur ein Hashwert der Kennung, nie Adresse oder
+/// Seriennummer; Name und Art bleiben, damit es auch ohne Verbindung in der Liste steht.
+public struct BatteryChoice: Codable, Equatable, Hashable, Sendable {
+    public var key: String
+    public var name: String
+    public var kind: BatteryDeviceKind
+
+    public init(_ device: BatteryDevice) {
+        key = Self.key(device.id)
+        name = device.name
+        kind = device.kind
+    }
+
+    public static func key(_ id: String) -> String {
+        guard id != BatteryDevice.macID else { return id }
+        return SHA256.hash(data: Data(id.utf8)).prefix(12).map { String(format: "%02x", $0) }.joined()
+    }
+}
+
 public struct BatteryOptions: Codable, Equatable, Sendable {
     public var style: BatteryStyle
     /// Auch verbundene Bluetooth-Geräte zeigen, die keinen Akkustand angeben. Braucht eine Freigabe.
     public var showsBluetooth: Bool
 
-    public init(style: BatteryStyle = .small, showsBluetooth: Bool = false) {
+    /// Die gewählten Geräte; `nil` zeigt alle.
+    public var selection: [BatteryChoice]?
+
+    public init(style: BatteryStyle = .small, showsBluetooth: Bool = false, selection: [BatteryChoice]? = nil) {
         self.style = style
         self.showsBluetooth = showsBluetooth
+        self.selection = selection
     }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = BatteryOptions()
-        self.init(style: c.tolerant(.style, d.style), showsBluetooth: c.tolerant(.showsBluetooth, d.showsBluetooth))
+        self.init(
+            style: c.tolerant(.style, d.style), showsBluetooth: c.tolerant(.showsBluetooth, d.showsBluetooth),
+            selection: c.tolerant(.selection, d.selection)
+        )
     }
 
     /// Die Geräte, die dieses Widget zeigt, in der Reihenfolge der Anzeige.
     public func visible(_ devices: [BatteryDevice]) -> [BatteryDevice] {
-        BatteryDevices.sorted(devices.filter { showsBluetooth || !$0.isBluetoothOnly })
+        guard let selection else {
+            return BatteryDevices.sorted(devices.filter { showsBluetooth || !$0.isBluetoothOnly })
+        }
+        let keys = Set(selection.map(\.key))
+        return BatteryDevices.sorted(devices.filter { keys.contains(BatteryChoice.key($0.id)) })
+    }
+
+    /// Von den gewählten Geräten ist keines verbunden: Das Widget verschwindet aus der Leiste.
+    /// Vor der ersten Messung (`nil`) bleibt es stehen.
+    public func hidesInDock(_ devices: [BatteryDevice]?) -> Bool {
+        guard selection != nil, let devices else { return false }
+        return visible(devices).isEmpty
+    }
+
+    /// Dafür muss auch die Bluetooth-Liste gelesen werden.
+    public var wantsBluetooth: Bool {
+        showsBluetooth || selection?.contains { $0.key != BatteryDevice.macID } == true
     }
 }
 
-public enum BatteryDeviceKind: String, CaseIterable, Sendable {
+public enum BatteryDeviceKind: String, Codable, CaseIterable, Sendable {
     case mac, mouse, keyboard, trackpad, headphones, other
 
     /// Art eines Zubehörs. Der Name geht vor, weil sich etwa ein Trackpad als Maus meldet.
@@ -194,7 +237,7 @@ public struct BatteryBluetoothDemand: Equatable, Sendable {
     public init() {}
 
     public mutating func note(_ options: [BatteryOptions], now: TimeInterval) {
-        if options.contains(where: \.showsBluetooth) { wanted = now }
+        if options.contains(where: \.wantsBluetooth) { wanted = now }
     }
 
     public func isCurrent(now: TimeInterval, interval: TimeInterval) -> Bool {
@@ -245,6 +288,51 @@ public enum BatteryDevices {
         guard devices.count > capacity else { return (devices, 0) }
         let shown = Array(devices.prefix(max(capacity - 1, 0)))
         return (shown, devices.count - shown.count)
+    }
+}
+
+/// Liest `system_profiler SPBluetoothDataType -json`: Dort stehen die Akkustände verbundener
+/// Bluetooth-Geräte, die IOPS und IORegistry nicht kennen.
+public enum BluetoothProfile {
+    public static func devices(json: Data) -> [BatteryDevice] {
+        guard let root = try? JSONSerialization.jsonObject(with: json) as? [String: Any],
+              let controllers = root["SPBluetoothDataType"] as? [[String: Any]]
+        else { return [] }
+        let connected = controllers.flatMap { $0["device_connected"] as? [[String: Any]] ?? [] }
+        return connected.flatMap { entry in
+            entry.compactMap { name, value -> BatteryDevice? in
+                guard let info = value as? [String: Any],
+                      let id = BatteryDevice.identifier(info["device_address"] as? String)
+                else { return nil }
+                func level(_ key: String) -> Int? {
+                    (info["device_batteryLevel" + key] as? String).flatMap {
+                        Int($0.filter(\.isNumber))
+                    }
+                }
+                // Bei zwei Ohrhörern zählt der schwächere; das Etui nur, wenn sonst nichts da ist.
+                let percent = level("Main") ?? [level("Left"), level("Right")].compactMap { $0 }.min()
+                    ?? level("Case")
+                let type = info["device_minorType"] as? String
+                // Telefone und Rechner haben keine Art und gehören nicht zum Zubehör.
+                guard percent != nil || type != nil else { return nil }
+                return BatteryDevice(
+                    id: id, name: name, kind: kind(name: name, type: type), percent: percent,
+                    isBluetoothOnly: percent == nil
+                )
+            }
+        }
+    }
+
+    private static func kind(name: String, type: String?) -> BatteryDeviceKind {
+        let guessed = BatteryDeviceKind.guess(name: name)
+        guard guessed == .other else { return guessed }
+        return switch type {
+        case "Mouse": .mouse
+        case "Keyboard": .keyboard
+        case "Trackpad": .trackpad
+        case "Headset", "Headphones": .headphones
+        default: .other
+        }
     }
 }
 

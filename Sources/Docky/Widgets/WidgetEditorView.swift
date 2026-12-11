@@ -401,6 +401,7 @@ private struct BatteryEditor: View {
         } label: {
             Text("widget.style", bundle: .docky)
         }
+        devices(service)
         Section {
             if options.wrappedValue.showsBluetooth {
                 switch service.access {
@@ -452,6 +453,55 @@ private struct BatteryEditor: View {
             Text("battery.thresholds", bundle: .docky)
         } footer: {
             Text("battery.thresholds.hint", bundle: .docky)
+        }
+    }
+
+    /// Welche Geräte das Widget zeigt.
+    private func devices(_ service: BatteryService) -> some View {
+        let selection = options.wrappedValue.selection
+        let found = service.devices ?? []
+        let connected = found.map(BatteryChoice.init)
+        let keys = Set(connected.map(\.key))
+        let missing = (selection ?? []).filter { !keys.contains($0.key) }
+        let all = Binding(get: { selection == nil }, set: { showsAll in
+            let shown = options.wrappedValue.visible(found).map(BatteryChoice.init)
+            // Ohne bekanntes Gerät gibt es nichts auszuwählen.
+            options.wrappedValue.selection = showsAll || shown.isEmpty ? nil : shown
+        })
+        return Section {
+            Toggle(isOn: all) { Text("battery.devices.all", bundle: .docky) }
+            if let selection {
+                ForEach(connected + missing, id: \.key) { choice in
+                    let isOn = selection.contains { $0.key == choice.key }
+                    Toggle(isOn: Binding(get: { isOn }, set: { include in
+                        var next = selection.filter { $0.key != choice.key }
+                        if include { next.append(choice) }
+                        options.wrappedValue.selection = next
+                    })) {
+                        Label {
+                            Text(verbatim: choice.name)
+                            if !keys.contains(choice.key) {
+                                Text("battery.notConnected", bundle: .docky)
+                            }
+                        } icon: {
+                            Image(systemName: BatteryText.symbol(choice.kind))
+                        }
+                    }
+                    // Mindestens ein Gerät bleibt gewählt.
+                    .disabled(isOn && selection.count == 1)
+                }
+            }
+        } header: {
+            Text("battery.devices", bundle: .docky)
+        } footer: {
+            Text("battery.devices.hint", bundle: .docky)
+        }
+        // Solange der Editor offen ist, aktuell bleiben, auch bei ausgeblendetem Widget.
+        .task(id: options.wrappedValue) {
+            while !Task.isCancelled {
+                service.tick([.battery(options.wrappedValue)])
+                try? await Task.sleep(for: .seconds(5))
+            }
         }
     }
 

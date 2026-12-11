@@ -28,8 +28,8 @@ private enum BatterySample {
     }
 }
 
-/// Die Texte und Zeichen zu einem Gerät, gemeinsam für Widget, Details und VoiceOver.
-private enum BatteryText {
+/// Die Texte und Zeichen zu einem Gerät, gemeinsam für Widget, Details, Editor und VoiceOver.
+enum BatteryText {
     static func symbol(_ kind: BatteryDeviceKind) -> String {
         switch kind {
         case .mac: "laptopcomputer"
@@ -140,7 +140,12 @@ struct BatteryWidgetView: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: spoken(options.style == .small ? [critical] : devices)))
         } else {
-            notice("bolt.slash", String(localized: "battery.empty", bundle: .docky))
+            notice(
+                "bolt.slash",
+                options.selection == nil
+                    ? String(localized: "battery.empty", bundle: .docky)
+                    : String(localized: "battery.notConnected", bundle: .docky)
+            )
         }
     }
 

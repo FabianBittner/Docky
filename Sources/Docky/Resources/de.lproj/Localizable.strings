@@ -763,7 +763,12 @@
 "battery.bluetooth.allow" = "Zugriff auf Bluetooth erlauben";
 "battery.bluetooth.denied" = "Kein Zugriff auf Bluetooth. Erlaube ihn in den Systemeinstellungen unter Datenschutz & Sicherheit → Bluetooth.";
 "battery.bluetooth.unavailable" = "Bluetooth steht nur in der gebauten App zur Verfügung.";
-"battery.bluetooth.hint" = "macOS gibt für diese Geräte keinen Akkustand heraus; ohne andere Quelle erscheinen sie mit „keine Angabe“.";
+"battery.bluetooth.hint" = "Die Stände von Bluetooth-Mäusen, -Tastaturen und -Headsets erscheinen erst mit dieser Freigabe. Gibt ein Gerät keinen Stand heraus, steht dort „keine Angabe“.";
+"battery.devices" = "Geräte";
+"battery.devices.all" = "Alle Geräte";
+"battery.notConnected" = "nicht verbunden";
+"battery.devices.hint" = "Ist keines der gewählten Geräte verbunden, verschwindet das Widget aus der Leiste. Mehrere Akku-Widgets können je ein anderes Gerät zeigen.";
+"menu.editHiddenBattery" = "Ausgeblendetes Akku-Widget bearbeiten";
 "battery.thresholds" = "Warnschwellen";
 "battery.thresholds.hint" = "Die Schwellen gelten auch für die Hinweise in der Notch. Der Mac warnt nur ohne Netzteil.";
 "dock.edge" = "Rand";
