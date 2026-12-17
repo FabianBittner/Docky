@@ -91,12 +91,12 @@ public enum GiphyAPI {
             let title: String?
             let images: Images?
         }
-        struct Response: Decodable { let data: [Entry] }
+        struct Response: Decodable { let data: [Lossy<Entry>] }
         guard let response = try? JSONDecoder().decode(Response.self, from: data) else {
             throw GiphyError.unavailable
         }
         return response.data.compactMap { entry in
-            guard let id = entry.id, !id.isEmpty,
+            guard let entry = entry.value, let id = entry.id, !id.isEmpty,
                   let download = entry.images?.fixed_width?.url.flatMap(URL.init(string:)),
                   let preview = entry.images?.fixed_width_still?.url.flatMap(URL.init(string:)) ?? Optional(download),
                   isAllowed(download), isAllowed(preview)
