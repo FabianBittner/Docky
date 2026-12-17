@@ -31,7 +31,7 @@ final class GifSearch {
     private static let session: URLSession = {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 20
-        return URLSession(configuration: configuration)
+        return URLSession(configuration: configuration, delegate: GiphyRedirectGuard(), delegateQueue: nil)
     }()
 
     func saveKey() {
@@ -140,5 +140,16 @@ final class GifSearch {
         case let .problem(violation): "gif.problem.\(violation)"
         }
         return Bundle.docky.localizedString(forKey: key, value: nil, table: nil)
+    }
+}
+
+/// Folgt Weiterleitungen nur innerhalb von Giphy.
+private final class GiphyRedirectGuard: NSObject, URLSessionTaskDelegate {
+    func urlSession(
+        _ session: URLSession, task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
+        completionHandler: @escaping @Sendable (URLRequest?) -> Void
+    ) {
+        completionHandler(request.url.map(GiphyAPI.isAllowed) == true ? request : nil)
     }
 }
