@@ -13,7 +13,11 @@ final class PlaceSearch {
     func run(with service: WeatherService) {
         let query = query.trimmingCharacters(in: .whitespaces)
         task?.cancel()
-        guard query.count >= 2 else { return }
+        guard query.count >= 2 else {
+            // Die verworfene Suche meldet sich nicht mehr.
+            message = nil
+            return
+        }
         message = "weather.searching"
         results = []
         task = Task { [weak self] in

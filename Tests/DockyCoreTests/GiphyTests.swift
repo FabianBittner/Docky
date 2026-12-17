@@ -48,6 +48,8 @@ import Testing
           {"id":"b","title":"Fremd","images":{"fixed_width":{"url":"https://example.com/b.gif"}}},
           {"id":"c","images":{}},
           {"title":"ohne id"},
+          {"id":7,"images":[]},
+          null,
           {"id":"d","images":{"fixed_width":{"url":"https://media1.giphy.com/d/200w.gif"}}}
         ]}
         """

@@ -10,7 +10,7 @@ struct ClassicPomodoroWidgetView: View {
 
     var body: some View {
         let session = service?.session ?? PomodoroSession()
-        let remaining = service?.remaining ?? 1500
+        let remaining = service?.remaining ?? 1050
         let progress = service?.progress ?? 0.3
         let color: Color = session.phase == .focus ? .orange : .green
         Group {

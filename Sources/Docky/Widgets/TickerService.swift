@@ -25,10 +25,8 @@ final class TickerService {
     private(set) var portfolioProblem: KrakenError?
     private(set) var portfolioFetched: Date?
     @ObservationIgnored private var balances: [String: Double]?
-    @ObservationIgnored private var portfolioPrices: [String: Double] = [:]
-    @ObservationIgnored private var portfolioRates: [String: Double] = [:]
-    /// Die Währung, für die `portfolioPrices` gelten.
-    @ObservationIgnored private var portfolioCurrency: TickerCurrency?
+    /// Krypto-Preise und Devisenkurse je Währung, in der ein Widget das Depot zeigt.
+    @ObservationIgnored private var portfolioRates: [TickerCurrency: (prices: [String: Double], fx: [String: Double])] = [:]
 
     @ObservationIgnored private let cacheURL: URL
     @ObservationIgnored private let provider: any TickerProvider
@@ -39,7 +37,7 @@ final class TickerService {
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var isReading = false
     @ObservationIgnored private var wanted: [TickerOptions] = []
-    @ObservationIgnored private var wantedPortfolio: TickerCurrency?
+    @ObservationIgnored private var wantedPortfolio: Set<TickerCurrency> = []
     @ObservationIgnored private var running: Set<String> = []
     @ObservationIgnored private var retryAfter: [String: Date] = [:]
     @ObservationIgnored private var historyFetched: [String: Date] = [:]
@@ -96,23 +94,22 @@ final class TickerService {
 
     /// Der Wert des Depots, wenn Bestände bekannt sind.
     func valuation(currency: TickerCurrency) -> KrakenValuation? {
-        guard let balances, portfolioCurrency == currency else { return nil }
-        return KrakenPortfolio.value(
-            balances: balances, prices: portfolioPrices, fx: portfolioRates, currency: currency
-        )
+        guard let balances, let rates = portfolioRates[currency] else { return nil }
+        return KrakenPortfolio.value(balances: balances, prices: rates.prices, fx: rates.fx, currency: currency)
     }
 
     // MARK: - Abrufen
 
     /// Darf beliebig oft aufgerufen werden: gefragt wird je Kurs höchstens einmal je
     /// `TickerSchedule`-Intervall, nach Fehlern erst ab `retryAfter`.
-    func refresh(_ options: [TickerOptions], portfolio: TickerCurrency?) {
+    func refresh(_ options: [TickerOptions], portfolio: Set<TickerCurrency>) {
         wanted = options
         wantedPortfolio = portfolio
         if task == nil, !due(now: Date()).isEmpty {
             task = Task { [weak self] in
                 await self?.run()
-                self?.task = nil
+                // Abgebrochen gehört `task` schon dem Nachfolger.
+                if !Task.isCancelled { self?.task = nil }
             }
         }
         refreshPortfolio()
@@ -127,7 +124,7 @@ final class TickerService {
 
     /// Das Depot wird nicht mehr gezeigt.
     func pausePortfolio() {
-        wantedPortfolio = nil
+        wantedPortfolio = []
         portfolioTask?.cancel()
         portfolioTask = nil
     }
@@ -322,16 +319,14 @@ final class TickerService {
         portfolioTask?.cancel()
         portfolioTask = nil
         balances = nil
-        portfolioPrices = [:]
         portfolioRates = [:]
-        portfolioCurrency = nil
         portfolioFetched = nil
         portfolioProblem = nil
         portfolioRetryAfter = nil
     }
 
     private func refreshPortfolio() {
-        guard let currency = wantedPortfolio else { return }
+        guard !wantedPortfolio.isEmpty else { return }
         // Von selbst wird der Schlüsselbund nur einmal je Start gelesen, und nie mit Dialog.
         if tokenState == .unread {
             readCredentials(allowsInteraction: false)
@@ -340,13 +335,14 @@ final class TickerService {
         guard portfolioTask == nil, let credentials else { return }
         let now = Date()
         guard TickerSchedule.shouldFetch(
-            isRunning: false, fetched: portfolioCurrency == currency ? portfolioFetched : nil,
+            isRunning: false, fetched: wantedPortfolio.allSatisfy { portfolioRates[$0] != nil } ? portfolioFetched : nil,
             interval: TickerSchedule.portfolioInterval, retryAfter: portfolioRetryAfter, now: now
         ) else { return }
         let generation = generation
+        let currencies = wantedPortfolio
         portfolioTask = Task { [weak self] in
-            await self?.runPortfolio(credentials, currency: currency, generation: generation)
-            if generation == self?.generation { self?.portfolioTask = nil }
+            await self?.runPortfolio(credentials, currencies: currencies, generation: generation)
+            if !Task.isCancelled { self?.portfolioTask = nil }
         }
     }
 
@@ -355,7 +351,9 @@ final class TickerService {
         return lastNonce
     }
 
-    private func runPortfolio(_ credentials: KrakenCredentials, currency: TickerCurrency, generation: Int) async {
+    private func runPortfolio(
+        _ credentials: KrakenCredentials, currencies: Set<TickerCurrency>, generation: Int
+    ) async {
         guard let request = KrakenPrivateAPI.balanceRequest(credentials: credentials, nonce: nextNonce()) else { return }
         let now = Date()
         do {
@@ -365,30 +363,31 @@ final class TickerService {
             guard generation == self.generation, !Task.isCancelled else { return }
             let held = KrakenAssets.merged(raw)
             // Preise für das, was gehalten wird: nur im Speicher.
-            var prices: [String: Double] = [:]
-            var rates: [String: Double] = [:]
+            var rates: [TickerCurrency: (prices: [String: Double], fx: [String: Double])] = [:]
             let crypto = held.keys.filter { !KrakenAssets.isFiat($0) }.sorted()
-            if let found = try? await kraken.prices(bases: crypto, currency: currency, now: now) {
-                prices = found.mapValues(\.price)
-            }
-            for fiat in held.keys where KrakenAssets.isFiat(fiat) && fiat != currency.code {
-                guard !Task.isCancelled, let symbol = TickerConversion.symbol(from: fiat, to: currency.code),
-                      let asset = TickerAsset(kind: .stock, symbol: symbol),
-                      let quote = try? await provider.quote(asset, currency: currency, now: now)
-                else { continue }
-                rates[fiat] = quote.price
+            for currency in currencies {
+                // Scheitert das, gelten die alten Werte weiter; ohne Kurse stünde das Depot fast bei null.
+                let prices = try await kraken.prices(bases: crypto, currency: currency, now: now).mapValues(\.price)
+                var fx: [String: Double] = [:]
+                for fiat in held.keys where KrakenAssets.isFiat(fiat) && fiat != currency.code {
+                    guard !Task.isCancelled, let symbol = TickerConversion.symbol(from: fiat, to: currency.code),
+                          let asset = TickerAsset(kind: .stock, symbol: symbol),
+                          let quote = try? await provider.quote(asset, currency: currency, now: now)
+                    else { continue }
+                    fx[fiat] = quote.price
+                }
+                rates[currency] = (prices, fx)
             }
             guard generation == self.generation, !Task.isCancelled else { return }
             balances = raw
-            portfolioPrices = prices
             portfolioRates = rates
-            portfolioCurrency = currency
             portfolioFetched = now
             portfolioProblem = nil
             portfolioRetryAfter = nil
         } catch {
             guard generation == self.generation, !Task.isCancelled else { return }
-            let problem = (error as? KrakenError) ?? .unavailable
+            let problem = (error as? KrakenError)
+                ?? (error as? TickerError == .rateLimited ? .rateLimited : .unavailable)
             portfolioProblem = problem
             portfolioRetryAfter = Date() + TickerSchedule.delay(after: problem)
             // Ohne gültigen Schlüssel gelten alte Bestände nicht mehr.

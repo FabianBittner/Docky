@@ -158,11 +158,14 @@ public struct KrakenPublicAPI: Sendable {
         let byPair: [String: TickerQuote]
         do {
             byPair = try await tickers(pairs, currency: currency, now: now)
-        } catch TickerError.notFound where pairs.count > 1 {
+        } catch TickerError.notFound {
             var found: [String: TickerQuote] = [:]
-            for pair in pairs {
-                if let quote = try? await tickers([pair], currency: currency, now: now) {
-                    found.merge(quote) { $1 }
+            for pair in pairs where pairs.count > 1 {
+                // Nur „unbekannt“ übergehen: Ohne Netz gälten sonst alle Paare als unbekannt.
+                do {
+                    found.merge(try await tickers([pair], currency: currency, now: now)) { $1 }
+                } catch TickerError.notFound {
+                    continue
                 }
             }
             byPair = found
@@ -234,7 +237,7 @@ public struct YahooChartAPI: Sendable {
         return url
     }
 
-    /// Überspringt Kerzen ohne Werte. Pence (GBp) werden zu Pfund.
+    /// Überspringt Kerzen ohne Werte. Kurse in Hundertsteln (etwa Pence) werden umgerechnet.
     public static func parse(_ data: Data, fetched: Date) throws -> TickerQuote {
         struct Meta: Decodable {
             let currency: String?
@@ -280,8 +283,9 @@ public struct YahooChartAPI: Sendable {
             throw TickerError.invalidResponse
         }
         var previous = meta.previousClose ?? meta.chartPreviousClose
-        if currency == "GBp" || currency == "GBX" {
-            currency = "GBP"
+        // London notiert in Pence, Johannesburg in Cent, Tel Aviv in Agorot.
+        if let whole = ["GBp": "GBP", "GBX": "GBP", "ZAc": "ZAR", "ILA": "ILS"][currency] {
+            currency = whole
             price /= 100
             previous = previous.map { $0 / 100 }
             points = points.map { TickerPoint(low: $0.low / 100, high: $0.high / 100, close: $0.close / 100) }

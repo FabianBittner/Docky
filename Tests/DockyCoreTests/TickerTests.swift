@@ -16,6 +16,8 @@ private func asset(_ kind: TickerAssetKind, _ symbol: String) -> TickerAsset {
         #expect(btc.symbol == "XBT")
         #expect(btc.name == "BTC")
         #expect(asset(.crypto, "eth").name == "ETH")
+        #expect(asset(.crypto, "doge").symbol == "XDG")
+        #expect(asset(.crypto, "doge").name == "DOGE")
         #expect(asset(.stock, "sap.de").symbol == "SAP.DE")
     }
 
@@ -125,6 +127,17 @@ private func asset(_ kind: TickerAssetKind, _ symbol: String) -> TickerAsset {
         #expect(quote.price == 12.5)
         #expect(quote.previous == 12)
         #expect(quote.history.first?.high == 12.6)
+    }
+
+    @Test(arguments: [("ZAc", "ZAR"), ("ILA", "ILS")])
+    func otherSubunitsAreConverted(quoted: String, whole: String) throws {
+        let json = """
+        {"chart":{"result":[{"meta":{"currency":"\(quoted)","regularMarketPrice":1250,"chartPreviousClose":1200}}],"error":null}}
+        """
+        let quote = try YahooChartAPI.parse(Data(json.utf8), fetched: now)
+        #expect(quote.currency == whole)
+        #expect(quote.price == 12.5)
+        #expect(quote.previous == 12)
     }
 
     @Test func urlBuildingAndAllowList() throws {
@@ -257,6 +270,23 @@ private actor Calls {
         let found = try await api.prices(bases: ["XBT", "NOPE"], currency: .eur, now: now)
         #expect(Set(found.keys) == ["XBT"])
         #expect(await urls.hosts.count == 3)
+    }
+
+    @Test func singleUnknownPairIsMissingInsteadOfFailing() async throws {
+        let api = KrakenPublicAPI { _, _ in (Data(#"{"error":["EQuery:Unknown asset pair"]}"#.utf8), 200) }
+        #expect(try await api.prices(bases: ["NOPE"], currency: .eur, now: now).isEmpty)
+    }
+
+    @Test func errorsDuringSingleCallsAreNotMistakenForUnknownPairs() async {
+        let api = KrakenPublicAPI { url, _ in
+            if url.query()?.contains(",") == true {
+                return (Data(#"{"error":["EQuery:Unknown asset pair"]}"#.utf8), 200)
+            }
+            return (Data(), 429)
+        }
+        await #expect(throws: TickerError.rateLimited) {
+            try await api.prices(bases: ["XBT", "NOPE"], currency: .eur, now: now)
+        }
     }
 }
 

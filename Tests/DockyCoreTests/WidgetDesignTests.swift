@@ -3,6 +3,16 @@ import Foundation
 import Testing
 @testable import DockyCore
 
+@Suite struct WidgetOptionsAccessTests {
+    @Test func optionsAreReadByType() {
+        let options = TransitOptions(lines: ["U5"], directions: ["Hönow"])
+        #expect(DockWidget.transit(options).options(as: TransitOptions.self) == options)
+        #expect(DockWidget.clock(ClockOptions(style: .flip)).options(as: ClockOptions.self)?.style == .flip)
+        #expect(DockWidget.transit(options).options(as: ClockOptions.self) == nil)
+        #expect(DockWidget.wallpaper.options(as: ClockOptions.self) == nil)
+    }
+}
+
 struct WidgetDesignTests {
     @Test func classicIsTheDefaultAndTheChoiceIsKept() throws {
         #expect(DockySettings().widgetDesign == .classic)

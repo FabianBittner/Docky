@@ -52,7 +52,7 @@ struct ClockWidgetView: View {
                 InstrumentDigits(face.time, tile: size, role: .display, weight: .bold)
                 if let period = face.period { InstrumentLabel(period, tile: size) }
             }
-            if let caption = [face.city, options.showsDate ? "\(face.weekday), \(face.day). \(face.month)" : nil]
+            if let caption = [face.city, options.showsDate ? face.dateText : nil]
                 .compactMap({ $0 }).joined(separator: " · ").nilIfEmpty {
                 InstrumentLabel(caption, tile: size)
             }
