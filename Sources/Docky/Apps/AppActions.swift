@@ -56,6 +56,8 @@ enum AppActions {
     /// Das selbst gewählte Symbol, sonst das der App.
     static func icon(for item: DockItem, icons: IconStore) -> NSImage {
         if let image = BackgroundImages.image(item.customIcon, in: icons) { return image }
+        if case let .folder(path) = item.kind { return NSWorkspace.shared.icon(forFile: path) }
+        if case let .file(path) = item.kind { return NSWorkspace.shared.icon(forFile: path) }
         guard case let .app(bundleID, path) = item.kind,
               let url = url(bundleID: bundleID, path: path)
         else {
