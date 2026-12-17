@@ -120,9 +120,11 @@ final class NotchWindow {
         let overExpanded = expandedFrame.insetBy(dx: -12, dy: -12).contains(pointer)
         // Mit gedrückter Taste (Datei ziehen) auch ohne Hover-Modus aufklappen.
         let pasteboard = NSPasteboard(name: .drag)
+        let buttonDown = NSEvent.pressedMouseButtons != 0
         let dragsFiles = fileDrag.isDragging(
-            buttonDown: NSEvent.pressedMouseButtons != 0, changeCount: pasteboard.changeCount,
-            hasFiles: pasteboard.types?.contains(.fileURL) == true
+            buttonDown: buttonDown, changeCount: pasteboard.changeCount,
+            // Fragt einen anderen Prozess: nicht bei jeder Mausbewegung.
+            hasFiles: buttonDown && pasteboard.types?.contains(.fileURL) == true
         )
         visibility.update(.init(
             overCollapsed: collapsed.contains(pointer), overExpanded: overExpanded,
