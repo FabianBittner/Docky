@@ -26,15 +26,6 @@ struct SlimDockView: View {
         }
     }
 
-    private static func anchor(_ position: DockPosition) -> UnitPoint {
-        switch position {
-        case .left: .leading
-        case .right: .trailing
-        case .top: .top
-        case .bottom: .bottom
-        }
-    }
-
     private func canvas(_ position: DockPosition) -> some View {
         let reach = state.slimReach
         let length = state.isVertical ? state.size.height : state.size.width
@@ -50,14 +41,15 @@ struct SlimDockView: View {
             Color.clear
             glyphs(expansion, margin: reach.along, size: size)
             if let expanded = state.expanded, let card = expansion.card {
+                let across = state.card(of: expanded).across
                 cardContent(expanded)
                     .frame(
-                        width: state.isVertical ? state.card(of: expanded).across : card.upperBound - card.lowerBound,
-                        height: state.isVertical ? card.upperBound - card.lowerBound : state.card(of: expanded).across
+                        width: state.isVertical ? across : card.upperBound - card.lowerBound,
+                        height: state.isVertical ? card.upperBound - card.lowerBound : across
                     )
                     .position(point(
                         (card.lowerBound + card.upperBound) / 2 + reach.along,
-                        state.card(of: expanded).across / 2, in: size
+                        state.thickness + SlimBar.cardGap + across / 2, in: size
                     ))
                     .id(expanded.id)
                     .transition(
@@ -77,11 +69,9 @@ struct SlimDockView: View {
 
     /// Die Karte wächst aus dem Streifen, nicht aus ihrer Mitte.
     private func cardAnchor(_ card: ClosedRange<CGFloat>, margin: CGFloat, size: CGSize) -> UnitPoint {
-        let edge = Self.anchor(state.settings.position)
         let middle = (card.lowerBound + card.upperBound) / 2 + margin
-        return state.isVertical
-            ? UnitPoint(x: edge.x, y: middle / max(size.height, 1))
-            : UnitPoint(x: middle / max(size.width, 1), y: edge.y)
+        let base = point(middle, state.thickness + SlimBar.cardGap, in: size)
+        return UnitPoint(x: base.x / max(size.width, 1), y: base.y / max(size.height, 1))
     }
 
     private func outline(_ expansion: SlimExpansion, margin: CGFloat) -> SlimOutline {
@@ -112,7 +102,7 @@ struct SlimDockView: View {
             let (entry, frame) = pair
             let drag = state.drag.flatMap { entry.id == .item($0.id) ? $0 : nil }
             let length = layout.along(frame).width
-            let rest = layout.along(frame).minX - state.scrollOffset + expansion.shift(of: index)
+            let rest = layout.along(frame).minX - state.scrollOffset
             let along = drag.map { $0.position - $0.grabOffset } ?? rest
             let isOpen = expansion.index == index
             glyph(entry)
@@ -127,7 +117,7 @@ struct SlimDockView: View {
                             .fill(.tint.opacity(0.5)).padding(-3)
                     }
                 }
-                .scaleEffect(isOpen ? 1.6 : drag == nil ? 1 : 1.15)
+                .scaleEffect(isOpen ? 0.6 : drag == nil ? 1 : 1.15)
                 .opacity(isOpen ? 0 : 1)
                 .position(point(along + length / 2 + margin, state.thickness / 2, in: size))
                 .zIndex(drag == nil ? 0 : 1)

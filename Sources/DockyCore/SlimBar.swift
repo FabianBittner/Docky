@@ -18,6 +18,8 @@ public enum SlimBar {
     public static let tileRange: ClosedRange<Double> = 56...112
     /// Rand zwischen Karte und Inhalt.
     public static let cardPadding: CGFloat = 8
+    /// Abstand der Karte vom Streifen; die Karte geht darüber auf, der Streifen bleibt, wie er ist.
+    public static let cardGap: CGFloat = 6
     /// Darunter ist ein Symbol nicht mehr zu erkennen; dann stehen dort nur Striche.
     public static let smallestIcon: CGFloat = 13
     /// So lange muss der Zeiger über dem Streifen stehen, bevor sich die erste Karte öffnet.
@@ -74,16 +76,15 @@ public enum SlimBar {
     }
 }
 
-/// Wie sich die flache Leiste um die Karte eines Eintrags öffnet. Alle Stellen zählen entlang der
-/// Leiste ab dem Anfang des ruhenden Streifens.
+/// Wo die Karte eines Eintrags aufgeht. Sie steht über dem Streifen, mittig über dem Eintrag;
+/// der Streifen und seine Einträge bleiben, wo sie sind. Alle Stellen zählen entlang der Leiste ab
+/// dem Anfang des Streifens.
 public struct SlimExpansion: Equatable, Sendable {
     public let index: Int?
     /// Die Strecke der Karte.
     public let card: ClosedRange<CGFloat>?
-    /// Der Streifen; mit Karte wächst er an beiden Enden.
+    /// Der Streifen; er wächst nie.
     public let strip: ClosedRange<CGFloat>
-    private let before: CGFloat
-    private let after: CGFloat
 
     /// - Parameters:
     ///   - length: Länge der Karte.
@@ -93,12 +94,10 @@ public struct SlimExpansion: Equatable, Sendable {
         room: (before: CGFloat, after: CGFloat) = (.infinity, .infinity)
     ) {
         let total = layout.isVertical ? layout.size.height : layout.size.width
+        strip = 0...max(total, 0)
         guard let index, layout.frames.indices.contains(index) else {
             self.index = nil
             card = nil
-            strip = 0...max(total, 0)
-            before = 0
-            after = 0
             return
         }
         let frame = layout.along(layout.frames[index])
@@ -110,15 +109,6 @@ public struct SlimExpansion: Equatable, Sendable {
         let start = max(min(((low + high) / 2 - length / 2).rounded(), last - length), first)
         self.index = index
         card = start...(start + length)
-        before = min(start - low, 0)
-        after = max(start + length - high, 0)
-        strip = max(before, first)...max(min(total + after, last), start + length)
-    }
-
-    /// Um so viel rückt ein Eintrag zur Seite.
-    public func shift(of other: Int) -> CGFloat {
-        guard let index else { return 0 }
-        return other < index ? before : other > index ? after : 0
     }
 }
 
@@ -136,16 +126,15 @@ public enum SlimHover {
         let thickness = layout.isVertical ? layout.size.width : layout.size.height
         let length = layout.isVertical ? layout.size.height : layout.size.width
         let tolerance: CGFloat = 4
-        // Im Streifen zählt die ruhende Lage: So wandert die Karte ohne Verzögerung mit. Die Karte
-        // eines Eintrags umfasst immer dessen ruhende Stelle, der Zeiger bleibt also darüber.
+        // Im Streifen zählt der Eintrag unter dem Zeiger; er rückt nie zur Seite.
         if across >= -1, across <= thickness, expansion.strip.contains(along) {
             let inside = min(max(along, 0), max(length - 0.5, 0)) + scrollOffset
             let position = min(max(inside, layout.metrics.padding), layout.contentLength - layout.metrics.padding - 0.5)
             if let index = layout.index(at: position), canExpand(index) { return index }
             return expansion.index
         }
-        // Weiter innen hält die Karte den Zeiger fest, damit man sie bedienen kann.
-        if let card = expansion.card, across >= -1, across <= depth + tolerance,
+        // Darüber hält die Karte den Zeiger fest, auch im Spalt zum Streifen.
+        if let card = expansion.card, across > thickness, across <= depth + tolerance,
            along >= card.lowerBound - tolerance, along <= card.upperBound + tolerance {
             return expansion.index
         }
@@ -153,14 +142,14 @@ public enum SlimHover {
     }
 }
 
-/// Der Umriss der flachen Leiste: ein Streifen am Rand, aus dem sich an einer Stelle eine Karte
-/// wölbt. Alles in einem Zug, damit Glas und Kante nahtlos bleiben.
+/// Der Umriss der flachen Leiste: ein Streifen am Rand und darüber, durch einen Spalt getrennt, die
+/// Karte. Beides in einer Form, damit Glas und Kante gleich aussehen.
 public struct SlimOutline: Equatable, Sendable {
     /// Der Streifen entlang der Leiste.
     public var start, end: CGFloat
     /// Die Karte entlang der Leiste.
     public var cardStart, cardEnd: CGFloat
-    /// Tiefe der Karte; nicht größer als `thickness` heißt: keine Karte.
+    /// Äußere Kante der Karte, vom Rand gemessen; bis `thickness + cardGap` heißt: keine Karte.
     public var depth: CGFloat
     public var thickness: CGFloat
 
@@ -175,8 +164,11 @@ public struct SlimOutline: Equatable, Sendable {
         self.thickness = thickness
     }
 
+    /// Wo die Karte innen beginnt, vom Rand gemessen.
+    public var cardBase: CGFloat { thickness + SlimBar.cardGap }
+
     /// - Parameters:
-    ///   - position: Der Rand, an dem die Leiste liegt; dort bleibt die Form gerade.
+    ///   - position: Der Rand, an dem die Leiste liegt; dort bleibt der Streifen gerade.
     ///   - size: Fläche, in der gezeichnet wird; die Leiste liegt an deren Rand `position`.
     public func path(position: DockPosition, in size: CGSize) -> CGPath {
         let path = CGMutablePath()
@@ -192,52 +184,27 @@ public struct SlimOutline: Equatable, Sendable {
         func corner(_ along: CGFloat, _ across: CGFloat, to end: CGPoint) {
             path.addQuadCurve(to: end, control: point(along, across))
         }
-        let rise = depth - thickness
-        let low = max(cardStart, start), high = min(cardEnd, end)
-        // Steht die Karte fast am Ende, bliebe daneben nur ein Absatz: Der Streifen endet dann mit
-        // ihr. Der Übergang ist fließend, damit beim Gleiten nichts springt.
-        func absorbed(_ gap: CGFloat) -> CGFloat { min(max((gap - 10) * 2, 0), gap) }
-        var start = start, end = end
-        if rise > 0.5, high > low {
-            let share = min(rise / 20, 1)
-            start += (low - start - absorbed(low - start)) * share
-            end -= (end - high - absorbed(end - high)) * share
-        }
+        let round = min(thickness * 0.5, (end - start) / 2)
         path.move(to: point(start, 0))
-        guard rise > 0.5, high > low else {
-            let round = min(thickness * 0.5, (end - start) / 2)
-            path.addLine(to: point(start, thickness - round))
-            corner(start, thickness, to: point(start + round, thickness))
-            path.addLine(to: point(end - round, thickness))
-            corner(end, thickness, to: point(end, thickness - round))
-            path.addLine(to: point(end, 0))
-            path.closeSubpath()
-            return path
-        }
-        let outer = min(20, rise * 0.6, (high - low) / 2)
-        /// Kehle zwischen Streifen und Karte und Rundung am Streifenende, je nach Platz dazwischen.
-        func shoulder(_ gap: CGFloat) -> (fillet: CGFloat, round: CGFloat) {
-            let fillet = min(12, rise * 0.4, gap * 0.55)
-            return (fillet, min(thickness * 0.5, gap - fillet))
-        }
-        let left = shoulder(low - start), right = shoulder(end - high)
-        if low - start > 0.5 {
-            path.addLine(to: point(start, thickness - left.round))
-            corner(start, thickness, to: point(start + left.round, thickness))
-            path.addLine(to: point(low - left.fillet, thickness))
-            corner(low, thickness, to: point(low, thickness + left.fillet))
-        }
-        path.addLine(to: point(low, depth - outer))
-        corner(low, depth, to: point(low + outer, depth))
-        path.addLine(to: point(high - outer, depth))
-        corner(high, depth, to: point(high, depth - outer))
-        if end - high > 0.5 {
-            path.addLine(to: point(high, thickness + right.fillet))
-            corner(high, thickness, to: point(high + right.fillet, thickness))
-            path.addLine(to: point(end - right.round, thickness))
-            corner(end, thickness, to: point(end, thickness - right.round))
-        }
+        path.addLine(to: point(start, thickness - round))
+        corner(start, thickness, to: point(start + round, thickness))
+        path.addLine(to: point(end - round, thickness))
+        corner(end, thickness, to: point(end, thickness - round))
         path.addLine(to: point(end, 0))
+        path.closeSubpath()
+
+        let base = cardBase, height = depth - base, length = cardEnd - cardStart
+        guard height > 0.5, length > 0.5 else { return path }
+        let radius = min(16, height / 2, length / 2)
+        path.move(to: point(cardStart, base + radius))
+        path.addLine(to: point(cardStart, depth - radius))
+        corner(cardStart, depth, to: point(cardStart + radius, depth))
+        path.addLine(to: point(cardEnd - radius, depth))
+        corner(cardEnd, depth, to: point(cardEnd, depth - radius))
+        path.addLine(to: point(cardEnd, base + radius))
+        corner(cardEnd, base, to: point(cardEnd - radius, base))
+        path.addLine(to: point(cardStart + radius, base))
+        corner(cardStart, base, to: point(cardStart, base + radius))
         path.closeSubpath()
         return path
     }

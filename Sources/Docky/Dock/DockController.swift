@@ -485,17 +485,21 @@ final class DockController {
     /// Streifen und offene Karte auf dem Bildschirm.
     private func slimFrames(on screen: NSScreen) -> [CGRect] {
         let strip = panelFrame(on: screen)
-        func rect(_ along: ClosedRange<CGFloat>, _ depth: CGFloat) -> CGRect {
-            let length = along.upperBound - along.lowerBound
+        /// Von `base` bis `depth` quer zur Leiste, vom Rand gemessen.
+        func rect(_ along: ClosedRange<CGFloat>, _ base: CGFloat, _ depth: CGFloat) -> CGRect {
+            let length = along.upperBound - along.lowerBound, thick = depth - base
             return switch position {
-            case .left: CGRect(x: strip.minX, y: strip.maxY - along.upperBound, width: depth, height: length)
-            case .right: CGRect(x: strip.maxX - depth, y: strip.maxY - along.upperBound, width: depth, height: length)
-            case .top: CGRect(x: strip.minX + along.lowerBound, y: strip.maxY - depth, width: length, height: depth)
-            case .bottom: CGRect(x: strip.minX + along.lowerBound, y: strip.minY, width: length, height: depth)
+            case .left: CGRect(x: strip.minX + base, y: strip.maxY - along.upperBound, width: thick, height: length)
+            case .right: CGRect(x: strip.maxX - depth, y: strip.maxY - along.upperBound, width: thick, height: length)
+            case .top: CGRect(x: strip.minX + along.lowerBound, y: strip.maxY - depth, width: length, height: thick)
+            case .bottom: CGRect(x: strip.minX + along.lowerBound, y: strip.minY + base, width: length, height: thick)
             }
         }
         guard let expansion = state.expansion else { return [strip] }
-        return [rect(expansion.strip, state.thickness)] + (expansion.card.map { [rect($0, state.depth)] } ?? [])
+        // Der Spalt zwischen Streifen und Karte gehört dazu, damit der Zeiger ihn ohne Klick ins
+        // Fenster darunter überquert.
+        return [rect(expansion.strip, 0, state.thickness)]
+            + (expansion.card.map { [rect($0, state.thickness, state.depth)] } ?? [])
     }
 
     private func openFrame(_ strip: CGRect) -> CGRect {
@@ -544,7 +548,7 @@ final class DockController {
             slimWish = (target, now + delay)
             scheduleSlim(after: delay)
         }
-        if state.hovered != nil, !isDragging { manager.showDetails(for: state.expanded, of: self) }
+        // Die Karte ist schon die ausführliche Fassung; ein zweites Fenster darüber irritiert.
     }
 
     private func open(_ id: DockEntry.ID?) {

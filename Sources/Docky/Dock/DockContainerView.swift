@@ -106,6 +106,23 @@ final class DockContainerView: NSView {
         (state.isVertical ? bounds.height - point.y : point.x) - slimMargin
     }
 
+    /// In der flachen Leiste der Abstand vom Rand, an dem sie liegt, sonst `nil`.
+    private func across(_ point: NSPoint) -> CGFloat? {
+        guard state.isSlim else { return nil }
+        return switch state.settings.position {
+        case .left: point.x
+        case .right: bounds.width - point.x
+        case .top: bounds.height - point.y
+        case .bottom: point.y
+        }
+    }
+
+    /// Der Eintrag unter dem Zeiger; in der flachen Leiste die Karte, wenn er darauf steht.
+    func entry(at event: NSEvent) -> DockEntry? {
+        let point = convert(event.locationInWindow, from: nil)
+        return state.entry(at: position(point), across: across(point))
+    }
+
     /// Ausgeklappt ragt das Fenster der flachen Leiste an beiden Enden gleich weit über den Streifen.
     private var slimMargin: CGFloat {
         guard state.isSlim else { return 0 }
@@ -114,13 +131,14 @@ final class DockContainerView: NSView {
     }
 
     /// Eine Fläche der flachen Leiste in Fensterkoordinaten, Ursprung oben links.
-    private func slimRect(along: ClosedRange<CGFloat>, depth: CGFloat) -> CGRect {
+    private func slimRect(along: ClosedRange<CGFloat>, from base: CGFloat = 0, to depth: CGFloat) -> CGRect {
         let start = along.lowerBound + slimMargin, length = along.upperBound - along.lowerBound
+        let thick = depth - base
         return switch state.settings.position {
-        case .left: CGRect(x: 0, y: start, width: depth, height: length)
-        case .right: CGRect(x: bounds.width - depth, y: start, width: depth, height: length)
-        case .top: CGRect(x: start, y: 0, width: length, height: depth)
-        case .bottom: CGRect(x: start, y: bounds.height - depth, width: length, height: depth)
+        case .left: CGRect(x: base, y: start, width: thick, height: length)
+        case .right: CGRect(x: bounds.width - depth, y: start, width: thick, height: length)
+        case .top: CGRect(x: start, y: base, width: length, height: thick)
+        case .bottom: CGRect(x: start, y: bounds.height - depth, width: length, height: thick)
         }
     }
 
@@ -130,10 +148,10 @@ final class DockContainerView: NSView {
         guard let frame = state.frame(of: id) else { return nil }
         guard state.isSlim else { return frame }
         if state.expanded?.id == id, let card = state.expansion?.card {
-            return slimRect(along: card, depth: state.depth)
+            return slimRect(along: card, from: state.thickness + SlimBar.cardGap, to: state.depth)
         }
         let along = state.layout.along(frame)
-        return slimRect(along: along.minX...along.maxX, depth: state.thickness)
+        return slimRect(along: along.minX...along.maxX, to: state.thickness)
     }
 
     /// Stelle entlang des Docks für einen Punkt in Bildschirmkoordinaten.
@@ -163,7 +181,7 @@ final class DockContainerView: NSView {
             onMoving?(true)
             return
         }
-        pressed = state.entry(at: position).map { ($0.id, position, event.locationInWindow) }
+        pressed = entry(at: event).map { ($0.id, position, event.locationInWindow) }
     }
 
     override func mouseDragged(with event: NSEvent) {
@@ -201,7 +219,7 @@ final class DockContainerView: NSView {
         } else {
             finishDrag(commit: true)
         }
-        if let pressed, let entry = state.entry(at: position(of: event)), entry.id == pressed.id {
+        if let pressed, let entry = entry(at: event), entry.id == pressed.id {
             click(entry, at: convert(event.locationInWindow, from: nil))
         }
         pressed = nil

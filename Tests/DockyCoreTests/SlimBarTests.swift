@@ -32,12 +32,11 @@ struct SlimBarTests {
         let closed = SlimExpansion(layout: layout, index: nil, length: 0)
         #expect(closed.strip == 0...layout.size.height)
         #expect(closed.card == nil)
-        #expect(closed.shift(of: 3) == 0)
         // Ein Eintrag, den es nicht mehr gibt, öffnet nichts.
         #expect(SlimExpansion(layout: layout, index: 99, length: 90).index == nil)
     }
 
-    @Test func cardCoversRestingPlaceAndNeighboursMakeRoom() throws {
+    @Test func cardCoversItsEntryAndTheStripNeverGrows() throws {
         let layout = layout()
         for index in 0..<6 {
             for room in [CGFloat.infinity, 20, 0] {
@@ -46,13 +45,28 @@ struct SlimBarTests {
                 let cell = layout.along(layout.frames[index])
                 #expect(card.lowerBound <= cell.minX && card.upperBound >= cell.maxX)
                 #expect(card.lowerBound >= -room && card.upperBound <= layout.size.height + room)
-                #expect(open.strip.lowerBound <= card.lowerBound && open.strip.upperBound >= card.upperBound)
-                for other in 0..<6 where other != index {
-                    let frame = layout.along(layout.frames[other]).offsetBy(dx: open.shift(of: other), dy: 0)
-                    #expect(frame.maxX <= card.lowerBound || frame.minX >= card.upperBound)
-                }
+                #expect(open.strip == 0...layout.size.height)
             }
         }
+    }
+
+    /// Unten ist die Karte breiter als ihr Eintrag; im Streifen zählt trotzdem der Eintrag unter dem
+    /// Zeiger, nicht die Karte, und über dem Spalt hält die Karte.
+    @Test func wideCardDoesNotSwallowItsNeighbours() {
+        let layout = DockLayout(
+            widthFactors: [1, 1, 1, 1], iconSize: 30 - 2 * SlimBar.metrics(thickness: 30).inset, maxLength: 900,
+            autoFit: true, isVertical: false, metrics: SlimBar.metrics(thickness: 30)
+        )
+        let open = SlimExpansion(layout: layout, index: 1, length: 240)
+        let next = layout.along(layout.frames[2]).midX
+        #expect(open.card!.contains(next))
+        func target(_ across: CGFloat) -> Int? {
+            SlimHover.target(along: next, across: across, layout: layout, expansion: open, depth: 200) { _ in true }
+        }
+        #expect(target(10) == 2)
+        #expect(target(33) == 1)
+        #expect(target(150) == 1)
+        #expect(target(210) == nil)
     }
 
     @Test func pointerStaysOnTheOpenCardWhileSweepingTheStrip() throws {
@@ -119,24 +133,28 @@ struct SlimBarTests {
         #expect(index == 59)
     }
 
-    @Test func outlineFillsStripAndCard() {
-        let size = CGSize(width: 150, height: 400)
-        let outline = SlimOutline(start: 50, end: 350, cardStart: 150, cardEnd: 240, depth: 140, thickness: 30)
+    @Test func outlineIsStripAndCardAboveIt() {
+        let size = CGSize(width: 180, height: 400)
+        let outline = SlimOutline(start: 50, end: 350, cardStart: 120, cardEnd: 260, depth: 170, thickness: 30)
         let left = outline.path(position: .left, in: size)
-        #expect(left.boundingBoxOfPath == CGRect(x: 0, y: 50, width: 140, height: 300))
-        #expect(left.contains(CGPoint(x: 120, y: 195)))
-        #expect(!left.contains(CGPoint(x: 60, y: 100)))
+        #expect(left.boundingBoxOfPath == CGRect(x: 0, y: 50, width: 170, height: 300))
+        // Streifen, Spalt, Karte.
+        #expect(left.contains(CGPoint(x: 15, y: 60)))
+        #expect(!left.contains(CGPoint(x: 33, y: 190)))
+        #expect(left.contains(CGPoint(x: 100, y: 190)))
+        #expect(!left.contains(CGPoint(x: 100, y: 100)))
         let right = outline.path(position: .right, in: size)
-        #expect(right.boundingBoxOfPath == CGRect(x: 10, y: 50, width: 140, height: 300))
-        #expect(right.contains(CGPoint(x: 145, y: 60)))
+        #expect(right.boundingBoxOfPath == CGRect(x: 10, y: 50, width: 170, height: 300))
+        #expect(right.contains(CGPoint(x: 175, y: 60)))
+        let bottom = outline.path(position: .bottom, in: CGSize(width: 400, height: 180))
+        #expect(bottom.contains(CGPoint(x: 190, y: 80)))
+        #expect(!bottom.contains(CGPoint(x: 190, y: 147)))
     }
 
-    /// Neben der ersten Karte bliebe sonst ein winziger Absatz stehen.
-    @Test func cardAtTheEndAbsorbsTheStrip() {
-        let outline = SlimOutline(start: 42, end: 350, cardStart: 50, cardEnd: 140, depth: 140, thickness: 30)
-        let box = outline.path(position: .left, in: CGSize(width: 160, height: 400)).boundingBoxOfPath
-        #expect(box.minY == CGFloat(50))
-        #expect(box.maxY == CGFloat(350))
+    @Test func closedOutlineIsOnlyTheStrip() {
+        let outline = SlimOutline(start: 0, end: 300, cardStart: 100, cardEnd: 200, depth: 30, thickness: 30)
+        let box = outline.path(position: .bottom, in: CGSize(width: 300, height: 200)).boundingBoxOfPath
+        #expect(box == CGRect(x: 0, y: 170, width: 300, height: 30))
     }
 
     @Test func outlineStaysInBoundsWhileAnimating() {
@@ -148,7 +166,7 @@ struct SlimBarTests {
                 )
                 let box = outline.path(position: .left, in: CGSize(width: 160, height: 400)).boundingBoxOfPath
                 #expect(box.minX >= 0 && box.maxX <= max(depth, 30) + 0.01)
-                #expect(box.minY >= 49.99 && box.maxY <= 350.01)
+                #expect(box.minY >= min(cardStart, 50) - 0.01 && box.maxY <= max(cardStart + 90, 350) + 0.01)
             }
         }
     }

@@ -117,15 +117,15 @@ final class DockState {
         return SlimBar.card(content, tile: tileSize, isVertical: isVertical)
     }
 
-    /// Tiefe der offenen Karte, ohne Karte die des Streifens.
-    var depth: CGFloat { expanded.map { max(card(of: $0).across, thickness) } ?? thickness }
+    /// Äußere Kante der offenen Karte vom Rand aus, ohne Karte die des Streifens.
+    var depth: CGFloat { expanded.map { thickness + SlimBar.cardGap + card(of: $0).across } ?? thickness }
 
     /// So weit kann die Leiste ausgeklappt über den Streifen hinausragen.
     var slimReach: (along: CGFloat, across: CGFloat) {
         entries.reduce((0, thickness)) { reach, entry in
             guard !entry.isSeparator else { return reach }
             let card = card(of: entry)
-            return (max(reach.0, card.along), max(reach.1, card.across))
+            return (max(reach.0, card.along), max(reach.1, thickness + SlimBar.cardGap + card.across))
         }
     }
 
@@ -292,11 +292,14 @@ final class DockState {
     /// Rechnet eine Stelle entlang des Fensters in den scrollbaren Inhalt um.
     private func contentPosition(_ position: CGFloat) -> CGFloat { position - handleLength + scrollOffset }
 
-    /// Eintrag an der Stelle `position` entlang des Docks.
-    func entry(at position: CGFloat) -> DockEntry? {
+    /// Eintrag an der Stelle `position` entlang des Docks; `across` ist in der flachen Leiste der
+    /// Abstand vom Rand.
+    func entry(at position: CGFloat, across: CGFloat? = nil) -> DockEntry? {
+        // Die Karte steht über dem Streifen; darunter bleiben die Nachbarn erreichbar.
+        if let expanded, let across, across > thickness, expansion?.card?.contains(position) == true {
+            return expanded
+        }
         guard position >= handleLength else { return nil }
-        // Über der offenen Karte sind die Nachbarn zur Seite gerückt.
-        if let expanded, expansion?.card?.contains(position) == true { return expanded }
         return layout.index(at: contentPosition(position)).map { entries[$0] }
     }
 

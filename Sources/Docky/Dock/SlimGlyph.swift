@@ -5,6 +5,7 @@ import SwiftUI
 /// Ein Widget in der Größe eines kleinen Symbols: nur der eine Wert, auf den es ankommt. Alles
 /// Weitere zeigt die Karte.
 struct SlimGlyph: View {
+    @Environment(\.colorScheme) private var scheme
     let widget: DockWidget
     let size: CGFloat
     /// `nil` in der Vorschau, dann mit Beispielwerten.
@@ -86,8 +87,11 @@ struct SlimGlyph: View {
 
     private func icon(_ name: String, _ side: CGFloat, _ tint: Color?) -> some View {
         Image(systemName: name)
+            .renderingMode(.template)
             .resizable()
             .scaledToFit()
+            // Manche Symbole bringen eigene, helle Farben mit; im hellen Modus wären sie unsichtbar.
+            .symbolRenderingMode(.monochrome)
             .frame(width: side, height: side)
             .foregroundStyle(tint.map(tone) ?? AnyShapeStyle(.primary))
     }
@@ -178,10 +182,11 @@ struct SlimGlyph: View {
             guard let days = count?.days ?? (hub == nil ? 24 : nil) else { return fallback }
             return .value(symbol: "calendar.badge.clock", text: "\(abs(days))", tint: .orange)
         case let .note(options):
-            return .symbol("note.text", Color(options.color.rgba))
+            // Die Zettelfarben sind Pastell und auf hellem Grund kaum zu sehen.
+            return .symbol("note.text", scheme == .dark ? Color(options.color.rgba) : nil)
         case let .sky(options):
             guard options.style != .moon, let place = options.place else {
-                return .symbol(SkyText.symbol(MoonPhase(at: now)), .yellow)
+                return .symbol(SkyText.symbol(MoonPhase(at: now)), scheme == .dark ? .yellow : nil)
             }
             let next = SkyText.next(place, now)
             guard let symbol = next.symbol else { return .symbol("sun.horizon.fill", .orange) }
