@@ -566,28 +566,24 @@ struct WallpaperEditor: View {
                     Text("appearance.image", bundle: .docky)
                     if current.ringImage == nil { Text("appearance.noImage", bundle: .docky) }
                 }
-                Slider(value: settings.ringSize, in: WallpaperSettings.ringRange) {
-                    Text("wallpaper.ringSize", bundle: .docky)
-                }
+                ValueSlider("wallpaper.ringSize", value: settings.ringSize, in: WallpaperSettings.ringRange, format: .percent)
             }
-            Slider(value: settings.brightness, in: WallpaperSettings.brightnessRange) {
-                Text("wallpaper.brightness", bundle: .docky)
-            }
+            ValueSlider(
+                "wallpaper.brightness", value: settings.brightness, in: WallpaperSettings.brightnessRange, format: .percent
+            )
             Toggle(isOn: settings.autoBrightness) { Text("wallpaper.autoBrightness", bundle: .docky) }
-            Slider(value: settings.grain, in: 0...1) { Text("wallpaper.grain", bundle: .docky) }
+            ValueSlider("wallpaper.grain", value: settings.grain, in: 0...1, format: .percent)
         } header: {
             Text("widget.wallpaper", bundle: .docky)
         }
         Section {
-            if service.failed {
-                Text("wallpaper.failed", bundle: .docky).foregroundStyle(.red)
-            }
+            if service.failed { WarningRow("wallpaper.failed") }
             Button { model.document.settings.wallpaper.isActive = false } label: {
                 Text("wallpaper.restore", bundle: .docky)
             }
             .disabled(!current.isActive && !service.canRestore)
         } footer: {
-            Text("wallpaper.hint", bundle: .docky)
+            Footnote("wallpaper.hint")
         }
     }
 

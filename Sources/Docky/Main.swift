@@ -6,6 +6,15 @@ import SwiftUI
 enum DockyMain {
     @MainActor static func main() {
         let arguments = CommandLine.arguments
+        if let flag = arguments.firstIndex(of: "--render-settings") {
+            guard arguments.indices.contains(flag + 1) else { fail("Aufruf: Docky --render-settings <Ordner>") }
+            do {
+                try SettingsRenderer.render(to: URL(filePath: arguments[flag + 1], directoryHint: .isDirectory))
+            } catch {
+                fail("\(error)")
+            }
+            exit(0)
+        }
         if let flag = arguments.firstIndex(of: "--render-slim") {
             guard arguments.indices.contains(flag + 1) else { fail("Aufruf: Docky --render-slim <Ordner>") }
             do {

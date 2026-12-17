@@ -20,128 +20,13 @@ struct DockTab: View {
         let state = model.dockTabState
         let bars = model.document.bars
         let bar = bars.first { $0.id == state.selected } ?? model.document.primaryBar
-        let settings = bar.settings
-        Form {
+        SettingsPage(tab: .dock) {
             barsSection(bars, selected: bar.id)
-
-            Section {
-                Picker(selection: binding(bar.id, \.mode)) {
-                    Text("dock.mode.edge", bundle: .docky).tag(DockMode.edge)
-                    Text("dock.mode.floating", bundle: .docky).tag(DockMode.floating)
-                    Text("dock.mode.appleDock", bundle: .docky).tag(DockMode.appleDock)
-                } label: {
-                    Text("dock.mode", bundle: .docky)
-                }
-
-                if settings.mode == .edge {
-                    Toggle(isOn: binding(bar.id, \.alwaysVisible)) {
-                        Text("dock.alwaysVisible", bundle: .docky)
-                        Text("dock.alwaysVisible.hint", bundle: .docky)
-                    }
-                }
-
-                positionPicker(bar.id, settings: settings)
-
-                if settings.mode == .edge {
-                    Picker(selection: binding(bar.id, \.alignment)) {
-                        ForEach(BarAlignment.allCases, id: \.self) { alignment in
-                            title(for: alignment).tag(alignment)
-                        }
-                    } label: {
-                        Text("dock.alignment", bundle: .docky)
-                    }
-                    .pickerStyle(.segmented)
-                }
-
-                screenSettings(bar, revision: state.screenRevision)
-
-                // Die flache Leiste liegt direkt am Rand.
-                if settings.mode.staysAtEdge, !settings.isSlim {
-                    LabeledContent {
-                        HStack {
-                            Slider(value: rounded(bar.id, \.bottomMargin), in: DockBarSettings.bottomMarginRange) {
-                                Text("dock.bottomMargin", bundle: .docky)
-                            }
-                            .labelsHidden()
-                            Text(verbatim: "\(Int(settings.bottomMargin))")
-                                .monospacedDigit()
-                                .frame(width: 48, alignment: .trailing)
-                        }
-                    } label: {
-                        Text("dock.bottomMargin", bundle: .docky)
-                    }
-                }
-            } header: {
-                Text("dock.section.position", bundle: .docky)
-            }
-
             styleSection(bar)
-
-            Section {
-                LabeledContent {
-                    HStack {
-                        // Ohne `step`, sonst zeichnet macOS für jeden Wert eine Markierung.
-                        Slider(value: rounded(bar.id, \.iconSize), in: DockBarSettings.iconSizeRange) {
-                            Text("dock.iconSize", bundle: .docky)
-                        }
-                        .labelsHidden()
-                        Text(verbatim: "\(Int(settings.iconSize))")
-                            .monospacedDigit()
-                            .frame(width: 48, alignment: .trailing)
-                    }
-                } label: {
-                    Text(settings.isSlim ? "dock.cardSize" : "dock.iconSize", bundle: .docky)
-                }
-
-                Toggle(isOn: binding(bar.id, \.autoFit)) {
-                    Text("dock.autoFit", bundle: .docky)
-                }
-
-                LabeledContent {
-                    HStack {
-                        Slider(value: maxLengthPercent(bar.id), in: percentRange) {
-                            Text("dock.maxLength", bundle: .docky)
-                        }
-                        .labelsHidden()
-                        Text(verbatim: "\(Int(maxLengthPercent(bar.id).wrappedValue)) %")
-                            .monospacedDigit()
-                            .frame(width: 48, alignment: .trailing)
-                    }
-                } label: {
-                    Text("dock.maxLength", bundle: .docky)
-                }
-            } header: {
-                Text("dock.section.size", bundle: .docky)
-            }
-
-            hotKeySection(bar)
-
-            Section {
-                Picker(selection: $model.document.settings.runningApps) {
-                    ForEach(RunningAppsDisplay.allCases, id: \.self) { display in
-                        title(for: display).tag(display)
-                    }
-                } label: {
-                    Text("apps.running", bundle: .docky)
-                }
-                .pickerStyle(.inline)
-
-                if !settings.isSlim {
-                    Toggle(isOn: binding(bar.id, \.showLabels)) {
-                        Text("apps.showLabels", bundle: .docky)
-                    }
-                }
-
-                Button {
-                    AppActions.chooseApps(for: model, bar: bar.id)
-                } label: {
-                    Text("menu.addApp", bundle: .docky)
-                }
-            } header: {
-                Text("dock.section.apps", bundle: .docky)
-            }
+            placeSection(bar)
+            sizeSection(bar)
+            appsSection(bar)
         }
-        .formStyle(.grouped)
         .onReceive(NotificationCenter.default.publisher(
             for: NSApplication.didChangeScreenParametersNotification
         )) { _ in
@@ -149,49 +34,147 @@ struct DockTab: View {
         }
     }
 
-    // MARK: - Darstellung
+    // MARK: - Art
 
     /// Kacheln oder flacher Streifen.
     private func styleSection(_ bar: DockBar) -> some View {
-        Section {
-            Picker(selection: Binding(
-                get: { bar.settings.style },
-                set: { style in
-                    model.document.updateBar(id: bar.id) {
-                        guard $0.settings.style != style else { return }
-                        $0.settings.style = style
-                        // Der Streifen ist dafür gemacht, immer dazuliegen; abschalten geht danach.
-                        if style == .slim, $0.settings.mode == .edge { $0.settings.alwaysVisible = true }
-                    }
-                }
-            )) {
-                Text("dock.style.tiles", bundle: .docky).tag(BarStyle.tiles)
-                Text("dock.style.slim", bundle: .docky).tag(BarStyle.slim)
-            } label: {
-                Text("dock.style", bundle: .docky)
-            }
-            .pickerStyle(.segmented)
-            .disabled(!bar.settings.mode.staysAtEdge)
-            if !bar.settings.mode.staysAtEdge {
-                Text("dock.style.needsEdge", bundle: .docky).font(.caption).foregroundStyle(.secondary)
-            } else if bar.settings.isSlim {
-                Text("dock.style.slim.hint", bundle: .docky).font(.caption).foregroundStyle(.secondary)
-                LabeledContent {
-                    HStack {
-                        Slider(value: rounded(bar.id, \.slimThickness), in: SlimBar.thicknessRange) {
-                            Text("dock.slimThickness", bundle: .docky)
+        let atEdge = bar.settings.mode.staysAtEdge
+        return Section {
+            ChoiceCards(
+                selection: Binding(
+                    get: { bar.settings.style },
+                    set: { style in
+                        model.document.updateBar(id: bar.id) {
+                            guard $0.settings.style != style else { return }
+                            $0.settings.style = style
+                            // Der Streifen ist dafür gemacht, immer dazuliegen; abschalten geht danach.
+                            if style == .slim, $0.settings.mode == .edge { $0.settings.alwaysVisible = true }
                         }
-                        .labelsHidden()
-                        Text(verbatim: "\(Int(bar.settings.slimThickness))")
-                            .monospacedDigit()
-                            .frame(width: 48, alignment: .trailing)
                     }
-                } label: {
-                    Text("dock.slimThickness", bundle: .docky)
-                }
+                ),
+                options: [
+                    .init(value: .tiles, title: "dock.style.tiles", detail: "dock.style.tiles.hint",
+                          picture: AnyView(StyleSketch(style: .tiles))),
+                    .init(value: .slim, title: "dock.style.slim", detail: "dock.style.slim.hint",
+                          picture: AnyView(StyleSketch(style: .slim))),
+                ],
+                isEnabled: { $0 == .tiles || atEdge }
+            )
+            if !atEdge {
+                RowHint("dock.style.needsEdge")
+            } else if bar.settings.isSlim {
+                ValueSlider(
+                    "dock.slimThickness", value: rounded(bar.id, \.slimThickness), in: SlimBar.thicknessRange,
+                    format: .points
+                )
             }
         } header: {
             Text("dock.section.style", bundle: .docky)
+        }
+    }
+
+    // MARK: - Platz
+
+    private func placeSection(_ bar: DockBar) -> some View {
+        let settings = bar.settings
+        return Section {
+            ChoiceCards(
+                selection: binding(bar.id, \.mode),
+                options: [
+                    .init(value: .edge, title: "dock.mode.edge", detail: "dock.mode.edge.hint",
+                          picture: AnyView(ModeSketch(mode: .edge))),
+                    .init(value: .floating, title: "dock.mode.floating", detail: "dock.mode.floating.hint",
+                          picture: AnyView(ModeSketch(mode: .floating))),
+                    .init(value: .appleDock, title: "dock.mode.appleDock", detail: "dock.mode.appleDock.short",
+                          picture: AnyView(ModeSketch(mode: .appleDock))),
+                ]
+            )
+
+            positionPicker(bar.id, settings: settings)
+
+            if settings.mode == .edge {
+                Picker(selection: binding(bar.id, \.alignment)) {
+                    ForEach(BarAlignment.allCases, id: \.self) { alignment in
+                        title(for: alignment).tag(alignment)
+                    }
+                } label: {
+                    Text("dock.alignment", bundle: .docky)
+                }
+                .pickerStyle(.segmented)
+
+                Toggle(isOn: binding(bar.id, \.alwaysVisible)) {
+                    Text("dock.alwaysVisible", bundle: .docky)
+                    Text("dock.alwaysVisible.hint", bundle: .docky)
+                }
+            }
+
+            screenSettings(bar, revision: model.dockTabState.screenRevision)
+
+            // Die flache Leiste liegt direkt am Rand.
+            if settings.mode.staysAtEdge, !settings.isSlim {
+                ValueSlider(
+                    "dock.bottomMargin", value: rounded(bar.id, \.bottomMargin), in: DockBarSettings.bottomMarginRange,
+                    format: .points
+                )
+            }
+        } header: {
+            Text("dock.section.position", bundle: .docky)
+        }
+    }
+
+    // MARK: - Größe
+
+    private func sizeSection(_ bar: DockBar) -> some View {
+        let settings = bar.settings
+        return Section {
+            ValueSlider(
+                settings.isSlim ? "dock.cardSize" : "dock.iconSize", value: rounded(bar.id, \.iconSize),
+                in: DockBarSettings.iconSizeRange, format: .points
+            )
+            ValueSlider(
+                "dock.maxLength", value: binding(bar.id, \.maxLength), in: DockBarSettings.maxLengthRange,
+                format: .percent
+            )
+            Toggle(isOn: binding(bar.id, \.autoFit)) {
+                Text("dock.autoFit", bundle: .docky)
+            }
+        } header: {
+            Text("dock.section.size", bundle: .docky)
+        } footer: {
+            Footnote(settings.isSlim ? "dock.cardSize.hint" : "dock.maxLength.hint")
+        }
+    }
+
+    // MARK: - Apps
+
+    private func appsSection(_ bar: DockBar) -> some View {
+        Section {
+            Picker(selection: $model.document.settings.runningApps) {
+                ForEach(RunningAppsDisplay.allCases, id: \.self) { display in
+                    title(for: display).tag(display)
+                }
+            } label: {
+                Text("apps.running", bundle: .docky)
+            }
+
+            if !bar.settings.isSlim {
+                Toggle(isOn: binding(bar.id, \.showLabels)) {
+                    Text("apps.showLabels", bundle: .docky)
+                }
+            }
+
+            LabeledContent {
+                Button {
+                    AppActions.chooseApps(for: model, bar: bar.id)
+                } label: {
+                    Text("menu.addApp", bundle: .docky)
+                }
+            } label: {
+                Text("apps.add", bundle: .docky)
+                Text("apps.add.hint", bundle: .docky)
+            }
+        } header: {
+            Text("dock.section.apps", bundle: .docky)
         }
     }
 
@@ -253,6 +236,8 @@ struct DockTab: View {
             }
         } header: {
             Text("bars.section", bundle: .docky)
+        } footer: {
+            Footnote("bars.section.hint")
         }
         .confirmationDialog(
             deleteTitle(bars),
@@ -284,31 +269,6 @@ struct DockTab: View {
         return Text("bars.delete.confirm \(BarName.string(bars[index], index: index))", bundle: .docky)
     }
 
-    @ViewBuilder private func hotKeySection(_ bar: DockBar) -> some View {
-        Section {
-            Toggle(isOn: binding(bar.id, \.hotKeyEnabled)) {
-                Text("dock.hotKey", bundle: .docky)
-            }
-            if bar.settings.hotKeyEnabled {
-                LabeledContent {
-                    HotKeyRecorder(model: model, hotKey: \.[hotKeyOf: bar.id])
-                } label: {
-                    Text("general.hotKey", bundle: .docky)
-                }
-                if model.unavailableBarHotKeys.contains(bar.id) {
-                    Label {
-                        Text("general.hotKey.unavailable", bundle: .docky)
-                    } icon: {
-                        Image(systemName: "exclamationmark.triangle")
-                    }
-                }
-                HotKeyConflictNotice(model: model, owner: .bar(bar.id))
-            }
-        } header: {
-            Text("dock.section.hotKey", bundle: .docky)
-        }
-    }
-
     /// `revision` sorgt nur dafür, dass die Liste bei neuen Bildschirmen neu entsteht.
     @ViewBuilder private func screenSettings(_ bar: DockBar, revision: Int) -> some View {
         let screens = connectedScreens()
@@ -327,7 +287,7 @@ struct DockTab: View {
         }
         .id(revision)
         if isMissing {
-            Text("dock.screen.missing.hint", bundle: .docky).font(.caption).foregroundStyle(.secondary)
+            RowHint("dock.screen.missing.hint")
         }
         if chosen != nil {
             Picker(selection: binding(bar.id, \.missingScreen)) {
@@ -337,7 +297,7 @@ struct DockTab: View {
                 Text("dock.missingScreen", bundle: .docky)
             }
             if bar.settings.missingScreen == .hide, model.document.settings.appleDock == .suppressed {
-                Text("dock.missingScreen.keepOne", bundle: .docky).font(.caption).foregroundStyle(.secondary)
+                RowHint("dock.missingScreen.keepOne")
             }
         }
     }
@@ -372,18 +332,6 @@ struct DockTab: View {
         return Binding(get: { value.wrappedValue }, set: { value.wrappedValue = $0.rounded() })
     }
 
-    private var percentRange: ClosedRange<Double> {
-        DockBarSettings.maxLengthRange.lowerBound * 100...DockBarSettings.maxLengthRange.upperBound * 100
-    }
-
-    private func maxLengthPercent(_ bar: DockBar.ID) -> Binding<Double> {
-        let value = binding(bar, \.maxLength)
-        return Binding(
-            get: { (value.wrappedValue * 100).rounded() },
-            set: { value.wrappedValue = $0.rounded() / 100 }
-        )
-    }
-
     private func title(for position: DockPosition) -> Text {
         switch position {
         case .bottom: Text("dock.position.bottom", bundle: .docky)
@@ -405,10 +353,9 @@ struct DockTab: View {
     /// bleibt beim Moduswechsel erhalten. Am Apple-Dock gibt dieses die Seite vor.
     @ViewBuilder private func positionPicker(_ id: DockBar.ID, settings: DockBarSettings) -> some View {
         if settings.mode == .appleDock {
-            Text("dock.mode.appleDock.hint", bundle: .docky).font(.caption).foregroundStyle(.secondary)
+            RowHint("dock.mode.appleDock.hint")
             if model.document.settings.appleDock == .suppressed {
-                Text("dock.mode.appleDock.suppressed", bundle: .docky)
-                    .font(.caption).foregroundStyle(.orange)
+                WarningRow("dock.mode.appleDock.suppressed")
             }
         } else {
             edgePicker(id, settings: settings)
@@ -442,9 +389,9 @@ struct DockTab: View {
             .pickerStyle(.segmented)
         }
         if !settings.position.isHorizontal {
-            Text("dock.position.hint", bundle: .docky).font(.caption).foregroundStyle(.secondary)
+            RowHint("dock.position.hint")
         } else if settings.position == .top, settings.mode == .edge {
-            Text("dock.position.top.hint", bundle: .docky).font(.caption).foregroundStyle(.secondary)
+            RowHint("dock.position.top.hint")
         }
     }
 

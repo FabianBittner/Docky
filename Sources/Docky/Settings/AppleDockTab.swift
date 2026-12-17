@@ -7,50 +7,51 @@ struct AppleDockTab: View {
     var body: some View {
         let settings = model.document.settings
         let hasFloatingBar = model.document.bars.contains { $0.settings.mode == .floating }
-        Form {
-            Picker(selection: $model.document.settings.appleDock) {
-                ForEach(AppleDockMode.allCases, id: \.self) { mode in
-                    title(for: mode).tag(mode)
-                }
-            } label: {
-                Text("appleDock.mode", bundle: .docky)
-            }
-            .pickerStyle(.inline)
-
-            Text("appleDock.restartHint", bundle: .docky)
-                .font(.callout)
-                .foregroundStyle(.secondary)
-
-            if hasFloatingBar {
-                Toggle(isOn: $model.document.settings.showWithAppleDock) {
-                    Text("appleDock.showWith", bundle: .docky)
-                    Text("appleDock.showWith.hint", bundle: .docky)
-                }
-                .disabled(settings.appleDock == .suppressed)
-            }
-
-            Toggle(isOn: Binding(
-                get: { model.document.settings.importsAppleDockApps },
-                set: { model.appleDock?.setImportsApps($0) }
-            )) {
-                Text("appleDock.import", bundle: .docky)
-                Text("appleDock.import.hint", bundle: .docky)
-            }
-
-            if let error = model.appleDockError {
-                Label {
-                    Text(verbatim: error).textSelection(.enabled)
-                } icon: {
-                    Image(systemName: "exclamationmark.triangle")
-                }
-                Button {
-                    model.appleDock?.retry()
+        SettingsPage(tab: .appleDock) {
+            Section {
+                Picker(selection: $model.document.settings.appleDock) {
+                    ForEach(AppleDockMode.allCases, id: \.self) { mode in
+                        title(for: mode).tag(mode)
+                    }
                 } label: {
-                    Text("appleDock.retry", bundle: .docky)
+                    Text("appleDock.mode", bundle: .docky)
                 }
+                .pickerStyle(.radioGroup)
+            } header: {
+                Text("appleDock.mode", bundle: .docky)
+            } footer: {
+                Footnote("appleDock.restartHint")
+            }
+
+            Section {
+                if hasFloatingBar {
+                    Toggle(isOn: $model.document.settings.showWithAppleDock) {
+                        Text("appleDock.showWith", bundle: .docky)
+                        Text("appleDock.showWith.hint", bundle: .docky)
+                    }
+                    .disabled(settings.appleDock == .suppressed)
+                }
+
+                Toggle(isOn: Binding(
+                    get: { model.document.settings.importsAppleDockApps },
+                    set: { model.appleDock?.setImportsApps($0) }
+                )) {
+                    Text("appleDock.import", bundle: .docky)
+                    Text("appleDock.import.hint", bundle: .docky)
+                }
+
+                if let error = model.appleDockError {
+                    WarningRow(verbatim: error)
+                    Button {
+                        model.appleDock?.retry()
+                    } label: {
+                        Text("appleDock.retry", bundle: .docky)
+                    }
+                }
+            } header: {
+                Text("appleDock.section.together", bundle: .docky)
             }
         }
-        .formStyle(.grouped)
     }
 
     private func title(for mode: AppleDockMode) -> Text {

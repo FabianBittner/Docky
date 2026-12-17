@@ -6,7 +6,7 @@
 
 "settings.title" = "Docky Settings";
 "tab.general" = "General";
-"tab.dock" = "Dock";
+"tab.dock" = "Bars";
 "tab.info" = "Info";
 
 "dock.position" = "Position";
@@ -22,7 +22,6 @@
 "info.status.newerVersion" = "The data file was written by a newer version of Docky. It stays unchanged and changes are not saved.";
 "info.status.inaccessible" = "The data file cannot be accessed. It stays unchanged and changes are not saved.";
 
-"general.hotKey" = "Show/hide dock";
 "general.hotKey.record" = "Press shortcut…";
 "general.hotKey.reset" = "Default";
 "general.hotKey.unavailable" = "This shortcut cannot be registered, it is probably already in use.";
@@ -404,7 +403,6 @@
 "menu.launcher" = "Open launcher";
 "dock.item.launcher" = "Launcher";
 "launcher.enabled" = "Use launcher";
-"launcher.hotKeyEnabled" = "Open with keyboard shortcut";
 "launcher.hotKey.hint" = "The shortcut works in every app and takes precedence over their shortcuts.";
 "launcher.corner" = "Screen corner";
 "corner.none" = "None";
@@ -412,7 +410,6 @@
 "corner.topRight" = "Top right";
 "corner.bottomLeft" = "Bottom left";
 "corner.bottomRight" = "Bottom right";
-"launcher.gesture.hint" = "A multi-finger pinch gesture can only be detected with private interfaces and is therefore missing.";
 "launcher.view.grid" = "Grid";
 "launcher.view.categories" = "Categories";
 "launcher.sort" = "Sort";
@@ -558,11 +555,9 @@
 "notice.kind.bluetooth.hint" = "macOS will ask for Bluetooth access.";
 "notice.kind.events" = "Upcoming events";
 "notice.kind.downloads" = "Finished downloads";
-"notice.duration %lld" = "Display time: %lld seconds";
 "notice.low %lld" = "Low battery at %lld %%";
 "notice.critical %lld" = "Critical battery at %lld %%";
 "notice.accessory %lld" = "Accessory low at %lld %%";
-"notice.lead %lld" = "Events %lld minutes ahead";
 "notice.charging %lld" = "Charging – %lld %%";
 "notice.unplugged %lld" = "On battery – %lld %%";
 "notice.full" = "Battery full";
@@ -775,7 +770,7 @@
 "dock.orientation" = "Orientation";
 "dock.orientation.horizontal" = "Horizontal";
 "dock.orientation.vertical" = "Vertical";
-"dock.section.position" = "Position";
+"dock.section.position" = "Placement";
 "dock.section.size" = "Size";
 "dock.section.apps" = "Apps";
 "menu.hideDock" = "Hide Dock";
@@ -784,7 +779,6 @@
 "general.launchAtLogin.approval" = "Allow Docky in System Settings under “Login Items” so it starts when you log in.";
 "general.launchAtLogin.open" = "Open Login Items";
 "appearance.widgetDesign" = "Widget design";
-"appearance.style" = "Style";
 "design.classic" = "Classic";
 "design.instrument" = "Instrument";
 
@@ -803,8 +797,6 @@
 "hotKey.conflict %@" = "The same shortcut is also used by: %@.";
 "hotKey.owner.clipboard" = "Clipboard";
 "hotKey.owner.launcher" = "Launcher";
-"dock.hotKey" = "Shortcut to show/hide";
-"dock.section.hotKey" = "Shortcut";
 "general.allBarsHotKey" = "Show/hide all bars";
 
 "widget.ticker" = "Prices";
@@ -861,10 +853,9 @@
 
 /* Flache Leiste */
 "dock.section.style" = "Style";
-"dock.style" = "Style";
 "dock.style.tiles" = "Tiles";
 "dock.style.slim" = "Slim bar";
-"dock.style.slim.hint" = "Sits as a narrow strip right at the edge. The item under the pointer unfolds into a card with details.";
+"dock.style.slim.hint" = "A narrow strip at the edge. A card with details opens under the pointer.";
 "dock.style.needsEdge" = "The slim bar is only available at the edge and at the Apple Dock.";
 "dock.slimThickness" = "Strip width";
 "dock.cardSize" = "Card size";
@@ -931,3 +922,84 @@
 "details.rounds" = "Rounds finished";
 "details.focusToday" = "Focused today";
 "calendar.until %@" = "until %@";
+
+/* Einstellungen */
+"tab.hotKeys" = "Shortcuts";
+"tab.notices" = "Notices";
+"tab.wallpaper" = "Wallpaper";
+"settings.group.docky" = "Docky";
+"settings.group.features" = "Features";
+"settings.group.system" = "System";
+"settings.openPage" = "Open page";
+"summary.general" = "What starts at login and which Docky features are on.";
+"summary.dock" = "Your bars: where they sit, how they look and what they hold.";
+"summary.appearance" = "Light or dark, widget design, backgrounds and colors.";
+"summary.hotKeys" = "Every keyboard shortcut in one place. Duplicates are marked.";
+"summary.launcher" = "All apps full screen, via shortcut or screen corner.";
+"summary.notch" = "An area at the notch with widgets, a shelf and a timer.";
+"summary.notices" = "Short messages in the notch, e.g. about battery, network or events.";
+"summary.clipboard" = "A history of everything you copy, ready to paste again.";
+"summary.music" = "Connect Spotify and Apple Music and set up the full-screen player.";
+"summary.wallpaper" = "A calm glowing desktop picture drawn by Docky.";
+"summary.appleDock" = "How Docky works together with the macOS Dock.";
+"summary.gitHub" = "Access for the Dispatch widget. Docky only reads, it never changes anything.";
+"summary.info" = "Version, data file and updates.";
+"general.section.start" = "Startup";
+"general.section.features" = "Features";
+"general.features.hint" = "Turn features on and off quickly. The arrow opens their settings.";
+"bars.section.hint" = "Each bar has its own items and settings. Edit the selected bar below.";
+"dock.style.tiles.hint" = "Icons and widgets at full size.";
+"dock.mode.edge.hint" = "At the screen edge, appears there or stays put.";
+"dock.mode.floating.hint" = "Move it freely by its handle.";
+"dock.mode.appleDock.short" = "Above or beside the Apple Dock, comes and goes with it.";
+"dock.cardSize.hint" = "The card is what opens when you hover. If not everything fits, “Shrink automatically” narrows the bar instead of scrolling.";
+"dock.maxLength.hint" = "The longest the bar may get, as a share of the screen edge. If not everything fits, icons shrink with “Shrink automatically”, otherwise the bar scrolls.";
+"apps.add" = "Add apps";
+"apps.add.hint" = "You can also drag apps from the Finder onto the bar.";
+"appearance.theme.hint" = "Applies to the bars and their windows, such as folders. Custom background colors pick their own text color.";
+"design.classic.hint" = "Colorful and round, as usual.";
+"design.instrument.hint" = "Calm and technical, with one signal color.";
+"appearance.fromPhoto.title" = "From a photo";
+"appearance.fromPhoto.hint" = "Docky suggests matching colors.";
+"appearance.palettes.hint" = "A palette sets the bar and widget backgrounds together.";
+"appearance.presets.hint" = "A preset replaces the widgets of the chosen bars. Apps stay.";
+"hotKeys.bar %@" = "Shortcut for “%@”";
+"hotKeys.change" = "Change…";
+"hotKeys.off" = "Off";
+"hotKeys.section.bars" = "Bars";
+"hotKeys.section.features" = "Launcher and clipboard";
+"hotKeys.bars.hint" = "A shortcut shows and hides its bar, even if it is always visible.";
+"launcher.section.open" = "Opening";
+"launcher.open.hint" = "The launcher also opens from the menu bar menu.";
+"launcher.appFolders.hint" = "Docky looks for apps in /Applications, the system apps and your own Applications folder. Add more places here.";
+"clipboard.section.history" = "History";
+"clipboard.section.screenshots" = "Screenshots";
+"clipboard.excluded.empty" = "None. Password managers are skipped anyway when they mark entries as confidential.";
+"clipboard.excluded.hint" = "What you copy in these apps never enters the history.";
+"clipboard.screenshots.hint" = "The clipboard window shows the screenshots from this folder. Without a choice, the place macOS uses for them applies.";
+"music.section.players" = "Players";
+"music.section.now" = "Now playing";
+"player.show" = "Open";
+"player.show.title" = "Show full-screen player";
+"player.hint" = "The full-screen player shows the current track across the screen, e.g. for music in the evening.";
+"player.glow.section" = "Edge glow";
+"notch.section.behavior" = "Behavior";
+"notch.section.idle" = "At rest";
+"notch.section.look" = "Look";
+"notch.home.empty" = "Still empty. Add widgets or apps.";
+"notice.section.timing" = "Display";
+"notice.section.battery" = "Battery thresholds";
+"notice.duration.title" = "Display time";
+"notice.lead.title" = "Lead time for events";
+"notice.seconds %lld" = "%lld s";
+"notice.minutes %lld" = "%lld min";
+"notice.low.title" = "Battery low";
+"notice.critical.title" = "Battery critical";
+"notice.accessory.title" = "Accessory low";
+"notice.battery.hint" = "The battery widget uses these thresholds too.";
+"notice.needsNotch" = "The notch is off. Notices appear once you turn it on.";
+"appleDock.section.together" = "Working together";
+"info.section.docky" = "Docky";
+"info.showInFinder" = "Show in Finder";
+"hotKeys.keys" = "Keys";
+"hotKeys.launcher" = "Shortcut for the launcher";

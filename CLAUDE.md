@@ -73,6 +73,8 @@ Start und ohne Systemdialog gelesen; einen Dialog darf nur ein Klick auslösen (
 mit Ad-hoc-Signatur fragt macOS erneut). Zum Ausprobieren einen Ersatz-`TokenStore` oder einen
 eigenen Service-Namen verwenden.
 
+**Einstellungen.** `SettingsView`: Seitenleiste nach `SettingsTab.groups`, je Seite eine `SettingsPage` (Kopf mit Symbol und Zweck). Bausteine in `SettingsKit.swift`: `Footnote`, `RowHint`, `WarningRow`, `ValueSlider` (zeigt immer den Wert), `ChoiceCards` mit Bildern aus `Illustrations.swift`. Keine eigenen Schriften oder Abstände je Seite; Kürzel nur auf der Seite „Tastenkürzel“. Screenshots aller Seiten mit `--render-settings <Ordner>`.
+
 **Weitere Oberflächen.** `LauncherController` (Anordnung in `launcher.json`, nicht im Dokument),
 `NotchController` (je Bildschirm ein `NotchWindow`) und `PlayerController` hängen wie das Dock an
 `AppModel.observe`. `WidgetView` zeigt Widgets in allen dreien; ihre Daten kommen aus dem

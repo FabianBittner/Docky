@@ -7,24 +7,20 @@ struct LauncherTab: View {
     @Bindable var model: AppModel
 
     var body: some View {
-        Form {
-            let settings = $model.document.settings.launcher
+        let settings = $model.document.settings.launcher
+        SettingsPage(tab: .launcher) {
             Section {
                 Toggle(isOn: settings.isEnabled) { Text("launcher.enabled", bundle: .docky) }
-                Toggle(isOn: settings.hotKeyEnabled) { Text("launcher.hotKeyEnabled", bundle: .docky) }
-                if settings.wrappedValue.hotKeyEnabled {
-                    LabeledContent {
-                        HotKeyRecorder(model: model, hotKey: \.settings.launcher.hotKey, standard: LauncherSettings.defaultHotKey)
-                    } label: {
-                        Text("general.hotKey", bundle: .docky)
+                LabeledContent {
+                    HStack {
+                        Text(verbatim: settings.wrappedValue.hotKeyEnabled
+                            ? settings.wrappedValue.hotKey.displayName
+                            : String(localized: "hotKeys.off", bundle: .docky))
+                            .foregroundStyle(.secondary)
+                        Button { model.settingsTab = .hotKeys } label: { Text("hotKeys.change", bundle: .docky) }
                     }
-                    if model.launcherHotKeyUnavailable {
-                        Label { Text("general.hotKey.unavailable", bundle: .docky) } icon: {
-                            Image(systemName: "exclamationmark.triangle")
-                        }
-                    }
-                    HotKeyConflictNotice(model: model, owner: .launcher)
-                    Text("launcher.hotKey.hint", bundle: .docky).font(.caption).foregroundStyle(.secondary)
+                } label: {
+                    Text("tab.hotKeys", bundle: .docky)
                 }
                 Picker(selection: settings.corner) {
                     ForEach(ScreenCorner.allCases, id: \.self) { corner in
@@ -33,8 +29,10 @@ struct LauncherTab: View {
                 } label: {
                     Text("launcher.corner", bundle: .docky)
                 }
+            } header: {
+                Text("launcher.section.open", bundle: .docky)
             } footer: {
-                Text("launcher.gesture.hint", bundle: .docky)
+                Footnote("launcher.open.hint")
             }
             LauncherAppearanceSection(model: model)
             Section {
@@ -62,12 +60,15 @@ struct LauncherTab: View {
                         Text(verbatim: path).truncationMode(.middle)
                     }
                 }
-                Button { addFolder() } label: { Text("launcher.addAppFolder", bundle: .docky) }
+                Button { addFolder() } label: {
+                    Label { Text("launcher.addAppFolder", bundle: .docky) } icon: { Image(systemName: "plus") }
+                }
             } header: {
                 Text("launcher.appFolders", bundle: .docky)
+            } footer: {
+                Footnote("launcher.appFolders.hint")
             }
         }
-        .formStyle(.grouped)
     }
 
     private func addFolder() {
@@ -112,7 +113,7 @@ private struct LauncherAppearanceSection: View {
                 ))
             }
             Toggle(isOn: appearance.showsLabels) { Text("launcher.labels", bundle: .docky) }
-            ValueSlider(title: "dock.iconSize", value: appearance.iconSize, range: LauncherAppearance.iconSizeRange)
+            ValueSlider("dock.iconSize", value: appearance.iconSize, in: LauncherAppearance.iconSizeRange, format: .points)
         } header: {
             Text("tab.appearance", bundle: .docky)
         }
@@ -136,15 +137,15 @@ private struct LauncherAppearanceSection: View {
                     place: appearance.weatherPlace, service: model.widgets.weather, search: model.launcherPlaceSearch
                 )
             case .cover:
-                Text("launcher.cover.hint", bundle: .docky).font(.caption).foregroundStyle(.secondary)
+                RowHint("launcher.cover.hint")
             case .sky:
                 EmptyView()
             }
             if current.background != .desktop {
-                Slider(value: appearance.blur, in: LauncherAppearance.blurRange) { Text("launcher.blur", bundle: .docky) }
+                ValueSlider("launcher.blur", value: appearance.blur, in: LauncherAppearance.blurRange, format: .points)
             }
             color("launcher.tint", appearance.tint)
-            Slider(value: appearance.tintOpacity, in: 0...1) { Text("appearance.opacity", bundle: .docky) }
+            ValueSlider("appearance.opacity", value: appearance.tintOpacity, in: 0...1, format: .percent)
             Toggle(isOn: appearance.snow) { Text("launcher.snow", bundle: .docky) }
             Toggle(isOn: appearance.reducesMotion) { Text("launcher.reduceMotion", bundle: .docky) }
         } header: {
