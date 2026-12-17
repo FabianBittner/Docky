@@ -130,7 +130,7 @@ final class LauncherController {
             turned = false
         }
         // Je Geste höchstens eine Seite.
-        if turned { return true }
+        if turned, event.hasPreciseScrollingDeltas { return true }
         // Nachlauf nach dem Loslassen nicht mitzählen.
         guard event.momentumPhase.isEmpty, abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY) else { return false }
         scrolled += event.scrollingDeltaX * (event.hasPreciseScrollingDeltas ? 1 : 40)
