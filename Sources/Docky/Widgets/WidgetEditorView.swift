@@ -95,7 +95,9 @@ struct WidgetEditorView: View {
     private func binding<Options: Sendable>(
         _ options: Options, wrap: @escaping (Options) -> DockWidget
     ) -> Binding<Options> {
-        Binding(get: { options }, set: { write(wrap($0)) })
+        // Frisch lesen: Sonst überschriebe die zweite Änderung aus derselben Aktion die erste, und
+        // eine nach einer Wartezeit alles, was inzwischen eingestellt wurde.
+        Binding(get: { read()?.options(as: Options.self) ?? options }, set: { write(wrap($0)) })
     }
 }
 

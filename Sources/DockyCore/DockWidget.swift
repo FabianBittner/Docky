@@ -22,6 +22,11 @@ public enum DockWidget: Equatable, Sendable {
     case battery(BatteryOptions)
     case ticker(TickerOptions)
 
+    /// Die Optionen in diesem Widget, wenn sie von dieser Art sind.
+    public func options<Options>(as type: Options.Type) -> Options? {
+        Mirror(reflecting: self).children.first?.value as? Options
+    }
+
     public var kind: WidgetKind {
         switch self {
         case .clock: .clock
