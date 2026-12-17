@@ -84,11 +84,7 @@ private struct SlimSheet: View {
                         width: position.isHorizontal ? state.size.width + 120 : reach.across + 16,
                         height: position.isHorizontal ? reach.across + 16 : state.size.height + 120
                     )
-                    .background(LinearGradient(
-                        colors: [Color(RGBA(hex: 0x6C8FB5)), Color(RGBA(hex: 0xC9A27E))],
-                        startPoint: .topLeading, endPoint: .bottomTrailing
-                    ))
-                    .clipped()
+                    .background(Color(RGBA(hex: 0x7F93A8)))
             }
         }
         .padding(14)

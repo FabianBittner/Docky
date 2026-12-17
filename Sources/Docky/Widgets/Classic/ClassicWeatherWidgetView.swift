@@ -42,7 +42,7 @@ struct ClassicWeatherWidgetView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(sky(report))
+        .background { sky(report) }
         // Veraltete Daten kennzeichnen, etwa ohne Netz.
         .overlay(alignment: .topTrailing) {
             if service != nil, report.isStale(now: Date()) {

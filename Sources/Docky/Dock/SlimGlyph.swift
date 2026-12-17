@@ -55,7 +55,8 @@ struct SlimGlyph: View {
             case let .ring(level, value, tint):
                 let line = max(size * 0.1, 1.5)
                 ZStack {
-                    Circle().stroke(.primary.opacity(0.16), lineWidth: line)
+                    // Kein `.primary`: Auf Glas würde daraus helles Weiß.
+                    Circle().stroke(Color.gray.opacity(0.35), lineWidth: line)
                     Circle()
                         .trim(from: 0, to: min(max(level, 0.01), 1))
                         .stroke(tone(tint), style: StrokeStyle(lineWidth: line, lineCap: .round))
