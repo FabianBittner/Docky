@@ -158,11 +158,14 @@ public struct KrakenPublicAPI: Sendable {
         let byPair: [String: TickerQuote]
         do {
             byPair = try await tickers(pairs, currency: currency, now: now)
-        } catch TickerError.notFound where pairs.count > 1 {
+        } catch TickerError.notFound {
             var found: [String: TickerQuote] = [:]
-            for pair in pairs {
-                if let quote = try? await tickers([pair], currency: currency, now: now) {
-                    found.merge(quote) { $1 }
+            for pair in pairs where pairs.count > 1 {
+                // Nur „unbekannt“ übergehen: Ohne Netz gälten sonst alle Paare als unbekannt.
+                do {
+                    found.merge(try await tickers([pair], currency: currency, now: now)) { $1 }
+                } catch TickerError.notFound {
+                    continue
                 }
             }
             byPair = found

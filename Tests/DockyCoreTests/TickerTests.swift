@@ -258,6 +258,23 @@ private actor Calls {
         #expect(Set(found.keys) == ["XBT"])
         #expect(await urls.hosts.count == 3)
     }
+
+    @Test func singleUnknownPairIsMissingInsteadOfFailing() async throws {
+        let api = KrakenPublicAPI { _, _ in (Data(#"{"error":["EQuery:Unknown asset pair"]}"#.utf8), 200) }
+        #expect(try await api.prices(bases: ["NOPE"], currency: .eur, now: now).isEmpty)
+    }
+
+    @Test func errorsDuringSingleCallsAreNotMistakenForUnknownPairs() async {
+        let api = KrakenPublicAPI { url, _ in
+            if url.query()?.contains(",") == true {
+                return (Data(#"{"error":["EQuery:Unknown asset pair"]}"#.utf8), 200)
+            }
+            return (Data(), 429)
+        }
+        await #expect(throws: TickerError.rateLimited) {
+            try await api.prices(bases: ["XBT", "NOPE"], currency: .eur, now: now)
+        }
+    }
 }
 
 @Suite struct TickerConversionTests {
