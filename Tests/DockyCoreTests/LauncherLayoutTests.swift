@@ -106,6 +106,20 @@ struct LauncherLayoutTests {
         #expect(LauncherLayout.pages([Int](), size: 2) == [[]])
     }
 
+    @Test func unreadableEntriesDoNotCostTheRest() throws {
+        let note = LauncherWidget(column: 1, size: .small, content: .image(file: "x.png"))
+        let json = """
+        {"items": [{"app": {"_0": "/A/a.app"}}, {"stack": {}}, {"app": {"_0": "/A/b.app"}}],
+         "widgets": [
+            {"id": "\(UUID().uuidString)", "content": {"fax": {}}, "size": "small", "page": 0, "column": 0, "row": 0},
+            \(String(decoding: try JSONEncoder().encode(note), as: UTF8.self))
+         ]}
+        """
+        let loaded = try JSONDecoder().decode(LauncherLayout.self, from: Data(json.utf8))
+        #expect(loaded.items == [.app("/A/a.app"), .app("/A/b.app")])
+        #expect(loaded.widgets == [note])
+    }
+
     @Test func storeRoundTripAndCorruptFile() throws {
         let url = FileManager.default.temporaryDirectory.appending(path: "launcher-\(UUID().uuidString)/launcher.json")
         let store = LauncherStore(fileURL: url)
