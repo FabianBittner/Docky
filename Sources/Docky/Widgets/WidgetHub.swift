@@ -47,9 +47,9 @@ final class WidgetHub {
             if case let .ticker(options) = widget { options } else { nil }
         }
         // Nur sichtbare Leisten fragen das Depot ab, nicht Launcher oder Notch.
-        let portfolio = demand.barWidgets.compactMap { widget -> TickerCurrency? in
+        let portfolio = Set(demand.barWidgets.compactMap { widget -> TickerCurrency? in
             if case let .ticker(options) = widget, options.showsPortfolio { options.currency } else { nil }
-        }.first
+        })
         if tickers.isEmpty { ticker.pause() } else { ticker.refresh(tickers, portfolio: portfolio) }
         if widgets.contains(where: { $0.kind == .toolbar }) { controls.refresh() }
         battery.tick(widgets)
