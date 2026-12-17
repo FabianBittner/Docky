@@ -47,6 +47,13 @@ private func app(_ name: String) -> DockItem {
         #expect(document.items == [a, separator])
     }
 
+    /// Dieselbe App noch einmal, etwa aus dem Finder auf ihr Symbol gezogen.
+    @Test func sameAppOntoItselfIsNoFolder() {
+        var document = DockyDocument(items: [a, b])
+        document.merge([app("a")], into: a.id, folderName: "x")
+        #expect(document.items == [a, b])
+    }
+
     @Test func renamingSortingRemovingAndDissolving() throws {
         var document = DockyDocument(items: [a, b, c])
         document.merge([b, c], into: a.id, folderName: "x")
