@@ -50,6 +50,9 @@ struct LauncherSearchTests {
         #expect(Set(EmojiCatalog.all.map(\.character)).count == EmojiCatalog.all.count)
         #expect(EmojiCatalog.search("katze").contains { $0.character == "🐈" })
         #expect(EmojiCatalog.search("deutschland").contains { $0.character == "🇩🇪" })
+        // Mehrdeutige Anfänge finden alles, nicht bei jedem Start etwas anderes.
+        let found = EmojiCatalog.search("ha", limit: .max).map(\.character)
+        #expect(found.contains("🏠") && found.contains("✅"))
         #expect(EmojiCatalog.search("").isEmpty)
     }
 

@@ -12,11 +12,7 @@ public struct ClipboardStore: Sendable {
 
     /// Eine unlesbare Datei wird beiseitegelegt, nicht überschrieben.
     public func load() -> ClipHistory {
-        guard let data = try? Data(contentsOf: historyURL) else { return ClipHistory() }
-        if let history = try? JSONDecoder().decode(ClipHistory.self, from: data) { return history }
-        let aside = directory.appending(path: "history.corrupt-\(Int(Date().timeIntervalSince1970)).json")
-        try? FileManager.default.moveItem(at: historyURL, to: aside)
-        return ClipHistory()
+        SetAside.load(ClipHistory.self, from: historyURL) ?? ClipHistory()
     }
 
     public func save(_ history: ClipHistory) throws {

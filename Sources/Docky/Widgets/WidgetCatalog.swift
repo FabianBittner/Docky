@@ -99,6 +99,42 @@ struct WidgetTemplate: Identifiable {
                     widget: .ticker(TickerOptions(style: $0))
                 )
             }
+        case .dayCount:
+            TileStyle.allCases.map {
+                WidgetTemplate(
+                    id: "dayCount.\($0.rawValue)", kind: kind, title: title($0),
+                    widget: .dayCount(DayCountOptions(style: $0))
+                )
+            }
+        case .note:
+            TileStyle.allCases.map {
+                WidgetTemplate(
+                    id: "note.\($0.rawValue)", kind: kind, title: title($0), widget: .note(NoteOptions(style: $0))
+                )
+            }
+        case .sky:
+            SkyStyle.allCases.map {
+                WidgetTemplate(
+                    id: "sky.\($0.rawValue)", kind: kind, title: title($0), widget: .sky(SkyOptions(style: $0))
+                )
+            }
+        case .shortcut:
+            [WidgetTemplate(id: "shortcut", kind: kind, title: text("widget.shortcut"), widget: .shortcut(ShortcutOptions()))]
+        }
+    }
+
+    static func title(_ style: TileStyle) -> String {
+        switch style {
+        case .small: text("style.small")
+        case .wide: text("style.wide")
+        }
+    }
+
+    static func title(_ style: SkyStyle) -> String {
+        switch style {
+        case .moon: text("style.moon")
+        case .sun: text("style.sun")
+        case .both: text("style.sunAndMoon")
         }
     }
 
@@ -206,6 +242,10 @@ struct WidgetTemplate: Identifiable {
         case .dispatch: "checklist"
         case .battery: "battery.50percent"
         case .ticker: "chart.line.uptrend.xyaxis"
+        case .dayCount: "calendar.badge.clock"
+        case .note: "note.text"
+        case .sky: "moon.stars"
+        case .shortcut: "bolt.square"
         }
     }
 

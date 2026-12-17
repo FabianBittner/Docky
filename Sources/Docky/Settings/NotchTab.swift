@@ -8,7 +8,7 @@ struct NotchSettingsTab: View {
     var body: some View {
         let settings = $model.document.settings.notch
         let current = settings.wrappedValue
-        Form {
+        SettingsPage(tab: .notch) {
             Section {
                 Toggle(isOn: settings.isEnabled) { Text("notch.enabled", bundle: .docky) }
                 Picker(selection: settings.opensOnHover) {
@@ -17,15 +17,14 @@ struct NotchSettingsTab: View {
                 } label: {
                     Text("notch.open", bundle: .docky)
                 }
-                Toggle(isOn: settings.showsIsland) {
-                    Text("notch.island", bundle: .docky)
-                    Text("notch.island.hint", bundle: .docky)
-                }
+                .pickerStyle(.segmented)
                 Toggle(isOn: settings.hidesInFullScreen) { Text("notch.hideFullScreen", bundle: .docky) }
                 Toggle(isOn: settings.hidesFromCapture) {
                     Text("notch.hideCapture", bundle: .docky)
                     Text("notch.hideCapture.hint", bundle: .docky)
                 }
+            } header: {
+                Text("notch.section.behavior", bundle: .docky)
             }
             Section {
                 ForEach(NSScreen.screens, id: \.identifier) { screen in
@@ -42,6 +41,10 @@ struct NotchSettingsTab: View {
                         Text(verbatim: screen.localizedName)
                     }
                 }
+                Toggle(isOn: settings.showsIsland) {
+                    Text("notch.island", bundle: .docky)
+                    Text("notch.island.hint", bundle: .docky)
+                }
             } header: {
                 Text("notch.screens", bundle: .docky)
             }
@@ -53,13 +56,14 @@ struct NotchSettingsTab: View {
                 } label: {
                     Text("notch.idle", bundle: .docky)
                 }
+                if current.idle == .weather {
+                    WeatherPlacePicker(
+                        place: settings.weatherPlace, service: model.widgets.weather, search: model.notchPlaceSearch
+                    )
+                }
+            } header: {
+                Text("notch.section.idle", bundle: .docky)
             }
-            if current.idle == .weather {
-                WeatherPlacePicker(
-                    place: settings.weatherPlace, service: model.widgets.weather, search: model.notchPlaceSearch
-                )
-            }
-            NoticeSection(model: model)
             Section {
                 Picker(selection: settings.background) {
                     ForEach(NotchBackground.allCases, id: \.self) {
@@ -69,23 +73,31 @@ struct NotchSettingsTab: View {
                     Text("launcher.background", bundle: .docky)
                 }
                 if current.background == .image {
-                    Button {
-                        if let url = ImageChooser.choose(), let name = try? model.backgrounds.add(copyOf: url) {
-                            settings.wrappedValue.image = name
+                    LabeledContent {
+                        Button {
+                            if let url = ImageChooser.choose(), let name = try? model.backgrounds.add(copyOf: url) {
+                                settings.wrappedValue.image = name
+                            }
+                        } label: {
+                            Text("appearance.chooseImage", bundle: .docky)
                         }
                     } label: {
-                        Text("appearance.chooseImage", bundle: .docky)
+                        Text("appearance.image", bundle: .docky)
                     }
                 }
-                ValueSlider(title: "notch.width", value: settings.width, range: NotchSettings.widthRange)
-                ValueSlider(title: "notch.height", value: settings.height, range: NotchSettings.heightRange)
+                ValueSlider("notch.width", value: settings.width, in: NotchSettings.widthRange, format: .points)
+                ValueSlider("notch.height", value: settings.height, in: NotchSettings.heightRange, format: .points)
+            } header: {
+                Text("notch.section.look", bundle: .docky)
             }
             Section {
                 ForEach(current.items) { item in
                     LabeledContent {
                         HStack {
                             Button { move(item.id, by: -1) } label: { Image(systemName: "chevron.up") }
+                                .disabled(current.items.first?.id == item.id)
                             Button { move(item.id, by: 1) } label: { Image(systemName: "chevron.down") }
+                                .disabled(current.items.last?.id == item.id)
                             Button {
                                 model.document.settings.notch.items.removeAll { $0.id == item.id }
                             } label: { Image(systemName: "minus.circle") }
@@ -95,9 +107,10 @@ struct NotchSettingsTab: View {
                         Text(verbatim: name(item))
                     }
                 }
+                if current.items.isEmpty { RowHint("notch.home.empty") }
                 HStack {
                     Menu {
-                        ForEach(WidgetKind.allCases.filter { $0 != .toolbar && $0 != .wallpaper && $0 != .transit && $0 != .dispatch && $0 != .ticker }, id: \.self) { kind in
+                        ForEach(Self.kinds, id: \.self) { kind in
                             Menu {
                                 ForEach(WidgetTemplate.templates(kind)) { template in
                                     Button {
@@ -107,17 +120,25 @@ struct NotchSettingsTab: View {
                             } label: { Text(verbatim: WidgetView.name(kind)) }
                         }
                     } label: {
-                        Text("launcherWidget.add", bundle: .docky)
+                        Label { Text("launcherWidget.add", bundle: .docky) } icon: { Image(systemName: "plus") }
                     }
-                    Button { addShortcuts() } label: { Text("notch.addShortcut", bundle: .docky) }
+                    .fixedSize()
+                    Button { addShortcuts() } label: {
+                        Label { Text("notch.addShortcut", bundle: .docky) } icon: { Image(systemName: "folder.badge.plus") }
+                    }
+                    Spacer()
                 }
             } header: {
                 Text("notch.home", bundle: .docky)
             } footer: {
-                Text("notch.home.hint", bundle: .docky)
+                Footnote("notch.home.hint")
             }
         }
-        .formStyle(.grouped)
+    }
+
+    /// Ohne Arten, die erst eingerichtet werden müssen: Hier gibt es kein Bearbeiten-Fenster.
+    private static let kinds = WidgetKind.allCases.filter {
+        ![.toolbar, .wallpaper, .transit, .dispatch, .ticker, .dayCount, .note, .sky, .shortcut].contains($0)
     }
 
     private func name(_ item: DockItem) -> String {
@@ -146,48 +167,78 @@ struct NotchSettingsTab: View {
     }
 }
 
-private struct NoticeSection: View {
+/// Kurze Hinweise, die in der Notch erscheinen.
+struct NoticesTab: View {
     @Bindable var model: AppModel
 
     var body: some View {
         let notices = $model.document.settings.notch.notices
         let current = notices.wrappedValue
-        Section {
-            ForEach(NoticeKind.allCases, id: \.self) { kind in
-                Toggle(isOn: Binding(
-                    get: { current.enabled.contains(kind) },
-                    set: { on in
-                        if on { notices.wrappedValue.enabled.insert(kind) } else { notices.wrappedValue.enabled.remove(kind) }
-                        if on, kind == .events { model.widgets.calendar.requestAccess() }
-                    }
-                )) {
-                    Text(verbatim: AppearanceTab.name("notice.kind.\(kind.rawValue)"))
-                    if kind == .bluetooth { Text("notice.kind.bluetooth.hint", bundle: .docky) }
-                    if kind == .events, model.widgets.calendar.access != .granted {
-                        Text("calendar.permission", bundle: .docky)
+        SettingsPage(tab: .notices) {
+            Section {
+                ForEach(NoticeKind.allCases, id: \.self) { kind in
+                    Toggle(isOn: Binding(
+                        get: { current.enabled.contains(kind) },
+                        set: { on in
+                            if on { notices.wrappedValue.enabled.insert(kind) } else { notices.wrappedValue.enabled.remove(kind) }
+                            if on, kind == .events { model.widgets.calendar.requestAccess() }
+                        }
+                    )) {
+                        Text(verbatim: AppearanceTab.name("notice.kind.\(kind.rawValue)"))
+                        if kind == .bluetooth { Text("notice.kind.bluetooth.hint", bundle: .docky) }
+                        if kind == .events, model.widgets.calendar.access != .granted {
+                            Text("calendar.permission", bundle: .docky)
+                        }
                     }
                 }
+            } header: {
+                Text("notice.title", bundle: .docky)
+            } footer: {
+                if !model.document.settings.notch.isEnabled { Footnote("notice.needsNotch") }
             }
-            Stepper(value: notices.duration, in: NoticeSettings.durationRange) {
-                Text("notice.duration \(Int(current.duration))", bundle: .docky)
+            Section {
+                stepper(notices.duration, in: NoticeSettings.durationRange, label: "notice.duration.title") {
+                    Text("notice.seconds \(Int(current.duration))", bundle: .docky)
+                }
+                if current.enabled.contains(.events) {
+                    stepper(notices.eventLeadMinutes, in: NoticeSettings.leadRange, label: "notice.lead.title") {
+                        Text("notice.minutes \(current.eventLeadMinutes)", bundle: .docky)
+                    }
+                }
+            } header: {
+                Text("notice.section.timing", bundle: .docky)
             }
             // Immer sichtbar: Das Akku-Widget nutzt die Schwellen auch ohne diese Hinweise.
-            Stepper(value: notices.lowBattery, in: NoticeSettings.thresholdRange, step: 5) {
-                Text("notice.low \(current.lowBattery)", bundle: .docky)
-            }
-            Stepper(value: notices.criticalBattery, in: NoticeSettings.thresholdRange, step: 5) {
-                Text("notice.critical \(current.criticalBattery)", bundle: .docky)
-            }
-            Stepper(value: notices.accessoryBattery, in: NoticeSettings.thresholdRange, step: 5) {
-                Text("notice.accessory \(current.accessoryBattery)", bundle: .docky)
-            }
-            if current.enabled.contains(.events) {
-                Stepper(value: notices.eventLeadMinutes, in: NoticeSettings.leadRange) {
-                    Text("notice.lead \(current.eventLeadMinutes)", bundle: .docky)
+            Section {
+                stepper(notices.lowBattery, in: NoticeSettings.thresholdRange, step: 5, label: "notice.low.title") {
+                    Text(verbatim: "\(current.lowBattery) %")
                 }
+                stepper(notices.criticalBattery, in: NoticeSettings.thresholdRange, step: 5, label: "notice.critical.title") {
+                    Text(verbatim: "\(current.criticalBattery) %")
+                }
+                stepper(notices.accessoryBattery, in: NoticeSettings.thresholdRange, step: 5, label: "notice.accessory.title") {
+                    Text(verbatim: "\(current.accessoryBattery) %")
+                }
+            } header: {
+                Text("notice.section.battery", bundle: .docky)
+            } footer: {
+                Footnote("notice.battery.hint")
             }
-        } header: {
-            Text("notice.title", bundle: .docky)
+        }
+    }
+
+    private func stepper<Value: Strideable>(
+        _ value: Binding<Value>, in range: ClosedRange<Value>, step: Value.Stride = 1,
+        label: LocalizedStringKey, text: () -> Text
+    ) -> some View {
+        LabeledContent {
+            HStack(spacing: 8) {
+                text().monospacedDigit().foregroundStyle(.secondary)
+                Stepper(value: value, in: range, step: step) { Text(label, bundle: .docky) }
+                    .labelsHidden()
+            }
+        } label: {
+            Text(label, bundle: .docky)
         }
     }
 }

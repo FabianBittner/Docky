@@ -129,10 +129,12 @@ public struct WeatherReport: Codable, Equatable, Sendable {
     public var code: Int
     public var isDay: Bool
     public var days: [Day]
+    /// Abstand des Orts zu UTC in Sekunden; fehlt in älteren Zwischenspeichern.
+    public var utcOffset: Int?
 
     public init(
         fetched: Date, temperature: Double, feelsLike: Double, humidity: Double,
-        windSpeed: Double, code: Int, isDay: Bool, days: [Day]
+        windSpeed: Double, code: Int, isDay: Bool, days: [Day], utcOffset: Int? = nil
     ) {
         self.fetched = fetched
         self.temperature = temperature
@@ -142,6 +144,19 @@ public struct WeatherReport: Codable, Equatable, Sendable {
         self.code = code
         self.isDay = isDay
         self.days = days
+        self.utcOffset = utcOffset
+    }
+
+    /// Die Vorhersage ab heute: Nach Mitternacht ist der erste Tag eines alten Berichts vorbei.
+    public func daysAhead(now: Date) -> [Day] {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = utcOffset.flatMap(TimeZone.init(secondsFromGMT:)) ?? .current
+        let parts = calendar.dateComponents([.year, .month, .day], from: now)
+        let today = String(
+            format: "%04d-%02d-%02d", locale: Locale(identifier: "en_US_POSIX"),
+            parts.year ?? 0, parts.month ?? 0, parts.day ?? 0
+        )
+        return days.filter { $0.date >= today }
     }
 
     public var condition: WeatherCondition { WeatherCondition(code: code) }
@@ -224,6 +239,7 @@ public enum OpenMeteo {
             }
             let current: Current
             let daily: Daily
+            let utc_offset_seconds: Int?
         }
         let response = try JSONDecoder().decode(Response.self, from: data)
         let daily = response.daily
@@ -242,7 +258,8 @@ public enum OpenMeteo {
             fetched: fetched, temperature: current.temperature_2m,
             feelsLike: current.apparent_temperature, humidity: current.relative_humidity_2m,
             windSpeed: current.wind_speed_10m, code: current.weather_code,
-            isDay: current.is_day != 0, days: days
+            isDay: current.is_day != 0, days: days,
+            utcOffset: response.utc_offset_seconds
         )
     }
 }

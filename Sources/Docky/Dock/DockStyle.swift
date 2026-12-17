@@ -40,8 +40,11 @@ struct DockTile: View {
 
 extension View {
     /// Liquid Glass ab macOS 26, sonst ein Material; im dunklen Thema abgedunkelt.
-    @ViewBuilder func dockBackground(radius: CGFloat, theme: DockTheme) -> some View {
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+    func dockBackground(radius: CGFloat, theme: DockTheme) -> some View {
+        dockBackground(in: RoundedRectangle(cornerRadius: radius, style: .continuous), theme: theme)
+    }
+
+    @ViewBuilder func dockBackground(in shape: some InsettableShape, theme: DockTheme) -> some View {
         let tint = theme == .dark ? Color.black.opacity(0.45) : Color.clear
         if #available(macOS 26, *) {
             background(tint, in: shape)

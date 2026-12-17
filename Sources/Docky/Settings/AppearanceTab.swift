@@ -19,26 +19,29 @@ struct AppearanceTab: View {
 
     var body: some View {
         let state = model.appearanceState
-        Form {
+        SettingsPage(tab: .appearance) {
             Section {
-                Picker(selection: $model.document.settings.theme) {
-                    Text("theme.dark", bundle: .docky).tag(DockTheme.dark)
-                    Text("theme.light", bundle: .docky).tag(DockTheme.light)
-                    Text("theme.system", bundle: .docky).tag(DockTheme.system)
-                } label: {
-                    Text("dock.theme", bundle: .docky)
-                }
-                .pickerStyle(.segmented)
+                ChoiceCards(
+                    selection: $model.document.settings.theme,
+                    options: [DockTheme.dark, .light, .system].map { theme in
+                        .init(value: theme, title: themeTitle(theme), detail: nil, picture: AnyView(ThemeSketch(theme: theme)))
+                    }
+                )
+            } header: {
+                Text("dock.theme", bundle: .docky)
+            } footer: {
+                Footnote("appearance.theme.hint")
             }
             Section {
-                Picker(selection: $model.document.settings.widgetDesign) {
-                    Text("design.classic", bundle: .docky).tag(WidgetDesign.classic)
-                    Text("design.instrument", bundle: .docky).tag(WidgetDesign.instrument)
-                } label: {
-                    Text("appearance.style", bundle: .docky)
-                }
-                .pickerStyle(.segmented)
-                designPreview
+                ChoiceCards(
+                    selection: $model.document.settings.widgetDesign,
+                    options: [
+                        .init(value: .classic, title: "design.classic", detail: "design.classic.hint",
+                              picture: AnyView(designPreview(.classic))),
+                        .init(value: .instrument, title: "design.instrument", detail: "design.instrument.hint",
+                              picture: AnyView(designPreview(.instrument))),
+                    ]
+                )
             } header: {
                 Text("appearance.widgetDesign", bundle: .docky)
             }
@@ -52,16 +55,20 @@ struct AppearanceTab: View {
             } header: {
                 Text("appearance.widgetBackground", bundle: .docky)
             }
-            WallpaperEditor(model: model)
             Section {
                 swatches(ColorPalette.builtIn, selected: nil) { model.document.settings.apply($0) }
-                Button { choosePhoto() } label: { Text("appearance.fromPhoto", bundle: .docky) }
-                if state.photoFailed {
-                    Text("appearance.photoFailed", bundle: .docky).font(.caption).foregroundStyle(.red)
+                LabeledContent {
+                    Button { choosePhoto() } label: { Text("appearance.fromPhoto", bundle: .docky) }
+                } label: {
+                    Text("appearance.fromPhoto.title", bundle: .docky)
+                    Text("appearance.fromPhoto.hint", bundle: .docky)
                 }
+                if state.photoFailed { WarningRow("appearance.photoFailed") }
                 if !state.suggestions.isEmpty { suggestions(state) }
             } header: {
                 Text("appearance.palettes", bundle: .docky)
+            } footer: {
+                Footnote("appearance.palettes.hint")
             }
             Section {
                 if model.document.bars.count > 1 { presetTargetPicker }
@@ -75,9 +82,10 @@ struct AppearanceTab: View {
                 }
             } header: {
                 Text("appearance.presets", bundle: .docky)
+            } footer: {
+                Footnote("appearance.presets.hint")
             }
         }
-        .formStyle(.grouped)
         .confirmationDialog(
             Text("preset.confirm.title", bundle: .docky),
             isPresented: Binding(
@@ -95,23 +103,27 @@ struct AppearanceTab: View {
         }
     }
 
-    /// Ein paar Widgets mit Beispieldaten im gewählten Design und Hintergrund.
-    private var designPreview: some View {
-        let widgets: [DockWidget] = [
-            .system(SystemOptions(metric: .cpu)), .weather(WeatherOptions(style: .compact)),
-            .clock(ClockOptions(style: .standard)),
-        ]
-        return HStack(spacing: 10) {
+    /// Zwei Widgets mit Beispieldaten im Design und im gewählten Hintergrund.
+    private func designPreview(_ design: WidgetDesign) -> some View {
+        let widgets: [DockWidget] = [.system(SystemOptions(metric: .cpu)), .weather(WeatherOptions(style: .compact))]
+        return HStack(spacing: 6) {
             ForEach(Array(widgets.enumerated()), id: \.offset) { _, widget in
                 WidgetView(
-                    widget: widget, size: 56, context: nil,
-                    previewBackground: model.document.settings.appearance.widgets,
-                    previewDesign: model.document.settings.widgetDesign
+                    widget: widget, size: 50, context: nil,
+                    previewBackground: model.document.settings.appearance.widgets, previewDesign: design
                 )
             }
         }
-        .frame(maxWidth: .infinity)
         .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func themeTitle(_ theme: DockTheme) -> LocalizedStringKey {
+        switch theme {
+        case .dark: "theme.dark"
+        case .light: "theme.light"
+        case .system: "theme.system"
+        }
     }
 
     /// Die Wahl gilt nur, solange es mehrere Leisten gibt und die gewählte noch dabei ist.
@@ -242,9 +254,9 @@ private struct SurfaceEditor: View {
             }
         }
         if background.kind.usesOpacity {
-            Slider(value: $background.opacity, in: SurfaceBackground.opacityRange) {
-                Text("appearance.opacity", bundle: .docky)
-            }
+            ValueSlider(
+                "appearance.opacity", value: $background.opacity, in: SurfaceBackground.opacityRange, format: .percent
+            )
         }
         if background.kind == .image {
             LabeledContent {

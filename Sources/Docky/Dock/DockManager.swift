@@ -141,13 +141,6 @@ final class DockManager {
         alignWithAppleDock()
         model.widgets.clipboard.apply(settings.clipboard)
         model.widgets.wallpaper.apply(settings.wallpaper)
-        // Das Kürzel gilt, sobald der Verlauf läuft oder in einer Leiste liegt.
-        let usesClipboard = model.document.activeHotKeys().contains { $0.0 == .clipboard }
-        let clipboardKey = usesClipboard && !model.isRecordingHotKey ? settings.clipboard.hotKey : nil
-        let clipboardUnavailable = !clipboardHotKey.register(clipboardKey)
-        if model.clipboardHotKeyUnavailable != clipboardUnavailable, !model.isRecordingHotKey {
-            model.clipboardHotKeyUnavailable = clipboardUnavailable
-        }
         // Erst alle Einträge, dann anordnen.
         for controller in controllers { controller.state.reload() }
         for controller in controllers { controller.apply() }
@@ -184,7 +177,7 @@ final class DockManager {
         if !removed.isEmpty { visibilityChanged() }
     }
 
-    private func registerHotKeys() {
+    private func registerHotKeys(isRetry: Bool = false) {
         let settings = model.document.settings
         let allBarsKey = settings.allBarsHotKeyEnabled && !model.isRecordingHotKey ? settings.allBarsHotKey : nil
         let bars = model.isRecordingHotKey ? [] : model.document.bars.filter {
@@ -204,7 +197,19 @@ final class DockManager {
         var failed: [HotKey] = []
         for (key, center) in hotKeys where !center.register(key) { failed.append(key) }
         let allBarsUnavailable = !allBarsHotKey.register(allBarsKey)
+        // Das Kürzel gilt, sobald der Verlauf läuft oder in einer Leiste liegt.
+        let usesClipboard = model.document.activeHotKeys().contains { $0.0 == .clipboard }
+        let clipboardKey = usesClipboard && !model.isRecordingHotKey ? settings.clipboard.hotKey : nil
+        let clipboardUnavailable = !clipboardHotKey.register(clipboardKey)
         guard !model.isRecordingHotKey else { return }
+        if model.clipboardHotKeyUnavailable != clipboardUnavailable {
+            model.clipboardHotKeyUnavailable = clipboardUnavailable
+        }
+        // Vielleicht hielt es noch ein anderes Kürzel von Docky, das sich gerade ändert (auch das
+        // des Launchers): einmal wiederholen, wenn alle durch sind.
+        if !isRetry, !failed.isEmpty || allBarsUnavailable || clipboardUnavailable {
+            DispatchQueue.main.async { [weak self] in self?.registerHotKeys(isRetry: true) }
+        }
         let unavailable = Set(bars.filter { failed.contains($0.settings.hotKey) }.map(\.id))
         if model.unavailableBarHotKeys != unavailable { model.unavailableBarHotKeys = unavailable }
         if model.allBarsHotKeyUnavailable != allBarsUnavailable {
@@ -295,7 +300,7 @@ final class DockManager {
             return
         }
         let target = controllers.first {
-            $0.barID != source.barID && $0.isShown && $0.panel.frame.contains(pointer)
+            $0.barID != source.barID && $0.isShown && $0.visibleFrame.contains(pointer)
         }
         guard let target, model.document.canReceive(item, in: target.barID) else {
             clearDragTarget()
@@ -424,7 +429,7 @@ final class DockManager {
                 id: own.id, mode: settings.mode, position: settings.position,
                 // Mittig wie das Apple-Dock.
                 alignment: settings.mode == .appleDock ? .center : settings.alignment, length: demand.length, minLength: demand.minLength,
-                thickness: demand.thickness, margin: settings.bottomMargin, reserved: reserved,
+                thickness: demand.thickness, margin: settings.edgeMargin, reserved: reserved,
                 anchor: settings.floatingPositions[screen.identifier]
             )
         }
@@ -513,8 +518,7 @@ final class DockManager {
             }
             return
         }
-        guard let screen = source.screen, let frame = source.state.frame(of: .item(id)) else { return }
-        let anchor = source.anchor(for: frame)
+        guard let screen = source.screen, let anchor = source.anchor(of: .item(id)) else { return }
         if kind == .system(.clipboard) {
             // Beim Verweilen mit Dateien nicht aufspringen.
             guard toggle else { return }
@@ -553,7 +557,7 @@ final class DockManager {
     /// Einzelheiten über dem Eintrag unter dem Zeiger; `nil` blendet sie aus.
     func showDetails(for entry: DockEntry?, of source: DockController) {
         guard source.isShown, !source.isHeld, let screen = source.screen, let entry,
-              let widget = entry.widget, hasDetails(widget), let frame = source.state.frame(of: entry.id)
+              let widget = entry.widget, hasDetails(widget), let anchor = source.anchor(of: entry.id)
         else {
             hideHover(of: source.barID)
             return
@@ -562,7 +566,7 @@ final class DockManager {
         let widgets = model.widgets
         hoverBar = source.barID
         hover.schedule(
-            HoverID(bar: source.barID, entry: entry.id), anchor: source.anchor(for: frame),
+            HoverID(bar: source.barID, entry: entry.id), anchor: anchor,
             visible: screen.visibleFrame, theme: model.document.settings.theme, side: source.position
         ) {
             switch widget {
@@ -580,7 +584,17 @@ final class DockManager {
                 AnyView(TickerDetails(
                     options: options, service: widgets.ticker, design: self.model.document.settings.widgetDesign
                 ))
-            case .clock, .music, .calendar, .pomodoro, .gif, .wallpaper, .toolbar, .dispatch:
+            case let .clock(options):
+                AnyView(ClockDetails(options: options))
+            case let .calendar(options):
+                AnyView(CalendarDetails(options: options, service: widgets.calendar))
+            case .pomodoro:
+                AnyView(PomodoroDetails(service: widgets.pomodoro))
+            case let .sky(options):
+                AnyView(SkyDetails(options: options))
+            case let .note(options):
+                AnyView(NoteDetails(text: options.text))
+            case .music, .gif, .wallpaper, .toolbar, .dispatch, .dayCount, .shortcut:
                 nil
             }
         }
@@ -602,7 +616,11 @@ final class DockManager {
         case let .transit(options): options.stop.flatMap { model.widgets.transit.board(for: $0) } != nil
         case let .battery(options): !options.visible(model.widgets.battery.devices ?? []).isEmpty
         case let .ticker(options): !options.assets.isEmpty || options.showsPortfolio
-        case .clock, .music, .calendar, .pomodoro, .gif, .wallpaper, .toolbar, .dispatch: false
+        case .clock, .pomodoro: true
+        case .calendar: model.widgets.calendar.access == .granted
+        case .sky: !widget.needsSetup
+        case let .note(options): !options.isEmpty
+        case .music, .gif, .wallpaper, .toolbar, .dispatch, .dayCount, .shortcut: false
         }
     }
 
@@ -637,7 +655,7 @@ final class DockManager {
         if let bar = clipboard.barID, clipboard.frame.contains(pointer) { return bar }
         let tolerance = DockGeometry.keepTolerance
         return controllers.first {
-            $0.isShown && $0.panel.frame.insetBy(dx: -tolerance, dy: -tolerance).contains(pointer)
+            $0.isShown && $0.visibleFrame.insetBy(dx: -tolerance, dy: -tolerance).contains(pointer)
         }?.barID
     }
 

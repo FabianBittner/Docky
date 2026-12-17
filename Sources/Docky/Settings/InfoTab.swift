@@ -9,32 +9,38 @@ struct InfoTab: View {
     }
 
     var body: some View {
-        Form {
-            LabeledContent {
-                Text(verbatim: version)
-            } label: {
-                Text("info.version", bundle: .docky)
-            }
-
-            LabeledContent {
-                Text(verbatim: model.fileURL.path(percentEncoded: false))
-                    .textSelection(.enabled)
-                    .multilineTextAlignment(.trailing)
-            } label: {
-                Text("info.dataFile", bundle: .docky)
-            }
-
-            if let hint {
-                Label {
-                    hint.textSelection(.enabled)
-                } icon: {
-                    Image(systemName: "exclamationmark.triangle")
+        SettingsPage(tab: .info) {
+            Section {
+                LabeledContent {
+                    Text(verbatim: version).monospacedDigit()
+                } label: {
+                    Text("info.version", bundle: .docky)
                 }
+                LabeledContent {
+                    HStack {
+                        Text(verbatim: model.fileURL.path(percentEncoded: false))
+                            .textSelection(.enabled)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                            .foregroundStyle(.secondary)
+                        Button {
+                            NSWorkspace.shared.activateFileViewerSelecting([model.fileURL])
+                        } label: {
+                            Image(systemName: "magnifyingglass")
+                        }
+                        .buttonStyle(.borderless)
+                        .help(Text("info.showInFinder", bundle: .docky))
+                    }
+                } label: {
+                    Text("info.dataFile", bundle: .docky)
+                }
+                if let hint { WarningRow(hint) }
+            } header: {
+                Text("info.section.docky", bundle: .docky)
             }
 
             UpdateSection(updates: model.updates)
         }
-        .formStyle(.grouped)
     }
 
     private var hint: Text? {

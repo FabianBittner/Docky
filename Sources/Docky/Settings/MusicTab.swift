@@ -8,13 +8,19 @@ struct MusicTab: View {
     private var music: MusicService { model.widgets.music }
 
     var body: some View {
-        Form {
-            ForEach(MusicSource.allCases, id: \.self) { source in
-                LabeledContent {
-                    status(source)
-                } label: {
-                    Text(verbatim: source.appName)
+        SettingsPage(tab: .music) {
+            Section {
+                ForEach(MusicSource.allCases, id: \.self) { source in
+                    LabeledContent {
+                        status(source)
+                    } label: {
+                        Text(verbatim: source.appName)
+                    }
                 }
+            } header: {
+                Text("music.section.players", bundle: .docky)
+            } footer: {
+                Footnote("music.otherSources")
             }
             if let track = music.current {
                 Section {
@@ -29,14 +35,12 @@ struct MusicTab: View {
                         button("forward.fill", "music.next", .next)
                     }
                     .frame(maxWidth: .infinity)
+                } header: {
+                    Text("music.section.now", bundle: .docky)
                 }
             }
-            Text("music.otherSources", bundle: .docky)
-                .font(.caption)
-                .foregroundStyle(.secondary)
             PlayerSection(model: model)
         }
-        .formStyle(.grouped)
         .task {
             while !Task.isCancelled {
                 music.refresh()
@@ -93,7 +97,6 @@ private struct PlayerSection: View {
         let player = $model.document.settings.player
         let glow = player.wrappedValue.glow
         Section {
-            Button { model.showPlayer() } label: { Text("menu.player", bundle: .docky) }
             Picker(selection: player.style) {
                 ForEach(PlayerStyle.allCases, id: \.self) {
                     Text(verbatim: AppearanceTab.name("player.style.\($0.rawValue)")).tag($0)
@@ -101,19 +104,22 @@ private struct PlayerSection: View {
             } label: {
                 Text("widget.style", bundle: .docky)
             }
+            LabeledContent {
+                Button { model.showPlayer() } label: { Text("player.show", bundle: .docky) }
+            } label: {
+                Text("player.show.title", bundle: .docky)
+            }
         } header: {
             Text("player.open", bundle: .docky)
+        } footer: {
+            Footnote("player.hint")
         }
         Section {
             Toggle(isOn: player.glow.isEnabled) { Text("player.glow", bundle: .docky) }
             if glow.isEnabled {
                 GlowHint(meter: model.audioMeter)
-                Slider(value: player.glow.strength, in: GlowSettings.strengthRange) {
-                    Text("player.glow.strength", bundle: .docky)
-                }
-                Slider(value: player.glow.thickness, in: GlowSettings.thicknessRange) {
-                    Text("player.glow.thickness", bundle: .docky)
-                }
+                ValueSlider("player.glow.strength", value: player.glow.strength, in: GlowSettings.strengthRange, format: .percent)
+                ValueSlider("player.glow.thickness", value: player.glow.thickness, in: GlowSettings.thicknessRange, format: .points)
                 LabeledContent {
                     HStack {
                         ForEach(glow.colors.indices, id: \.self) { index in
@@ -136,8 +142,10 @@ private struct PlayerSection: View {
                     Text("player.glow.colors", bundle: .docky)
                 }
             }
+        } header: {
+            Text("player.glow.section", bundle: .docky)
         } footer: {
-            Text("player.glow.privacy", bundle: .docky)
+            Footnote("player.glow.privacy")
         }
     }
 }

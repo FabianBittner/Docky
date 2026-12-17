@@ -4,14 +4,12 @@ import SwiftUI
 
 /// Nimmt alle Mausereignisse des Docks entgegen; die SwiftUI-Ansicht darunter zeichnet nur.
 final class DockContainerView: NSView {
-    /// Ab dieser Strecke gilt ein Klick als Ziehen.
-    private static let dragThreshold: CGFloat = 4
     private static let autoScrollZone: CGFloat = 28
 
     let state: DockState
     /// Die laufenden Apps für den Ordner „Aktive Apps“.
     var runningApps: () -> [RunningApp] = { [] }
-    private var pressed: (id: DockEntry.ID, position: CGFloat)?
+    private var pressed: (id: DockEntry.ID, position: CGFloat, point: NSPoint)?
     private var autoScrollTimer: Timer?
     /// Beginn und Ende eines Ziehvorgangs.
     var onDragging: ((Bool) -> Void)?
@@ -25,6 +23,8 @@ final class DockContainerView: NSView {
     var onGitHubSettings: (() -> Void)?
     /// Der Zeiger steht über einem Eintrag, `nil` beim Verlassen.
     var onHover: ((DockEntry?) -> Void)?
+    /// Der Zeiger hat sich über der flachen Leiste bewegt.
+    var onPointer: (() -> Void)?
     /// Klick auf etwas anderes als einen Ordner.
     var onOtherClick: (() -> Void)?
     /// Das Fenster wurde am Griff verschoben: `true` beim Beginn, `false` beim Loslassen.
@@ -75,12 +75,21 @@ final class DockContainerView: NSView {
     }
 
     override func mouseMoved(with event: NSEvent) {
+        // In der flachen Leiste entscheidet der `DockController`, dessen Fenster sich mitbewegt.
+        guard !state.isSlim else {
+            onPointer?()
+            return
+        }
         let entry = state.entry(at: position(of: event))
         state.hovered = entry?.id
         onHover?(entry)
     }
 
     override func mouseExited(with event: NSEvent) {
+        guard !state.isSlim else {
+            onPointer?()
+            return
+        }
         state.hovered = nil
         onHover?(nil)
     }
@@ -94,7 +103,55 @@ final class DockContainerView: NSView {
     }
 
     private func position(_ point: NSPoint) -> CGFloat {
-        state.isVertical ? bounds.height - point.y : point.x
+        (state.isVertical ? bounds.height - point.y : point.x) - slimMargin
+    }
+
+    /// In der flachen Leiste der Abstand vom Rand, an dem sie liegt, sonst `nil`.
+    private func across(_ point: NSPoint) -> CGFloat? {
+        guard state.isSlim else { return nil }
+        return switch state.settings.position {
+        case .left: point.x
+        case .right: bounds.width - point.x
+        case .top: bounds.height - point.y
+        case .bottom: point.y
+        }
+    }
+
+    /// Der Eintrag unter dem Zeiger; in der flachen Leiste die Karte, wenn er darauf steht.
+    func entry(at event: NSEvent) -> DockEntry? {
+        let point = convert(event.locationInWindow, from: nil)
+        return state.entry(at: position(point), across: across(point))
+    }
+
+    /// Ausgeklappt ragt das Fenster der flachen Leiste an beiden Enden gleich weit über den Streifen.
+    private var slimMargin: CGFloat {
+        guard state.isSlim else { return 0 }
+        return state.isVertical
+            ? (bounds.height - state.size.height) / 2 : (bounds.width - state.size.width) / 2
+    }
+
+    /// Eine Fläche der flachen Leiste in Fensterkoordinaten, Ursprung oben links.
+    private func slimRect(along: ClosedRange<CGFloat>, from base: CGFloat = 0, to depth: CGFloat) -> CGRect {
+        let start = along.lowerBound + slimMargin, length = along.upperBound - along.lowerBound
+        let thick = depth - base
+        return switch state.settings.position {
+        case .left: CGRect(x: base, y: start, width: thick, height: length)
+        case .right: CGRect(x: bounds.width - depth, y: start, width: thick, height: length)
+        case .top: CGRect(x: start, y: base, width: length, height: thick)
+        case .bottom: CGRect(x: start, y: bounds.height - depth, width: length, height: thick)
+        }
+    }
+
+    /// Was von einem Eintrag zu sehen ist, in Fensterkoordinaten mit Ursprung oben links: in der
+    /// flachen Leiste die Karte, sonst der Rahmen.
+    func visibleFrame(of id: DockEntry.ID) -> CGRect? {
+        guard let frame = state.frame(of: id) else { return nil }
+        guard state.isSlim else { return frame }
+        if state.expanded?.id == id, let card = state.expansion?.card {
+            return slimRect(along: card, from: state.thickness + SlimBar.cardGap, to: state.depth)
+        }
+        let along = state.layout.along(frame)
+        return slimRect(along: along.minX...along.maxX, to: state.thickness)
     }
 
     /// Stelle entlang des Docks für einen Punkt in Bildschirmkoordinaten.
@@ -103,7 +160,10 @@ final class DockContainerView: NSView {
         return position(convert(window.convertPoint(fromScreen: point), from: nil))
     }
 
-    private var length: CGFloat { state.isVertical ? bounds.height : bounds.width }
+    private var length: CGFloat {
+        if state.isSlim { return state.isVertical ? state.size.height : state.size.width }
+        return state.isVertical ? bounds.height : bounds.width
+    }
 
     override func mouseDown(with event: NSEvent) {
         cancelDrag()
@@ -121,7 +181,7 @@ final class DockContainerView: NSView {
             onMoving?(true)
             return
         }
-        pressed = state.entry(at: position).map { ($0.id, position) }
+        pressed = entry(at: event).map { ($0.id, position, event.locationInWindow) }
     }
 
     override func mouseDragged(with event: NSEvent) {
@@ -136,7 +196,7 @@ final class DockContainerView: NSView {
         if state.drag != nil {
             updateOutside(modifiers: event.modifierFlags)
             state.moveDrag(to: position)
-        } else if let pressed, abs(position - pressed.position) >= Self.dragThreshold {
+        } else if let pressed, DockDragResolver.isDrag(from: pressed.point, to: event.locationInWindow) {
             // Auch wenn sich der Eintrag nicht verschieben lässt, ist es kein Klick mehr.
             self.pressed = nil
             guard state.beginDrag(pressed.id, at: pressed.position) else { return }
@@ -159,7 +219,7 @@ final class DockContainerView: NSView {
         } else {
             finishDrag(commit: true)
         }
-        if let pressed, let entry = state.entry(at: position(of: event)), entry.id == pressed.id {
+        if let pressed, let entry = entry(at: event), entry.id == pressed.id {
             click(entry, at: convert(event.locationInWindow, from: nil))
         }
         pressed = nil
@@ -182,7 +242,7 @@ final class DockContainerView: NSView {
 
     private func clickPomodoro(_ options: PomodoroOptions, entry: DockEntry, at point: NSPoint) {
         guard let inTile = pointInTile(point, entry: entry) else { return }
-        let size = state.layout.iconSize
+        let size = state.tileSize
         if let command = PomodoroWidgetGeometry.command(
             at: CGPoint(x: inTile.x * size, y: inTile.y * size), style: options.style, size: size
         ) {
@@ -191,7 +251,7 @@ final class DockContainerView: NSView {
     }
 
     private func clickDispatch(_ options: DispatchOptions, id: DockItem.ID, entry: DockEntry, at point: NSPoint) {
-        let size = state.layout.iconSize
+        let size = state.tileSize
         let inTile = pointInTile(point, entry: entry).map { CGPoint(x: $0.x * size, y: $0.y * size) }
         let action = DispatchClick.action(
             state.widgets.dispatch.display(options), style: options.style, at: inTile, size: size
@@ -206,8 +266,16 @@ final class DockContainerView: NSView {
 
     /// In Vielfachen der Kachelhöhe, von oben links gemessen.
     private func pointInTile(_ point: NSPoint, entry: DockEntry) -> CGPoint? {
-        guard let frame = state.frame(of: entry.id) else { return nil }
-        let size = state.layout.iconSize
+        guard let frame = visibleFrame(of: entry.id) else { return nil }
+        let size = state.tileSize
+        if state.isSlim {
+            guard state.expanded?.id == entry.id else { return nil }
+            let padding = SlimBar.cardPadding
+            return CGPoint(
+                x: (point.x - frame.minX - padding) / size,
+                y: (bounds.height - point.y - frame.minY - padding) / size
+            )
+        }
         // Mit Namen oder im senkrechten Dock kann der Eintrag breiter sein als die Kachel darin.
         let tileWidth = size * (entry.widthFactor(
             hasTrack: state.widgets.music.current != nil, isVertical: state.isVertical
@@ -233,12 +301,15 @@ final class DockContainerView: NSView {
             if case let .pomodoro(options) = widget { clickPomodoro(options, entry: entry, at: point) }
             if case let .system(options) = widget { ActivityMonitor.open(options.metric) }
             if case let .toolbar(options) = widget, let inTile = pointInTile(point, entry: entry) {
-                let size = state.layout.iconSize
+                let size = state.tileSize
                 if let action = options.action(at: CGPoint(x: inTile.x * size, y: inTile.y * size), size: size) {
                     state.widgets.controls.perform(action, music: state.widgets.music)
                     onWidgetsChanged?()
                 }
             }
+            if case let .shortcut(options) = widget, let name = options.name { state.widgets.shortcuts.run(name) }
+            // Ohne Inhalt hat `needsSetup` das Fenster schon geöffnet.
+            if !widget.needsSetup, widget.kind == .note || widget.kind == .dayCount { onEditWidget?(item.id) }
             if widget == .wallpaper {
                 // Ausgeschaltet führt der Klick zu den Einstellungen, sonst zum nächsten Motiv.
                 if state.model.document.settings.wallpaper.isActive {
@@ -257,7 +328,7 @@ final class DockContainerView: NSView {
                     calendar.openCalendarApp()
                 }
             }
-        } else if entry.id == .runningFolder, let frame = state.frame(of: entry.id) {
+        } else if entry.id == .runningFolder, let frame = visibleFrame(of: entry.id) {
             let menu = NSMenu()
             addRunningAppItems(to: menu)
             // Zur Bildschirmmitte hin aufklappen: Die Position gilt für die linke obere Ecke.
@@ -442,8 +513,8 @@ final class DockContainerView: NSView {
             let index = state.insertionIndex(at: position)
             let apps = urls.compactMap(DockItem.app(at:))
             state.updateBar {
-                $0.addApps(apps, at: index)
-                $0.insert(urls.compactMap(DockItem.folder(at:)), at: index + apps.count)
+                let next = $0.addApps(apps, at: index)
+                $0.insert(urls.compactMap(DockItem.folder(at:)), at: next)
             }
         case let .merge(urls, target):
             state.updateBar {

@@ -7,7 +7,7 @@ extension DockContainerView {
         let model = state.model
         let state = state
         let bar = state.barID
-        let entry = state.entry(at: position)
+        let entry = entry(at: event)
         let index = state.insertionIndex(at: position)
         let menu = NSMenu()
 

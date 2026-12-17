@@ -10,11 +10,7 @@ struct HotKeyConflictNotice: View {
         let others = model.document.hotKeyConflicts()[owner] ?? []
         if !others.isEmpty {
             let names = others.map { name(of: $0) }.joined(separator: ", ")
-            Label {
-                Text("hotKey.conflict \(names)", bundle: .docky)
-            } icon: {
-                Image(systemName: "exclamationmark.triangle")
-            }
+            WarningRow(Text("hotKey.conflict \(names)", bundle: .docky))
         }
     }
 

@@ -102,6 +102,14 @@ public struct DockItem: Codable, Equatable, Identifiable, Sendable {
                 kind = .widget(.battery(container.tolerant(.options, BatteryOptions())))
             case .ticker:
                 kind = .widget(.ticker(container.tolerant(.options, TickerOptions())))
+            case .dayCount:
+                kind = .widget(.dayCount(container.tolerant(.options, DayCountOptions())))
+            case .note:
+                kind = .widget(.note(container.tolerant(.options, NoteOptions())))
+            case .sky:
+                kind = .widget(.sky(container.tolerant(.options, SkyOptions())))
+            case .shortcut:
+                kind = .widget(.shortcut(container.tolerant(.options, ShortcutOptions())))
             }
         }
     }
@@ -148,6 +156,10 @@ public struct DockItem: Codable, Equatable, Identifiable, Sendable {
             case let .dispatch(options): try container.encode(options, forKey: .options)
             case let .battery(options): try container.encode(options, forKey: .options)
             case let .ticker(options): try container.encode(options, forKey: .options)
+            case let .dayCount(options): try container.encode(options, forKey: .options)
+            case let .note(options): try container.encode(options, forKey: .options)
+            case let .sky(options): try container.encode(options, forKey: .options)
+            case let .shortcut(options): try container.encode(options, forKey: .options)
             }
         }
     }

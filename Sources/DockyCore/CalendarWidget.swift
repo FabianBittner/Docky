@@ -83,6 +83,21 @@ public struct CalendarEvent: Equatable, Identifiable, Sendable {
 }
 
 public enum CalendarLogic {
+    /// Was als Uhrzeit neben einem Termin steht.
+    public enum Clock: Equatable, Sendable {
+        case allDay
+        case from(Date)
+        /// Schon an einem früheren Tag begonnen, endet heute.
+        case until(Date)
+    }
+
+    public static func clock(_ event: CalendarEvent, now: Date, calendar: Calendar) -> Clock {
+        if event.isAllDay { return .allDay }
+        guard let today = calendar.dateInterval(of: .day, for: now), event.start < today.start
+        else { return .from(event.start) }
+        return event.end < today.end ? .until(event.end) : .allDay
+    }
+
     /// Wochen eines Monats, `nil` für Tage außerhalb. Beginnt am ersten Wochentag des Kalenders.
     public static func monthGrid(containing date: Date, calendar: Calendar) -> [[Int?]] {
         guard let month = calendar.dateInterval(of: .month, for: date),

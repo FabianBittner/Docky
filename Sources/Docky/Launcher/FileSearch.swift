@@ -66,6 +66,8 @@ final class FileSearch {
             found.append(URL(filePath: path))
         }
         query.stop()
+        // Sonst meldet schon die nächste Suche kein Ergebnis mehr.
+        query.enableUpdates()
         results = found
         isSearching = false
     }

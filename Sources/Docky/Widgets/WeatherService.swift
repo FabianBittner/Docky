@@ -35,7 +35,8 @@ final class WeatherService {
             let key = place.cacheKey
             guard !running.contains(key),
                   reports[key]?.needsRefresh(now: now) != false,
-                  retryAfter[key].map({ now >= $0 }) != false
+                  // Weiter weg als eine Minute liegt der Termin nur, wenn die Uhr zurückgestellt wurde.
+                  retryAfter[key].map({ now >= $0 || $0.timeIntervalSince(now) > 60 }) != false
             else { continue }
             running.insert(key)
             Task { await fetch(place) }

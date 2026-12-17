@@ -16,6 +16,7 @@ final class WidgetHub {
     let wallpaper: WallpaperService
     let controls = SystemControls()
     let battery = BatteryService()
+    let shortcuts = ShortcutService()
     /// Arbeitet unabhängig davon, ob das Dock zu sehen ist.
     let clipboard: ClipboardService
 
@@ -47,15 +48,16 @@ final class WidgetHub {
             if case let .ticker(options) = widget { options } else { nil }
         }
         // Nur sichtbare Leisten fragen das Depot ab, nicht Launcher oder Notch.
-        let portfolio = demand.barWidgets.compactMap { widget -> TickerCurrency? in
+        let portfolio = Set(demand.barWidgets.compactMap { widget -> TickerCurrency? in
             if case let .ticker(options) = widget, options.showsPortfolio { options.currency } else { nil }
-        }.first
+        })
         if tickers.isEmpty { ticker.pause() } else { ticker.refresh(tickers, portfolio: portfolio) }
         if widgets.contains(where: { $0.kind == .toolbar }) { controls.refresh() }
         battery.tick(widgets)
         activate(widgets)
         if music.isActive { music.refresh() }
-        if widgets.contains(where: { if case let .calendar(o) = $0 { o.style.needsEvents } else { false } }) {
+        // Auch Stile ohne Termine zeigen sie beim Darüberfahren. Gefragt wird hier nie.
+        if widgets.contains(where: { $0.kind == .calendar }) {
             calendar.refresh()
         }
     }

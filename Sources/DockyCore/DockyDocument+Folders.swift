@@ -29,6 +29,8 @@ extension DockBar {
         for app in moving where !apps.contains(where: { $0.isSameApp(as: app) }) {
             apps.append(app)
         }
+        // Dieselbe App noch einmal, etwa aus dem Finder: kein Ordner mit nur ihr.
+        if target.isApp, apps.count == 1 { return }
         // Eine App, die zum Ordner wird, gibt ihre ID an den Ordner nicht weiter.
         let folderID = target.isApp ? UUID() : target.id
         let folder = DockItem(id: folderID, kind: .appFolder(name: name, apps: apps))

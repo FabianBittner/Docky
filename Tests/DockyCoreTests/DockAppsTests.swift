@@ -51,6 +51,15 @@ private func running(_ name: String) -> RunningApp {
         #expect(document.items == [items[1], items[0], c])
     }
 
+    /// Apps und Ordner zusammen abgelegt: Die Ordner gehören direkt hinter die Apps.
+    @Test func addingAppsReportsWhereTheyEnd() {
+        let c = app("c")
+        var bar = DockBar(items: items + [c])
+        #expect(bar.addApps([app("a")], at: 2) == 2)
+        #expect(bar.items == [items[1], items[0], c])
+        #expect(bar.addApps([app("d")], at: 0) == 1)
+    }
+
     @Test func dropDecisions() {
         let appURL = URL(filePath: "/Applications/X.app")
         let file = URL(filePath: "/tmp/file.txt")

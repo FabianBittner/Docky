@@ -234,6 +234,20 @@ private final class FakePreferences: AppleDockPreferences {
         #expect(document.folderApps(document.items[0].id).map(\.id) == [own.id, inFolder.id])
     }
 
+    /// Übernommene Apps dürfen in eine andere Leiste gewandert sein.
+    @Test func removingImportedCoversEveryBar() {
+        func app(_ name: String) -> DockItem {
+            DockItem(kind: .app(bundleID: "com.example.\(name)", path: "/Applications/\(name).app"))
+        }
+        let own = app("own")
+        var document = DockyDocument(items: [app("x")])
+        document.importApps([app("new")])
+        let moved = document.items.removeLast()
+        document.bars.append(DockBar(items: [own, moved]))
+        document.removeImportedApps()
+        #expect(document.bars.last?.items == [own])
+    }
+
     @Test func fullScreenWithHiddenAppleDockNeedsBackdrop() {
         let window = FullScreenDetector.Window(frame: screen)
         let backdrop = FullScreenDetector.Window(

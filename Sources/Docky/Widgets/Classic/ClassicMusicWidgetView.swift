@@ -59,7 +59,7 @@ struct ClassicMusicWidgetView: View {
                 }
             }
             .frame(width: size * options.style.widthFactor, height: size)
-            .background(background(tint))
+            .background { background(tint) }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(track.title), \(track.artist)"))

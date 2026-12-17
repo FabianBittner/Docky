@@ -55,6 +55,8 @@ public struct ClockFace: Equatable, Sendable {
     public let weekday: String
     public let day: String
     public let month: String
+    /// Wochentag, Tag und Monat in der Reihenfolge der Sprache.
+    public let dateText: String
     /// Städtename, nur bei fremder Zeitzone.
     public let city: String?
     /// Zeigerwinkel ab 12 Uhr im Uhrzeigersinn, in Grad.
@@ -94,6 +96,7 @@ public struct ClockFace: Equatable, Sendable {
         weekday = format("EEE")
         day = format("d")
         month = format("MMM")
+        dateText = format("EEEdMMM")
         city = zone.map {
             $0.identifier.split(separator: "/").last.map(String.init)?
                 .replacingOccurrences(of: "_", with: " ") ?? $0.identifier

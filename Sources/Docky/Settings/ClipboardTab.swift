@@ -9,27 +9,19 @@ struct ClipboardTab: View {
     private var settings: ClipboardSettings { model.document.settings.clipboard }
 
     var body: some View {
-        Form {
+        SettingsPage(tab: .clipboard) {
             Section {
                 Toggle(isOn: $model.document.settings.clipboard.isEnabled) {
                     Text("clipboard.settings.enabled", bundle: .docky)
                 }
                 LabeledContent {
-                    HotKeyRecorder(
-                        model: model, hotKey: \.settings.clipboard.hotKey,
-                        standard: ClipboardSettings.defaultHotKey
-                    )
+                    HStack {
+                        Text(verbatim: settings.hotKey.displayName).foregroundStyle(.secondary)
+                        Button { model.settingsTab = .hotKeys } label: { Text("hotKeys.change", bundle: .docky) }
+                    }
                 } label: {
                     Text("clipboard.settings.hotKey", bundle: .docky)
                 }
-                if model.clipboardHotKeyUnavailable {
-                    Label {
-                        Text("general.hotKey.unavailable", bundle: .docky)
-                    } icon: {
-                        Image(systemName: "exclamationmark.triangle")
-                    }
-                }
-                HotKeyConflictNotice(model: model, owner: .clipboard)
                 Picker(selection: $model.document.settings.clipboard.limit) {
                     ForEach(Array(Set([50, 100, 200, 500, 1000, settings.limit])).sorted(), id: \.self) {
                         Text(verbatim: "\($0)").tag($0)
@@ -43,8 +35,10 @@ struct ClipboardTab: View {
                     Text("clipboard.clear", bundle: .docky)
                 }
                 .disabled(model.widgets.clipboard.history.entries.isEmpty)
+            } header: {
+                Text("clipboard.section.history", bundle: .docky)
             } footer: {
-                Text("clipboard.settings.privacy", bundle: .docky)
+                Footnote("clipboard.settings.privacy")
             }
             Section {
                 ForEach(settings.excludedApps, id: \.self) { bundleID in
@@ -59,13 +53,16 @@ struct ClipboardTab: View {
                         Text(verbatim: name(of: bundleID))
                     }
                 }
+                if settings.excludedApps.isEmpty { RowHint("clipboard.excluded.empty") }
                 Button {
                     addExcludedApps()
                 } label: {
-                    Text("menu.addApp", bundle: .docky)
+                    Label { Text("menu.addApp", bundle: .docky) } icon: { Image(systemName: "plus") }
                 }
             } header: {
                 Text("clipboard.settings.excluded", bundle: .docky)
+            } footer: {
+                Footnote("clipboard.excluded.hint")
             }
             Section {
                 LabeledContent {
@@ -87,9 +84,12 @@ struct ClipboardTab: View {
                     }
                     .disabled(settings.screenshotFolder == nil)
                 }
+            } header: {
+                Text("clipboard.section.screenshots", bundle: .docky)
+            } footer: {
+                Footnote("clipboard.screenshots.hint")
             }
         }
-        .formStyle(.grouped)
     }
 
     private func name(of bundleID: String) -> String {

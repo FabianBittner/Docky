@@ -13,7 +13,7 @@ public enum PhotoShape: String, Codable, CaseIterable, Sendable {
 }
 
 public enum LauncherWidgetContent: Codable, Equatable, Sendable {
-    /// Eines der Dock-Widgets (Uhr, Kalender, Wetter, Musik, GIF).
+    /// Eines der Dock-Widgets (Uhr, Kalender, Wetter, Musik, GIF, Tage bis, Notiz, Himmel).
     case dock(DockItem)
     case image(file: String?)
     case photoShape(file: String?, shape: PhotoShape)
@@ -22,7 +22,7 @@ public enum LauncherWidgetContent: Codable, Equatable, Sendable {
     case quote(text: String, color: RGBA)
 
     /// Die Dock-Widgets, die es auch im Launcher gibt.
-    public static let dockKinds: [WidgetKind] = [.clock, .calendar, .weather, .music, .gif]
+    public static let dockKinds: [WidgetKind] = [.clock, .calendar, .weather, .music, .gif, .dayCount, .note, .sky]
 }
 
 public struct LauncherWidget: Codable, Equatable, Identifiable, Sendable {

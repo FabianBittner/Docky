@@ -114,6 +114,8 @@ final class LauncherState {
         body(&next)
         guard next != layout else { return }
         layout = next
+        // Ein Ordner mit nur noch einer App löst sich auf; sonst bliebe der Launcher abgedunkelt.
+        if let openFolder, !items.contains(where: { $0.id == openFolder }) { self.openFolder = nil }
         try? store.save(next)
     }
 

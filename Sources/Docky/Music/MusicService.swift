@@ -23,6 +23,7 @@ final class MusicService {
     @ObservationIgnored private let providers: [MusicProvider]
     @ObservationIgnored private var refreshing: Task<Void, Never>?
     @ObservationIgnored private var artworkID: String?
+    @ObservationIgnored private var artworkTask: Task<Void, Never>?
     @ObservationIgnored private var commands = 0
 
     init(providers: [MusicProvider] = MusicSource.allCases.map { ScriptedMusicProvider(source: $0) }) {
@@ -56,11 +57,13 @@ final class MusicService {
         statuses = next
         updateSpin()
         if current?.trackID != before?.trackID || (current == nil) != (before == nil) { onChange?() }
-        await loadArtwork()
+        loadArtwork()
     }
 
-    private func loadArtwork() async {
+    /// Läuft neben den Abfragen: Ein zäher Download soll die Anzeige nicht anhalten.
+    private func loadArtwork() {
         guard let track = current else {
+            artworkTask?.cancel()
             artworkID = nil
             artwork = nil
             tint = nil
@@ -71,10 +74,15 @@ final class MusicService {
         artworkID = id
         artwork = nil
         tint = nil
-        let data = await provider(track.source)?.artwork(for: track)
-        guard artworkID == id else { return }
-        artwork = data.flatMap(NSImage.init(data:))
-        tint = artwork.flatMap(Self.averageColor)
+        artworkTask?.cancel()
+        artworkTask = Task { [weak self] in
+            let data = await self?.provider(track.source)?.artwork(for: track)
+            guard !Task.isCancelled, let self else { return }
+            artwork = data.flatMap(NSImage.init(data:))
+            tint = artwork.flatMap(Self.averageColor)
+            // Ließ sich ein Cover nicht laden, versucht es die nächste Abfrage wieder.
+            if data == nil, track.artworkURL != nil { artworkID = nil }
+        }
     }
 
     func connect(_ source: MusicSource) {

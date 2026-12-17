@@ -80,13 +80,24 @@ public struct DockBarSettings: Codable, Equatable, Sendable {
     public var missingScreen: MissingScreenPolicy
     /// Im Modus „Rand“ dauerhaft zu sehen statt nur am Rand.
     public var alwaysVisible: Bool
+    /// Kacheln oder flacher Streifen; schwebend gibt es nur Kacheln.
+    public var style: BarStyle
+    /// Breite des flachen Streifens in Punkt.
+    public var slimThickness: Double {
+        didSet { slimThickness = Self.clamp(slimThickness, to: SlimBar.thicknessRange) }
+    }
+
+    /// Die flache Leiste braucht einen Rand, an dem sie liegt.
+    public var isSlim: Bool { style == .slim && mode.staysAtEdge }
+    /// Abstand zum Rand; die flache Leiste liegt direkt an.
+    public var edgeMargin: Double { isSlim ? 0 : bottomMargin }
 
     /// `enabled` behält in der Datei seinen bisherigen Namen.
     private enum CodingKeys: String, CodingKey {
         case enabled = "dockEnabled"
         case position, iconSize, maxLength, bottomMargin, autoFit, showLabels, mode
         case floatingPositions, floatingScreen, hotKey, hotKeyEnabled, screen, appearance, alignment, missingScreen
-        case alwaysVisible
+        case alwaysVisible, style, slimThickness
     }
 
     public init(
@@ -106,7 +117,9 @@ public struct DockBarSettings: Codable, Equatable, Sendable {
         appearance: BarAppearance? = nil,
         alignment: BarAlignment = .center,
         missingScreen: MissingScreenPolicy = .fallback,
-        alwaysVisible: Bool = false
+        alwaysVisible: Bool = false,
+        style: BarStyle = .tiles,
+        slimThickness: Double = SlimBar.defaultThickness
     ) {
         self.enabled = enabled
         self.position = position
@@ -125,6 +138,8 @@ public struct DockBarSettings: Codable, Equatable, Sendable {
         self.alignment = alignment
         self.missingScreen = missingScreen
         self.alwaysVisible = alwaysVisible
+        self.style = style
+        self.slimThickness = Self.clamp(slimThickness, to: SlimBar.thicknessRange)
     }
 
     /// Fehlende oder unbrauchbare Felder (z. B. eine unbekannte Position) fallen auf die Defaults zurück.
@@ -149,7 +164,9 @@ public struct DockBarSettings: Codable, Equatable, Sendable {
             appearance: container.tolerant(.appearance, defaults.appearance),
             alignment: container.tolerant(.alignment, defaults.alignment),
             missingScreen: container.tolerant(.missingScreen, defaults.missingScreen),
-            alwaysVisible: container.tolerant(.alwaysVisible, defaults.alwaysVisible)
+            alwaysVisible: container.tolerant(.alwaysVisible, defaults.alwaysVisible),
+            style: container.tolerant(.style, defaults.style),
+            slimThickness: container.tolerant(.slimThickness, defaults.slimThickness)
         )
     }
 
@@ -164,7 +181,9 @@ public struct DockBarSettings: Codable, Equatable, Sendable {
             mode: template.mode,
             screen: screen,
             alignment: template.alignment,
-            alwaysVisible: template.alwaysVisible
+            alwaysVisible: template.alwaysVisible,
+            style: template.style,
+            slimThickness: template.slimThickness
         )
         if template.mode == .floating, let anchor {
             settings.floatingPositions[screen] = anchor

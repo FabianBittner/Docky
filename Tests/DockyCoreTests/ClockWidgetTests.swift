@@ -19,6 +19,15 @@ struct ClockWidgetTests {
         #expect(face.hourAngle == 92.5)
     }
 
+    @Test func dateFollowsTheLanguage() {
+        func text(_ locale: String) -> String {
+            ClockFace(date: date, options: ClockOptions(timeZone: "UTC"), locale: Locale(identifier: locale)).dateText
+        }
+        #expect(text("en_US") == "Thu, Nov 26")
+        #expect(text("en_GB") == "Thu 26 Nov" || text("en_GB") == "Thu, 26 Nov")
+        #expect(text("de_DE").contains("26. Nov"))
+    }
+
     @Test(arguments: [(0.0, "12", "AM"), (12.0, "12", "PM"), (23.0, "11", "PM")])
     func twelveHours(hoursAfterMidnight: Double, hour: String, period: String) {
         let midnight = Date(timeIntervalSince1970: 1_795_651_200)

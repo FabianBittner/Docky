@@ -40,9 +40,11 @@ Gebaut wird nur mit den Command Line Tools: Das SwiftUI-Makro `@State` ist dort 
 
 Ziehen zwischen Leisten läuft über `DockManager.dragOver` und `transferItem`; welche Kürzel aktiv sind, entscheidet `activeHotKeys()`.
 
+**Flache Leiste.** `DockBarSettings.style == .slim` (nur am Rand und am Apple-Dock, sonst gelten Kacheln; `DockBar.isSlim`). Maße, offene Karte, Umriss und Zeigerlogik sind reine Typen in `SlimBar.swift` (`SlimExpansion`, `SlimHover`, `SlimOutline`); `SlimDockView` zeichnet, `SlimGlyph` zeigt je Widget-Art den einen Wert im Streifen, `DockWidget.detailed` wählt den Stil auf der Karte. Das Fenster ist in Ruhe nur so groß wie der Streifen und wächst erst beim Öffnen. Die Karte geht mit Abstand `SlimBar.cardGap` über dem Streifen auf; Streifen und Nachbarn bleiben, wo sie sind. Kein Hover-Fenster mit Einzelheiten, die Karte ist die ausführliche Fassung. Verläufe in Widgets als `.background { … }`, nicht `.background(Verlauf)`: Sonst zeichnet SwiftUI sie in verschobenen Kacheln an falscher Stelle. Screenshots mit `--render-slim <Ordner>`.
+
 Die Vollbild-Erkennung (`FullScreenDetector`) beruht auf gemessenem Fensterverhalten, unter anderem auf dem Fenster des Apple-Docks. Wer das Apple-Dock verändert, muss sie prüfen.
 
-**Widgets.** Ein Widget ist `DockWidget` (nicht `Widget`, das ist ein SwiftUI-Protokoll) mit eigenen Options-Typen in `DockyCore`. Eine neue Art braucht: Case in `WidgetKind` und `DockWidget`, beide Codable-Methoden in `DockItem`, `WidgetView`, `WidgetTemplate`, Editor. Datenquellen liegen im `WidgetHub` (`model.widgets`); sie arbeiten nur, solange jemand zusieht: Jede Oberfläche meldet ihren Bedarf mit `tick(_:consumer:)` und meldet ihn mit `pause(consumer:)` ab (`WidgetDemand` vereint ihn). Nur der Zwischenablage-Verlauf läuft unabhängig davon. `WidgetView` ohne `state` ist die Vorschau und zeigt Beispieldaten, ohne Quellen anzusprechen.
+**Widgets.** Ein Widget ist `DockWidget` (nicht `Widget`, das ist ein SwiftUI-Protokoll) mit eigenen Options-Typen in `DockyCore`. Eine neue Art braucht: Case in `WidgetKind` und `DockWidget`, beide Codable-Methoden in `DockItem`, `WidgetView`, `WidgetTemplate`, Editor, `DockWidget.detailed`, `SlimGlyph`, `DockManager.showDetails`/`hasDetails`. Datenquellen liegen im `WidgetHub` (`model.widgets`); sie arbeiten nur, solange jemand zusieht: Jede Oberfläche meldet ihren Bedarf mit `tick(_:consumer:)` und meldet ihn mit `pause(consumer:)` ab (`WidgetDemand` vereint ihn). Nur der Zwischenablage-Verlauf läuft unabhängig davon. `WidgetView` ohne `state` ist die Vorschau und zeigt Beispieldaten, ohne Quellen anzusprechen.
 
 Jedes Widget gibt es in beiden Designs (`DockySettings.widgetDesign`): klassisch (Standard, Views
 in `Widgets/Classic/` oder eine Verzweigung nach `design`) und „Instrument“. Nur Letzteres nutzt
@@ -61,6 +63,8 @@ api.github.com, auch nach Weiterleitungen). Was abgefragt werden darf, entscheid
 
 **Kurs-Widget.** Krypto über `KrakenPublicAPI` (nur `GET`, nur api.kraken.com unter `/0/public/`), Aktien und Devisen über `YahooChartAPI` (nur `GET`, nur query1/query2.finance.yahoo.com unter `/v8/finance/chart/`); beide haben `isAllowed`, die Sitzung in `TickerService` lehnt andere Weiterleitungen ab. Der einzige private Pfad ist `POST /0/private/Balance` in `KrakenPrivateAPI.balanceRequest`; Order, Auszahlungen und alles andere gibt es nicht und darf es nicht geben, das Signieren (`KrakenSignature`) bleibt `internal`. Der Schlüssel (Recht nur „Query Funds“) liegt nur im Schlüsselbund (`local.docky.Docky.kraken`, Format `KrakenCredentials.encoded`), von selbst höchstens einmal je Start ohne Dialog gelesen; Bestände und deren Preise bleiben im Speicher und stehen nie in `ticker.json` (nur öffentliche Kurse) oder `docky.json`. Das Depot wird nur für sichtbare Leisten mit `showsPortfolio` abgefragt. Zum Ausprobieren einen Ersatz-`TokenStore` oder einen eigenen Service-Namen verwenden.
 
+**Kurzbefehl-Widget.** `ShortcutService` ruft `/usr/bin/shortcuts` nur über `CommandRunner` auf (mit offener Standardeingabe wartet das Programm ewig) und startet nur auf Klick. Sonne und Mond (`SkyWidget.swift`) werden offline berechnet.
+
 **GIF-Suche.** Das GIF-Widget sucht bei Giphy (`GiphyAPI` in `DockyCore`: nur `GET`, nur giphy.com; `GifSearch` im Editor). Der API-Schlüssel liegt wie der GitHub-Token nur im Schlüsselbund (eigener Service) und wird nur auf Klick gelesen. Ein gewähltes GIF wird geladen, geprüft (`GIFLimits`) und als lokale Datei abgelegt; danach läuft alles wie bei einer eigenen Datei.
 
 **Geheimnisse** wie der GitHub-Token liegen nur im Schlüsselbund (`TokenStore`,
@@ -68,6 +72,8 @@ api.github.com, auch nach Weiterleitungen). Was abgefragt werden darf, entscheid
 Start und ohne Systemdialog gelesen; einen Dialog darf nur ein Klick auslösen (nach einem Neubau
 mit Ad-hoc-Signatur fragt macOS erneut). Zum Ausprobieren einen Ersatz-`TokenStore` oder einen
 eigenen Service-Namen verwenden.
+
+**Einstellungen.** `SettingsView`: Seitenleiste nach `SettingsTab.groups`, je Seite eine `SettingsPage` (Kopf mit Symbol und Zweck). Bausteine in `SettingsKit.swift`: `Footnote`, `RowHint`, `WarningRow`, `ValueSlider` (zeigt immer den Wert), `ChoiceCards` mit Bildern aus `Illustrations.swift`. Keine eigenen Schriften oder Abstände je Seite; Kürzel nur auf der Seite „Tastenkürzel“. Screenshots aller Seiten mit `--render-settings <Ordner>`.
 
 **Weitere Oberflächen.** `LauncherController` (Anordnung in `launcher.json`, nicht im Dokument),
 `NotchController` (je Bildschirm ein `NotchWindow`) und `PlayerController` hängen wie das Dock an

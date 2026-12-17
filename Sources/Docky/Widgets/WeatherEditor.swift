@@ -13,7 +13,11 @@ final class PlaceSearch {
     func run(with service: WeatherService) {
         let query = query.trimmingCharacters(in: .whitespaces)
         task?.cancel()
-        guard query.count >= 2 else { return }
+        guard query.count >= 2 else {
+            // Die verworfene Suche meldet sich nicht mehr.
+            message = nil
+            return
+        }
         message = "weather.searching"
         results = []
         task = Task { [weak self] in
@@ -59,6 +63,9 @@ struct WeatherPlacePicker: View {
     let place: Binding<WeatherPlace?>
     let service: WeatherService
     @Bindable var search: PlaceSearch
+    /// Ohne Wetter wird nur nach dem Ort gesucht.
+    var loadsWeather = true
+    var privacy: LocalizedStringKey = "weather.privacy"
 
     var body: some View {
         Section {
@@ -83,7 +90,7 @@ struct WeatherPlacePicker: View {
             ForEach(search.results, id: \.self) { found in
                 Button {
                     self.place.wrappedValue = found
-                    service.refresh([found])
+                    if loadsWeather { service.refresh([found]) }
                 } label: {
                     HStack {
                         VStack(alignment: .leading) {
@@ -98,7 +105,7 @@ struct WeatherPlacePicker: View {
                 .buttonStyle(.plain)
             }
         } footer: {
-            Text("weather.privacy", bundle: .docky)
+            Text(privacy, bundle: .docky)
         }
     }
 }

@@ -42,7 +42,7 @@ struct GitHubTab: View {
 
     var body: some View {
         let service = model.widgets.dispatch
-        Form {
+        SettingsPage(tab: .gitHub) {
             Section {
                 LabeledContent {
                     Text(verbatim: status(service))
@@ -53,10 +53,10 @@ struct GitHubTab: View {
                     Button { service.readToken(allowsInteraction: true) } label: {
                         Text(service.tokenState == .locked ? "github.token.allow" : "github.token.read", bundle: .docky)
                     }
-                    if service.tokenState == .locked {
-                        Text("github.token.locked.hint", bundle: .docky).font(.caption).foregroundStyle(.secondary)
-                    }
+                    if service.tokenState == .locked { RowHint("github.token.locked.hint") }
                 }
+            } header: {
+                Text("github.status", bundle: .docky)
             }
             Section {
                 SecureField(String(localized: "github.token", bundle: .docky), text: $form.input)
@@ -73,10 +73,12 @@ struct GitHubTab: View {
                     .disabled(service.tokenState == .missing)
                 }
                 if let message = form.message {
-                    Text(String(localized: message, bundle: .docky)).foregroundStyle(.red)
+                    WarningRow(verbatim: String(localized: message, bundle: .docky))
                 }
+            } header: {
+                Text("github.token", bundle: .docky)
             } footer: {
-                Text("github.token.hint", bundle: .docky)
+                Footnote("github.token.hint")
             }
             Section {
                 Text("github.rights.list", bundle: .docky)
@@ -87,7 +89,6 @@ struct GitHubTab: View {
                 Text("github.rights", bundle: .docky)
             }
         }
-        .formStyle(.grouped)
     }
 
     private func status(_ service: DispatchService) -> String {

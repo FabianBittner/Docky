@@ -63,13 +63,18 @@ public struct TickerAsset: Codable, Equatable, Hashable, Identifiable, Sendable 
         self = asset
     }
 
-    /// Großbuchstaben, ohne Leerraum; „BTC“ heißt bei Kraken „XBT“.
+    /// Großbuchstaben, ohne Leerraum; „BTC“ heißt bei Kraken „XBT“, „DOGE“ „XDG“.
     public static func normalizedSymbol(_ input: String, kind: TickerAssetKind) -> String? {
         let text = input.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
         switch kind {
         case .crypto:
             guard text.wholeMatch(of: /[A-Z0-9]{2,10}/) != nil else { return nil }
-            return text == "BTC" ? "XBT" : text
+            // Kraken antwortet auch auf „DOGEEUR“ mit „XDGEUR“.
+            return switch text {
+            case "BTC": "XBT"
+            case "DOGE": "XDG"
+            default: text
+            }
         case .stock:
             return text.wholeMatch(of: YahooChartAPI.symbolPattern) != nil ? text : nil
         }
