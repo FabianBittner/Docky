@@ -16,6 +16,7 @@ final class WidgetHub {
     let wallpaper: WallpaperService
     let controls = SystemControls()
     let battery = BatteryService()
+    let shortcuts = ShortcutService()
     /// Arbeitet unabhängig davon, ob das Dock zu sehen ist.
     let clipboard: ClipboardService
 
@@ -55,7 +56,8 @@ final class WidgetHub {
         battery.tick(widgets)
         activate(widgets)
         if music.isActive { music.refresh() }
-        if widgets.contains(where: { if case let .calendar(o) = $0 { o.style.needsEvents } else { false } }) {
+        // Auch Stile ohne Termine zeigen sie beim Darüberfahren. Gefragt wird hier nie.
+        if widgets.contains(where: { $0.kind == .calendar }) {
             calendar.refresh()
         }
     }

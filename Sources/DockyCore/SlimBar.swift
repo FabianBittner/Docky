@@ -278,7 +278,17 @@ extension DockWidget {
         case var .ticker(options):
             options.style = .wide
             return .ticker(options)
-        case .gif, .wallpaper, .toolbar:
+        case var .dayCount(options):
+            options.style = .wide
+            return .dayCount(options)
+        case var .note(options):
+            options.style = .wide
+            return .note(options)
+        case var .sky(options):
+            // Ohne Ort bleibt es beim Mond.
+            if options.place != nil { options.style = .both }
+            return .sky(options)
+        case .gif, .wallpaper, .toolbar, .shortcut:
             return self
         }
     }

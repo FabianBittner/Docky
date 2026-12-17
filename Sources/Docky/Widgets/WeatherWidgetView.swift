@@ -4,16 +4,18 @@ import SwiftUI
 extension WeatherReport {
     /// Beispielwerte für die Vorschau in der Galerie.
     static var sample: WeatherReport {
-        WeatherReport(
-            fetched: Date(), temperature: 9, feelsLike: 6, humidity: 69, windSpeed: 10, code: 2,
-            isDay: true,
-            days: [
-                .init(date: "2026-11-26", code: 2, high: 11, low: 5),
-                .init(date: "2026-11-27", code: 61, high: 8, low: 4),
-                .init(date: "2026-11-28", code: 3, high: 7, low: 2),
-                .init(date: "2026-11-29", code: 0, high: 6, low: 0),
-                .init(date: "2026-11-30", code: 71, high: 2, low: -2),
-            ]
+        // Ab heute, vergangene Tage zeigt die Vorhersage nicht.
+        let now = Date()
+        let days = [(2, 11.0, 5.0), (61, 8, 4), (3, 7, 2), (0, 6, 0), (71, 2, -2)].enumerated().map { index, day in
+            let date = Calendar.current.date(byAdding: .day, value: index, to: now) ?? now
+            return Day(
+                date: date.formatted(Date.ISO8601FormatStyle(timeZone: .current).year().month().day()),
+                code: day.0, high: day.1, low: day.2
+            )
+        }
+        return WeatherReport(
+            fetched: now, temperature: 9, feelsLike: 6, humidity: 69, windSpeed: 10, code: 2,
+            isDay: true, days: days, utcOffset: TimeZone.current.secondsFromGMT(for: now)
         )
     }
 
@@ -113,7 +115,7 @@ struct WeatherWidgetView: View {
             VStack(alignment: .leading, spacing: 0) {
                 InstrumentLabel(name, tile: size)
                 InstrumentDigits(temperature(report.temperature), tile: size, role: .display, weight: .bold)
-                if let today = report.days.first {
+                if let today = report.daysAhead(now: .now).first {
                     InstrumentDigits(
                         "↑\(temperature(today.high)) ↓\(temperature(today.low))", tile: size, role: .label,
                         color: .secondaryInk
@@ -128,7 +130,7 @@ struct WeatherWidgetView: View {
 
     /// Links das Jetzt, rechts die nächsten Tage als Kursband von Tief bis Hoch.
     private func forecast(_ report: WeatherReport, name: String) -> some View {
-        let days = Array(report.days.dropFirst().prefix(4))
+        let days = Array(report.daysAhead(now: .now).dropFirst().prefix(4))
         return HStack(spacing: size * 0.04) {
             VStack(alignment: .leading, spacing: 0) {
                 InstrumentLabel(name, tile: size)
@@ -197,10 +199,13 @@ struct WeatherDetails: View {
                     row("weather.feelsLike", temperature(report.feelsLike))
                     row("weather.humidity", "\(Int(report.humidity.rounded())) %")
                     row("weather.wind", "\(Int(report.windSpeed.rounded())) km/h")
+                    ForEach(Array(SkyDetails.sunRows(place, now: .now).prefix(2).enumerated()), id: \.offset) {
+                        row($0.element.label, $0.element.value)
+                    }
                 }
                 Divider()
                 Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 4) {
-                    ForEach(report.days, id: \.date) { day in
+                    ForEach(report.daysAhead(now: .now), id: \.date) { day in
                         GridRow {
                             Text(verbatim: WeatherReport.weekday(day.date))
                             Image(systemName: WeatherCondition(code: day.code).symbol(isDay: true))

@@ -289,6 +289,9 @@ final class DockContainerView: NSView {
                     onWidgetsChanged?()
                 }
             }
+            if case let .shortcut(options) = widget, let name = options.name { state.widgets.shortcuts.run(name) }
+            // Ohne Inhalt hat `needsSetup` das Fenster schon geöffnet.
+            if !widget.needsSetup, widget.kind == .note || widget.kind == .dayCount { onEditWidget?(item.id) }
             if widget == .wallpaper {
                 // Ausgeschaltet führt der Klick zu den Einstellungen, sonst zum nächsten Motiv.
                 if state.model.document.settings.wallpaper.isActive {

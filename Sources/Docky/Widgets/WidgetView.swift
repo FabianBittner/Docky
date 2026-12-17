@@ -131,6 +131,18 @@ struct WidgetView: View {
             TickerWidgetView(
                 options: options, size: size, service: hub?.ticker, isActive: isActive, design: design
             )
+        case let .dayCount(options):
+            DayCountWidgetView(
+                options: options, size: size, isPreview: context == nil, isActive: isActive, design: design
+            )
+        case let .note(options):
+            NoteWidgetView(options: options, size: size, isPreview: context == nil, design: design)
+        case let .sky(options):
+            SkyWidgetView(
+                options: options, size: size, isPreview: context == nil, isActive: isActive, design: design
+            )
+        case let .shortcut(options):
+            ShortcutWidgetView(options: options, size: size, service: hub?.shortcuts, design: design)
         case .wallpaper:
             WallpaperWidgetView(
                 size: size, settings: context?.model.document.settings.wallpaper ?? WallpaperSettings()
@@ -153,6 +165,10 @@ struct WidgetView: View {
         case .dispatch: String(localized: "widget.dispatch", bundle: .docky)
         case .battery: String(localized: "widget.battery", bundle: .docky)
         case .ticker: String(localized: "widget.ticker", bundle: .docky)
+        case .dayCount: String(localized: "widget.dayCount", bundle: .docky)
+        case .note: String(localized: "widget.note", bundle: .docky)
+        case .sky: String(localized: "widget.sky", bundle: .docky)
+        case .shortcut: String(localized: "widget.shortcut", bundle: .docky)
         }
     }
 }

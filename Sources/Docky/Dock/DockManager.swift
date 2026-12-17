@@ -584,7 +584,17 @@ final class DockManager {
                 AnyView(TickerDetails(
                     options: options, service: widgets.ticker, design: self.model.document.settings.widgetDesign
                 ))
-            case .clock, .music, .calendar, .pomodoro, .gif, .wallpaper, .toolbar, .dispatch:
+            case let .clock(options):
+                AnyView(ClockDetails(options: options))
+            case let .calendar(options):
+                AnyView(CalendarDetails(options: options, service: widgets.calendar))
+            case .pomodoro:
+                AnyView(PomodoroDetails(service: widgets.pomodoro))
+            case let .sky(options):
+                AnyView(SkyDetails(options: options))
+            case let .note(options):
+                AnyView(NoteDetails(text: options.text))
+            case .music, .gif, .wallpaper, .toolbar, .dispatch, .dayCount, .shortcut:
                 nil
             }
         }
@@ -606,7 +616,11 @@ final class DockManager {
         case let .transit(options): options.stop.flatMap { model.widgets.transit.board(for: $0) } != nil
         case let .battery(options): !options.visible(model.widgets.battery.devices ?? []).isEmpty
         case let .ticker(options): !options.assets.isEmpty || options.showsPortfolio
-        case .clock, .music, .calendar, .pomodoro, .gif, .wallpaper, .toolbar, .dispatch: false
+        case .clock, .pomodoro: true
+        case .calendar: model.widgets.calendar.access == .granted
+        case .sky: !widget.needsSetup
+        case let .note(options): !options.isEmpty
+        case .music, .gif, .wallpaper, .toolbar, .dispatch, .dayCount, .shortcut: false
         }
     }
 

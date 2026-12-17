@@ -21,14 +21,16 @@ struct WidgetGalleryView: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 4) {
-                category(nil, title: String(localized: "gallery.all", bundle: .docky), symbol: "square.grid.2x2")
-                ForEach(WidgetKind.allCases, id: \.self) { kind in
-                    category(kind, title: WidgetView.name(kind), symbol: WidgetTemplate.symbol(kind))
+            ScrollView {
+                VStack(alignment: .leading, spacing: 4) {
+                    category(nil, title: String(localized: "gallery.all", bundle: .docky), symbol: "square.grid.2x2")
+                    ForEach(WidgetKind.allCases, id: \.self) { kind in
+                        category(kind, title: WidgetView.name(kind), symbol: WidgetTemplate.symbol(kind))
+                    }
                 }
-                Spacer()
+                .padding(12)
             }
-            .padding(12)
+            .scrollIndicators(.never)
             .frame(width: 170)
             .background(.black.opacity(0.18))
 

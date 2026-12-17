@@ -97,7 +97,7 @@ struct NotchSettingsTab: View {
                 }
                 HStack {
                     Menu {
-                        ForEach(WidgetKind.allCases.filter { $0 != .toolbar && $0 != .wallpaper && $0 != .transit && $0 != .dispatch && $0 != .ticker }, id: \.self) { kind in
+                        ForEach(Self.kinds, id: \.self) { kind in
                             Menu {
                                 ForEach(WidgetTemplate.templates(kind)) { template in
                                     Button {
@@ -118,6 +118,11 @@ struct NotchSettingsTab: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    /// Ohne Arten, die erst eingerichtet werden müssen: Hier gibt es kein Bearbeiten-Fenster.
+    private static let kinds = WidgetKind.allCases.filter {
+        ![.toolbar, .wallpaper, .transit, .dispatch, .ticker, .dayCount, .note, .sky, .shortcut].contains($0)
     }
 
     private func name(_ item: DockItem) -> String {

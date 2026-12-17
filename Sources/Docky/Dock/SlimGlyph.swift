@@ -173,6 +173,22 @@ struct SlimGlyph: View {
                 text: String(format: "%.1f", locale: .current, abs(change) * 100),
                 tint: change < 0 ? .red : .green
             )
+        case let .dayCount(options):
+            let count = DayCount(options, now: now, calendar: .current)
+            guard let days = count?.days ?? (hub == nil ? 24 : nil) else { return fallback }
+            return .value(symbol: "calendar.badge.clock", text: "\(abs(days))", tint: .orange)
+        case let .note(options):
+            return .symbol("note.text", Color(options.color.rgba))
+        case let .sky(options):
+            guard options.style != .moon, let place = options.place else {
+                return .symbol(SkyText.symbol(MoonPhase(at: now)), .yellow)
+            }
+            let next = SkyText.next(place, now)
+            guard let symbol = next.symbol else { return .symbol("sun.horizon.fill", .orange) }
+            return .value(symbol: symbol, text: next.text, tint: .orange)
+        case let .shortcut(options):
+            let phase = options.name.flatMap { hub?.shortcuts.phases[$0] }
+            return .symbol(ShortcutWidgetView.symbol(phase) ?? options.symbol, phase == .failed ? .red : Color(options.color))
         case .gif, .wallpaper, .toolbar:
             return fallback
         }

@@ -120,12 +120,16 @@ struct CalendarWidgetView: View {
 
     static func time(_ event: CalendarEvent, now: Date, showsDay: Bool) -> String {
         let isToday = Calendar.current.isDate(max(event.start, now), inSameDayAs: now)
-        let clock = event.isAllDay
-            ? String(localized: "calendar.allDay", bundle: .docky)
-            : event.start.formatted(date: .omitted, time: .shortened)
+        let kind = CalendarLogic.clock(event, now: now, calendar: .current)
+        let clock = switch kind {
+        case .allDay: String(localized: "calendar.allDay", bundle: .docky)
+        case let .from(start): start.formatted(date: .omitted, time: .shortened)
+        case let .until(end):
+            String(localized: "calendar.until \(end.formatted(date: .omitted, time: .shortened))", bundle: .docky)
+        }
         if isToday { return clock }
         let day = max(event.start, now).formatted(.dateTime.weekday(.abbreviated))
-        return showsDay ? "\(day) \(event.isAllDay ? "" : clock)" : "\(day) · \(clock)"
+        return showsDay ? "\(day) \(kind == .allDay ? "" : clock)" : "\(day) · \(clock)"
     }
 
     private func today(_ now: Date, _ calendar: Calendar) -> some View {

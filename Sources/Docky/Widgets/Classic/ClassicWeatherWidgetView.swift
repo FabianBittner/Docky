@@ -98,7 +98,7 @@ struct ClassicWeatherWidgetView: View {
             VStack(alignment: .leading, spacing: 0) {
                 text(name, 0.18)
                 text(temperature(report.temperature), 0.4, .bold)
-                if let today = report.days.first {
+                if let today = report.daysAhead(now: .now).first {
                     text("↑\(temperature(today.high)) ↓\(temperature(today.low))", 0.15).opacity(0.8)
                 }
             }
@@ -116,7 +116,7 @@ struct ClassicWeatherWidgetView: View {
                 icon(report.code, isDay: report.isDay, 0.18)
             }
             .frame(width: size * 0.85, alignment: .leading)
-            ForEach(Array(report.days.dropFirst().prefix(4).enumerated()), id: \.offset) { _, day in
+            ForEach(Array(report.daysAhead(now: .now).dropFirst().prefix(4).enumerated()), id: \.offset) { _, day in
                 VStack(spacing: size * 0.03) {
                     text(WeatherReport.weekday(day.date), 0.15).opacity(0.75)
                     icon(day.code, isDay: true, 0.22)

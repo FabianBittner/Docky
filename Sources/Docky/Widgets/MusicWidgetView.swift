@@ -58,7 +58,7 @@ struct MusicWidgetView: View {
                 }
             }
             .frame(width: size * options.style.widthFactor, height: size)
-            .background(background(tint))
+            .background { background(tint) }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(track.title), \(track.artist)"))
@@ -185,7 +185,7 @@ struct MusicWidgetView: View {
             .padding(.horizontal, size * 0.15)
             .padding(.vertical, size * 0.1)
             // Mattes Band, damit die Titel auf jedem Cover lesbar sind.
-            .background(Color(DesignTokens.scrim))
+            .background { Color(DesignTokens.scrim) }
         }
         .overlay { toggleOverlay(track) }
     }

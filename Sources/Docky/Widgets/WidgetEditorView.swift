@@ -73,6 +73,21 @@ struct WidgetEditorView: View {
                             service: model.widgets.transit,
                             search: model.stopSearch
                         )
+                    case let .dayCount(options):
+                        DayCountEditor(options: binding(options) { .dayCount($0) })
+                    case let .note(options):
+                        NoteEditor(
+                            options: binding(options) { .note($0) }, design: model.document.settings.widgetDesign
+                        )
+                    case let .sky(options):
+                        SkyEditor(
+                            options: binding(options) { .sky($0) }, service: model.widgets.weather, search: search
+                        )
+                    case let .shortcut(options):
+                        ShortcutEditor(
+                            options: binding(options) { .shortcut($0) }, service: model.widgets.shortcuts,
+                            design: model.document.settings.widgetDesign
+                        )
                     case let .battery(options):
                         BatteryEditor(options: binding(options) { .battery($0) }, model: model)
                     case let .ticker(options):
