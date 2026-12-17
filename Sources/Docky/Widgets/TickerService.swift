@@ -112,7 +112,8 @@ final class TickerService {
         if task == nil, !due(now: Date()).isEmpty {
             task = Task { [weak self] in
                 await self?.run()
-                self?.task = nil
+                // Abgebrochen gehört `task` schon dem Nachfolger.
+                if !Task.isCancelled { self?.task = nil }
             }
         }
         refreshPortfolio()
@@ -346,7 +347,7 @@ final class TickerService {
         let generation = generation
         portfolioTask = Task { [weak self] in
             await self?.runPortfolio(credentials, currency: currency, generation: generation)
-            if generation == self?.generation { self?.portfolioTask = nil }
+            if !Task.isCancelled { self?.portfolioTask = nil }
         }
     }
 
