@@ -291,12 +291,7 @@ public struct LauncherStore: Sendable {
     public init(fileURL: URL) { self.fileURL = fileURL }
 
     public func load() -> LauncherLayout {
-        guard let data = try? Data(contentsOf: fileURL) else { return LauncherLayout() }
-        if let layout = try? JSONDecoder().decode(LauncherLayout.self, from: data) { return layout }
-        let aside = fileURL.deletingPathExtension()
-            .appendingPathExtension("corrupt-\(Int(Date().timeIntervalSince1970)).json")
-        try? FileManager.default.moveItem(at: fileURL, to: aside)
-        return LauncherLayout()
+        SetAside.load(LauncherLayout.self, from: fileURL) ?? LauncherLayout()
     }
 
     public func save(_ layout: LauncherLayout) throws {
