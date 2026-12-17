@@ -442,8 +442,8 @@ final class DockContainerView: NSView {
             let index = state.insertionIndex(at: position)
             let apps = urls.compactMap(DockItem.app(at:))
             state.updateBar {
-                $0.addApps(apps, at: index)
-                $0.insert(urls.compactMap(DockItem.folder(at:)), at: index + apps.count)
+                let next = $0.addApps(apps, at: index)
+                $0.insert(urls.compactMap(DockItem.folder(at:)), at: next)
             }
         case let .merge(urls, target):
             state.updateBar {

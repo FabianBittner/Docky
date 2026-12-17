@@ -15,7 +15,9 @@ extension DockBar {
 
     /// Heftet Apps vor dem Eintrag an `index` an. Schon vorhandene werden dorthin verschoben,
     /// statt doppelt zu erscheinen.
-    public mutating func addApps(_ newItems: [DockItem], at index: Int) {
+    /// - Returns: Die Stelle hinter den Apps.
+    @discardableResult
+    public mutating func addApps(_ newItems: [DockItem], at index: Int) -> Int {
         var index = min(max(index, 0), items.count)
         for item in newItems {
             guard case let .app(bundleID, path) = item.kind else { continue }
@@ -33,6 +35,7 @@ extension DockBar {
             }
             index += 1
         }
+        return index
     }
 
     public mutating func removeItem(_ id: DockItem.ID) {
