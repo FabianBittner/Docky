@@ -60,7 +60,7 @@ struct ClassicClockWidgetView: View {
                 text(face.time, 0.44, .bold)
                 if let period = face.period { text(period, 0.17).opacity(0.7) }
             }
-            if let caption = [face.city, options.showsDate ? "\(face.weekday), \(face.day). \(face.month)" : nil]
+            if let caption = [face.city, options.showsDate ? face.dateText : nil]
                 .compactMap({ $0 }).joined(separator: " · ").nilIfEmpty {
                 text(caption, 0.18).foregroundStyle(.orange)
             }
