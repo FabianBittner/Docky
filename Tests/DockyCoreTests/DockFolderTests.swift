@@ -47,6 +47,13 @@ private func app(_ name: String) -> DockItem {
         #expect(document.items == [a, separator])
     }
 
+    @Test func draggingAcrossTheBarCountsAsDrag() {
+        let start = CGPoint(x: 50, y: 30)
+        #expect(!DockDragResolver.isDrag(from: start, to: CGPoint(x: 52, y: 32)))
+        #expect(DockDragResolver.isDrag(from: start, to: CGPoint(x: 54, y: 30)))
+        #expect(DockDragResolver.isDrag(from: start, to: CGPoint(x: 50, y: 130)))
+    }
+
     /// Dieselbe App noch einmal, etwa aus dem Finder auf ihr Symbol gezogen.
     @Test func sameAppOntoItselfIsNoFolder() {
         var document = DockyDocument(items: [a, b])

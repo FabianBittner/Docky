@@ -9,6 +9,14 @@ public enum DockDragResolver {
         case merge(Int)
     }
 
+    /// So weit muss der Zeiger gedrückt wandern, damit es kein Klick mehr ist.
+    static let dragThreshold: CGFloat = 4
+
+    /// Längs wie quer zur Leiste: Auch wer nach außen zieht, zieht.
+    public static func isDrag(from start: CGPoint, to point: CGPoint) -> Bool {
+        hypot(point.x - start.x, point.y - start.y) >= dragThreshold
+    }
+
     /// Anteil der Breite in der Mitte eines Eintrags, in dem zusammengelegt wird.
     public static let mergeZone: CGFloat = 0.5
 
