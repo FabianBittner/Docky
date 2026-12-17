@@ -224,11 +224,8 @@ struct DockEntryView: View {
     }
 
     private var customIcon: NSImage? {
-        guard case let .item(item) = entry.content,
-              let name = item.customIcon,
-              let url = icons.url(for: name)
-        else { return nil }
-        return NSImage(contentsOf: url)
+        guard case let .item(item) = entry.content else { return nil }
+        return BackgroundImages.image(item.customIcon, in: icons)
     }
 
     var name: String { Self.name(of: entry) }

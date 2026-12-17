@@ -32,6 +32,13 @@ public enum LauncherItem: Codable, Equatable, Identifiable, Sendable {
     }
 }
 
+/// Liest einen Wert oder gibt ihn auf, ohne die übrige Liste zu verlieren.
+private struct Tolerant<Value: Decodable>: Decodable {
+    let value: Value?
+
+    init(from decoder: any Decoder) { value = try? Value(from: decoder) }
+}
+
 /// Anordnung im Launcher. Apps werden über ihren Pfad erkannt; fehlende (etwa auf einem
 /// abgesteckten Laufwerk) bleiben gemerkt und werden nur nicht gezeigt.
 public struct LauncherLayout: Codable, Equatable, Sendable {
@@ -48,13 +55,14 @@ public struct LauncherLayout: Codable, Equatable, Sendable {
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        items = c.tolerant(.items, [])
+        // Je Eintrag: Ein unlesbarer kostet nicht die ganze Anordnung.
+        items = c.tolerant(.items, [Tolerant<LauncherItem>]()).compactMap(\.value)
         hidden = c.tolerant(.hidden, [])
         names = c.tolerant(.names, [:])
         opened = c.tolerant(.opened, [:])
         favoriteEmoji = c.tolerant(.favoriteEmoji, [])
         recentEmoji = c.tolerant(.recentEmoji, [])
-        widgets = c.tolerant(.widgets, [])
+        widgets = c.tolerant(.widgets, [Tolerant<LauncherWidget>]()).compactMap(\.value)
     }
 
     public func name(of app: InstalledApp) -> String { names[app.path] ?? app.name }
@@ -283,12 +291,7 @@ public struct LauncherStore: Sendable {
     public init(fileURL: URL) { self.fileURL = fileURL }
 
     public func load() -> LauncherLayout {
-        guard let data = try? Data(contentsOf: fileURL) else { return LauncherLayout() }
-        if let layout = try? JSONDecoder().decode(LauncherLayout.self, from: data) { return layout }
-        let aside = fileURL.deletingPathExtension()
-            .appendingPathExtension("corrupt-\(Int(Date().timeIntervalSince1970)).json")
-        try? FileManager.default.moveItem(at: fileURL, to: aside)
-        return LauncherLayout()
+        SetAside.load(LauncherLayout.self, from: fileURL) ?? LauncherLayout()
     }
 
     public func save(_ layout: LauncherLayout) throws {

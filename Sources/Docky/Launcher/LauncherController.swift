@@ -99,7 +99,8 @@ final class LauncherController {
         window.contentView = NSHostingView(rootView: LauncherView(state: state))
         window.setFrame(screen.frame, display: true)
         window.makeKeyAndOrderFront(nil)
-        // Pfeile und Wischen blättern.
+        // Pfeile und Wischen blättern. Über das Menü kann er schon offen sein.
+        if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .scrollWheel]) { [weak self] event in
             let handled = MainActor.assumeIsolated { self?.handle(event) ?? false }
             return handled ? nil : event
@@ -129,7 +130,7 @@ final class LauncherController {
             turned = false
         }
         // Je Geste höchstens eine Seite.
-        if turned { return true }
+        if turned, event.hasPreciseScrollingDeltas { return true }
         // Nachlauf nach dem Loslassen nicht mitzählen.
         guard event.momentumPhase.isEmpty, abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY) else { return false }
         scrolled += event.scrollingDeltaX * (event.hasPreciseScrollingDeltas ? 1 : 40)

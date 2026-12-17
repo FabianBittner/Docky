@@ -80,12 +80,14 @@ extension DockyDocument {
         }
     }
 
-    /// Entfernt nur, was übernommen wurde.
+    /// Entfernt nur, was übernommen wurde, auch wenn es in eine andere Leiste gewandert ist.
     public mutating func removeImportedApps() {
-        items.removeAll(where: \.isImported)
-        for index in items.indices {
-            if case let .appFolder(name, apps) = items[index].kind {
-                items[index].kind = .appFolder(name: name, apps: apps.filter { !$0.isImported })
+        for bar in bars.indices {
+            bars[bar].items.removeAll(where: \.isImported)
+            for index in bars[bar].items.indices {
+                if case let .appFolder(name, apps) = bars[bar].items[index].kind {
+                    bars[bar].items[index].kind = .appFolder(name: name, apps: apps.filter { !$0.isImported })
+                }
             }
         }
     }

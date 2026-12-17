@@ -78,7 +78,8 @@ public enum EmojiCatalog {
     public static func search(_ query: String, limit: Int = 120) -> [Emoji] {
         let query = query.lowercased().trimmingCharacters(in: .whitespaces)
         guard !query.isEmpty else { return [] }
-        let words = [query] + (german.first { $0.key.hasPrefix(query) && query.count > 1 }?.value.split(separator: " ").map(String.init) ?? [])
+        let german = query.count > 1 ? german.filter { $0.key.hasPrefix(query) } : [:]
+        let words = [query] + german.values.flatMap { $0.split(separator: " ").map(String.init) }
         return Array(all.filter { emoji in
             emoji.character == query || words.contains { word in
                 emoji.name.split(separator: " ").contains { $0.hasPrefix(word) } || (word.contains(" ") && emoji.name.contains(word))

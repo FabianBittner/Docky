@@ -53,12 +53,7 @@ public struct Shelf: Codable, Equatable, Sendable {
 
     /// Eine unlesbare Datei wird beiseitegelegt.
     public static func load(from file: URL) -> Shelf {
-        guard let data = try? Data(contentsOf: file) else { return Shelf() }
-        if let shelf = try? JSONDecoder().decode(Shelf.self, from: data) { return shelf }
-        let aside = file.deletingPathExtension()
-            .appendingPathExtension("corrupt-\(Int(Date().timeIntervalSince1970)).json")
-        try? FileManager.default.moveItem(at: file, to: aside)
-        return Shelf()
+        SetAside.load(Shelf.self, from: file) ?? Shelf()
     }
 
     public func save(to file: URL) throws {

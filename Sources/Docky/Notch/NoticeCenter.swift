@@ -75,7 +75,7 @@ final class NoticeCenter {
         next.advance(now: now, duration: settings.duration)
         if next != queue { queue = next }
         if kinds.contains(.downloads), ticks % 3 == 0 {
-            if let listing = try? DownloadsListing.load(SystemActions.downloadsURL, limit: 200) {
+            if let listing = try? DownloadsListing.load(SystemActions.downloadsURL, limit: .max) {
                 NoticeRules.downloads(listing.files, known: &knownDownloads).forEach(post)
             }
         }

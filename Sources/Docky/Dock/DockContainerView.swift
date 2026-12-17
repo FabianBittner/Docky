@@ -4,14 +4,12 @@ import SwiftUI
 
 /// Nimmt alle Mausereignisse des Docks entgegen; die SwiftUI-Ansicht darunter zeichnet nur.
 final class DockContainerView: NSView {
-    /// Ab dieser Strecke gilt ein Klick als Ziehen.
-    private static let dragThreshold: CGFloat = 4
     private static let autoScrollZone: CGFloat = 28
 
     let state: DockState
     /// Die laufenden Apps für den Ordner „Aktive Apps“.
     var runningApps: () -> [RunningApp] = { [] }
-    private var pressed: (id: DockEntry.ID, position: CGFloat)?
+    private var pressed: (id: DockEntry.ID, position: CGFloat, point: NSPoint)?
     private var autoScrollTimer: Timer?
     /// Beginn und Ende eines Ziehvorgangs.
     var onDragging: ((Bool) -> Void)?
@@ -165,7 +163,7 @@ final class DockContainerView: NSView {
             onMoving?(true)
             return
         }
-        pressed = state.entry(at: position).map { ($0.id, position) }
+        pressed = state.entry(at: position).map { ($0.id, position, event.locationInWindow) }
     }
 
     override func mouseDragged(with event: NSEvent) {
@@ -180,7 +178,7 @@ final class DockContainerView: NSView {
         if state.drag != nil {
             updateOutside(modifiers: event.modifierFlags)
             state.moveDrag(to: position)
-        } else if let pressed, abs(position - pressed.position) >= Self.dragThreshold {
+        } else if let pressed, DockDragResolver.isDrag(from: pressed.point, to: event.locationInWindow) {
             // Auch wenn sich der Eintrag nicht verschieben lässt, ist es kein Klick mehr.
             self.pressed = nil
             guard state.beginDrag(pressed.id, at: pressed.position) else { return }
@@ -494,8 +492,8 @@ final class DockContainerView: NSView {
             let index = state.insertionIndex(at: position)
             let apps = urls.compactMap(DockItem.app(at:))
             state.updateBar {
-                $0.addApps(apps, at: index)
-                $0.insert(urls.compactMap(DockItem.folder(at:)), at: index + apps.count)
+                let next = $0.addApps(apps, at: index)
+                $0.insert(urls.compactMap(DockItem.folder(at:)), at: next)
             }
         case let .merge(urls, target):
             state.updateBar {

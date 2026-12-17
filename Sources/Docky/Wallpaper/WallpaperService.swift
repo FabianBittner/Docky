@@ -59,12 +59,16 @@ final class WallpaperService {
         settings = new
         pending?.cancel()
         if !new.isActive {
-            stopWatching()
+            timer?.invalidate()
+            timer = nil
             // Auch nach einem Absturz zurück zum Original.
             if manager.hasBackup { restore() }
+            // Ein abgesteckter Bildschirm bekommt sein Original, sobald er wieder da ist.
+            if canRestore { watchScreens() } else { stopWatchingScreens() }
             return
         }
-        startWatching()
+        startTimer()
+        watchScreens()
         schedule(delay: .milliseconds(400))
     }
 
@@ -133,7 +137,7 @@ final class WallpaperService {
         }
     }
 
-    private func startWatching() {
+    private func startTimer() {
         guard timer == nil else { return }
         let timer = Timer(timeInterval: 60, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
@@ -146,18 +150,29 @@ final class WallpaperService {
         timer.tolerance = 20
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
+    }
+
+    private func watchScreens() {
+        guard observers.isEmpty else { return }
         observers = [
             NotificationCenter.default.addObserver(
                 forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
             ) { [weak self] _ in
-                MainActor.assumeIsolated { self?.schedule(delay: .seconds(1)) }
+                MainActor.assumeIsolated { self?.screensChanged() }
             },
         ]
     }
 
-    private func stopWatching() {
-        timer?.invalidate()
-        timer = nil
+    private func screensChanged() {
+        if settings?.isActive == true {
+            schedule(delay: .seconds(1))
+            return
+        }
+        if manager.hasBackup { restore() }
+        if !canRestore { stopWatchingScreens() }
+    }
+
+    private func stopWatchingScreens() {
         observers.forEach(NotificationCenter.default.removeObserver)
         observers = []
     }
