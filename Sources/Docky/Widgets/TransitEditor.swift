@@ -21,6 +21,8 @@ final class StopSearch {
     func queryChanged(with service: TransitService) {
         guard query.trimmingCharacters(in: .whitespaces).count >= Self.typingMinimum else {
             task?.cancel()
+            // Die verworfene Suche meldet sich nicht mehr.
+            message = nil
             return
         }
         start(with: service, delay: .milliseconds(400))
@@ -29,7 +31,10 @@ final class StopSearch {
     private func start(with service: TransitService, delay: Duration?) {
         let query = query.trimmingCharacters(in: .whitespaces)
         task?.cancel()
-        guard query.count >= 2 else { return }
+        guard query.count >= 2 else {
+            message = nil
+            return
+        }
         message = "transit.searching"
         results = []
         task = Task { [weak self] in
