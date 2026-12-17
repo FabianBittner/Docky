@@ -141,13 +141,6 @@ final class DockManager {
         alignWithAppleDock()
         model.widgets.clipboard.apply(settings.clipboard)
         model.widgets.wallpaper.apply(settings.wallpaper)
-        // Das Kürzel gilt, sobald der Verlauf läuft oder in einer Leiste liegt.
-        let usesClipboard = model.document.activeHotKeys().contains { $0.0 == .clipboard }
-        let clipboardKey = usesClipboard && !model.isRecordingHotKey ? settings.clipboard.hotKey : nil
-        let clipboardUnavailable = !clipboardHotKey.register(clipboardKey)
-        if model.clipboardHotKeyUnavailable != clipboardUnavailable, !model.isRecordingHotKey {
-            model.clipboardHotKeyUnavailable = clipboardUnavailable
-        }
         // Erst alle Einträge, dann anordnen.
         for controller in controllers { controller.state.reload() }
         for controller in controllers { controller.apply() }
@@ -184,7 +177,7 @@ final class DockManager {
         if !removed.isEmpty { visibilityChanged() }
     }
 
-    private func registerHotKeys() {
+    private func registerHotKeys(isRetry: Bool = false) {
         let settings = model.document.settings
         let allBarsKey = settings.allBarsHotKeyEnabled && !model.isRecordingHotKey ? settings.allBarsHotKey : nil
         let bars = model.isRecordingHotKey ? [] : model.document.bars.filter {
@@ -204,7 +197,19 @@ final class DockManager {
         var failed: [HotKey] = []
         for (key, center) in hotKeys where !center.register(key) { failed.append(key) }
         let allBarsUnavailable = !allBarsHotKey.register(allBarsKey)
+        // Das Kürzel gilt, sobald der Verlauf läuft oder in einer Leiste liegt.
+        let usesClipboard = model.document.activeHotKeys().contains { $0.0 == .clipboard }
+        let clipboardKey = usesClipboard && !model.isRecordingHotKey ? settings.clipboard.hotKey : nil
+        let clipboardUnavailable = !clipboardHotKey.register(clipboardKey)
         guard !model.isRecordingHotKey else { return }
+        if model.clipboardHotKeyUnavailable != clipboardUnavailable {
+            model.clipboardHotKeyUnavailable = clipboardUnavailable
+        }
+        // Vielleicht hielt es noch ein anderes Kürzel von Docky, das sich gerade ändert (auch das
+        // des Launchers): einmal wiederholen, wenn alle durch sind.
+        if !isRetry, !failed.isEmpty || allBarsUnavailable || clipboardUnavailable {
+            DispatchQueue.main.async { [weak self] in self?.registerHotKeys(isRetry: true) }
+        }
         let unavailable = Set(bars.filter { failed.contains($0.settings.hotKey) }.map(\.id))
         if model.unavailableBarHotKeys != unavailable { model.unavailableBarHotKeys = unavailable }
         if model.allBarsHotKeyUnavailable != allBarsUnavailable {
