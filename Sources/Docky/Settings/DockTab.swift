@@ -55,7 +55,8 @@ struct DockTab: View {
 
                 screenSettings(bar, revision: state.screenRevision)
 
-                if settings.mode.staysAtEdge {
+                // Die flache Leiste liegt direkt am Rand.
+                if settings.mode.staysAtEdge, !settings.isSlim {
                     LabeledContent {
                         HStack {
                             Slider(value: rounded(bar.id, \.bottomMargin), in: DockBarSettings.bottomMarginRange) {
@@ -74,6 +75,8 @@ struct DockTab: View {
                 Text("dock.section.position", bundle: .docky)
             }
 
+            styleSection(bar)
+
             Section {
                 LabeledContent {
                     HStack {
@@ -87,7 +90,7 @@ struct DockTab: View {
                             .frame(width: 48, alignment: .trailing)
                     }
                 } label: {
-                    Text("dock.iconSize", bundle: .docky)
+                    Text(settings.isSlim ? "dock.cardSize" : "dock.iconSize", bundle: .docky)
                 }
 
                 Toggle(isOn: binding(bar.id, \.autoFit)) {
@@ -123,8 +126,10 @@ struct DockTab: View {
                 }
                 .pickerStyle(.inline)
 
-                Toggle(isOn: binding(bar.id, \.showLabels)) {
-                    Text("apps.showLabels", bundle: .docky)
+                if !settings.isSlim {
+                    Toggle(isOn: binding(bar.id, \.showLabels)) {
+                        Text("apps.showLabels", bundle: .docky)
+                    }
                 }
 
                 Button {
@@ -141,6 +146,52 @@ struct DockTab: View {
             for: NSApplication.didChangeScreenParametersNotification
         )) { _ in
             state.screenRevision += 1
+        }
+    }
+
+    // MARK: - Darstellung
+
+    /// Kacheln oder flacher Streifen.
+    private func styleSection(_ bar: DockBar) -> some View {
+        Section {
+            Picker(selection: Binding(
+                get: { bar.settings.style },
+                set: { style in
+                    model.document.updateBar(id: bar.id) {
+                        guard $0.settings.style != style else { return }
+                        $0.settings.style = style
+                        // Der Streifen ist dafür gemacht, immer dazuliegen; abschalten geht danach.
+                        if style == .slim, $0.settings.mode == .edge { $0.settings.alwaysVisible = true }
+                    }
+                }
+            )) {
+                Text("dock.style.tiles", bundle: .docky).tag(BarStyle.tiles)
+                Text("dock.style.slim", bundle: .docky).tag(BarStyle.slim)
+            } label: {
+                Text("dock.style", bundle: .docky)
+            }
+            .pickerStyle(.segmented)
+            .disabled(!bar.settings.mode.staysAtEdge)
+            if !bar.settings.mode.staysAtEdge {
+                Text("dock.style.needsEdge", bundle: .docky).font(.caption).foregroundStyle(.secondary)
+            } else if bar.settings.isSlim {
+                Text("dock.style.slim.hint", bundle: .docky).font(.caption).foregroundStyle(.secondary)
+                LabeledContent {
+                    HStack {
+                        Slider(value: rounded(bar.id, \.slimThickness), in: SlimBar.thicknessRange) {
+                            Text("dock.slimThickness", bundle: .docky)
+                        }
+                        .labelsHidden()
+                        Text(verbatim: "\(Int(bar.settings.slimThickness))")
+                            .monospacedDigit()
+                            .frame(width: 48, alignment: .trailing)
+                    }
+                } label: {
+                    Text("dock.slimThickness", bundle: .docky)
+                }
+            }
+        } header: {
+            Text("dock.section.style", bundle: .docky)
         }
     }
 

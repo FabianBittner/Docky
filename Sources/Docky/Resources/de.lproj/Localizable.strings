@@ -858,3 +858,21 @@
 "ticker.key.permission" = "Recht „Query Funds“ fehlt";
 "ticker.key.nonce" = "Schlüssel nur für Docky verwenden";
 "ticker.key.rateLimited" = "Zu viele Anfragen";
+
+/* Flache Leiste */
+"dock.section.style" = "Darstellung";
+"dock.style" = "Stil";
+"dock.style.tiles" = "Kacheln";
+"dock.style.slim" = "Flache Leiste";
+"dock.style.slim.hint" = "Liegt als schmaler Streifen direkt am Rand. Der Eintrag unter dem Zeiger klappt als Karte mit Einzelheiten heraus.";
+"dock.style.needsEdge" = "Die flache Leiste gibt es nur am Rand und am Apple-Dock.";
+"dock.slimThickness" = "Breite des Streifens";
+"dock.cardSize" = "Größe der Karte";
+"slim.app" = "App";
+"slim.app.running" = "App · läuft";
+"slim.apps %lld" = "%lld Apps";
+"slim.trash.full" = "Enthält Objekte";
+"slim.trash.empty" = "Leer";
+"slim.folder" = "Ordner";
+"slim.clipboard" = "Verlauf öffnen";
+"slim.launcher" = "Alle Apps";

@@ -295,7 +295,7 @@ final class DockManager {
             return
         }
         let target = controllers.first {
-            $0.barID != source.barID && $0.isShown && $0.panel.frame.contains(pointer)
+            $0.barID != source.barID && $0.isShown && $0.visibleFrame.contains(pointer)
         }
         guard let target, model.document.canReceive(item, in: target.barID) else {
             clearDragTarget()
@@ -424,7 +424,7 @@ final class DockManager {
                 id: own.id, mode: settings.mode, position: settings.position,
                 // Mittig wie das Apple-Dock.
                 alignment: settings.mode == .appleDock ? .center : settings.alignment, length: demand.length, minLength: demand.minLength,
-                thickness: demand.thickness, margin: settings.bottomMargin, reserved: reserved,
+                thickness: demand.thickness, margin: settings.edgeMargin, reserved: reserved,
                 anchor: settings.floatingPositions[screen.identifier]
             )
         }
@@ -513,8 +513,7 @@ final class DockManager {
             }
             return
         }
-        guard let screen = source.screen, let frame = source.state.frame(of: .item(id)) else { return }
-        let anchor = source.anchor(for: frame)
+        guard let screen = source.screen, let anchor = source.anchor(of: .item(id)) else { return }
         if kind == .system(.clipboard) {
             // Beim Verweilen mit Dateien nicht aufspringen.
             guard toggle else { return }
@@ -553,7 +552,7 @@ final class DockManager {
     /// Einzelheiten über dem Eintrag unter dem Zeiger; `nil` blendet sie aus.
     func showDetails(for entry: DockEntry?, of source: DockController) {
         guard source.isShown, !source.isHeld, let screen = source.screen, let entry,
-              let widget = entry.widget, hasDetails(widget), let frame = source.state.frame(of: entry.id)
+              let widget = entry.widget, hasDetails(widget), let anchor = source.anchor(of: entry.id)
         else {
             hideHover(of: source.barID)
             return
@@ -562,7 +561,7 @@ final class DockManager {
         let widgets = model.widgets
         hoverBar = source.barID
         hover.schedule(
-            HoverID(bar: source.barID, entry: entry.id), anchor: source.anchor(for: frame),
+            HoverID(bar: source.barID, entry: entry.id), anchor: anchor,
             visible: screen.visibleFrame, theme: model.document.settings.theme, side: source.position
         ) {
             switch widget {
@@ -637,7 +636,7 @@ final class DockManager {
         if let bar = clipboard.barID, clipboard.frame.contains(pointer) { return bar }
         let tolerance = DockGeometry.keepTolerance
         return controllers.first {
-            $0.isShown && $0.panel.frame.insetBy(dx: -tolerance, dy: -tolerance).contains(pointer)
+            $0.isShown && $0.visibleFrame.insetBy(dx: -tolerance, dy: -tolerance).contains(pointer)
         }?.barID
     }
 

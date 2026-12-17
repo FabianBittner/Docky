@@ -56,6 +56,7 @@ final class DockController {
             guard let self else { return }
             self.manager.showDetails(for: entry, of: self)
         }
+        content.onPointer = { [weak self] in self?.updateSlim() }
         content.onMoving = { [weak self] moving in self?.setMoving(moving) }
         content.onOtherClick = { [weak manager] in manager?.closePopups() }
         content.onMenu = { [weak manager] menu in manager?.register(menu, of: barID) }
@@ -68,6 +69,8 @@ final class DockController {
         isRemoved = true
         timer?.invalidate()
         timer = nil
+        slimTimer?.invalidate()
+        slimTimer = nil
         // Beendet Ziehen, Weiterscrollen und das Aufspringen von Ordnern.
         content.abortDrag()
         holds = []
@@ -185,6 +188,7 @@ final class DockController {
         }
         visibility.update(input(), now: now)
         render()
+        updateSlim()
     }
 
     private var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
@@ -207,7 +211,8 @@ final class DockController {
     /// Über dieser Leiste oder einer anderen desselben Rands, samt Streifen bis zum Rand.
     private func isInKeepArea(_ point: CGPoint, on screen: NSScreen) -> Bool {
         let excluded = position == .top ? manager.notchExpandedFrames() : []
-        let frames = [panelFrame(on: screen)] + manager.edgeGroup(of: barID, on: screen).map(\.frame)
+        let own = state.isSlim ? slimFrames(on: screen) : [panelFrame(on: screen)]
+        let frames = own + manager.edgeGroup(of: barID, on: screen).map(\.frame)
         return frames.contains {
             DockGeometry.isInKeepArea(point, panel: $0, screen: screen.frame, position: position, excluding: excluded)
         }
@@ -414,8 +419,20 @@ final class DockController {
         manager.placement(of: barID, on: screen)?.fit(state.size) ?? panel.frame
     }
 
-    /// Der Eintrag in Bildschirmkoordinaten, quer zur Leiste so dick wie das ganze Fenster.
-    func anchor(for frame: CGRect) -> CGRect {
+    /// Der Eintrag in Bildschirmkoordinaten, quer zur Leiste so dick wie das ganze Fenster; in der
+    /// flachen Leiste seine Karte.
+    func anchor(of id: DockEntry.ID) -> CGRect? {
+        guard let frame = content.visibleFrame(of: id) else { return nil }
+        guard !state.isSlim else {
+            return CGRect(
+                x: panel.frame.minX + frame.minX, y: panel.frame.maxY - frame.maxY,
+                width: frame.width, height: frame.height
+            )
+        }
+        return anchor(for: frame)
+    }
+
+    private func anchor(for frame: CGRect) -> CGRect {
         position.isHorizontal
             ? CGRect(
                 x: panel.frame.minX + frame.minX, y: panel.frame.minY,
@@ -430,7 +447,152 @@ final class DockController {
     func layoutPanel() {
         guard !isMoving, !isRemoved, let screen else { return }
         updateLayout()
-        panel.setFrame(panelFrame(on: screen), display: true)
-        panel.invalidateShadow()
+        let frame = panelFrame(on: screen)
+        state.slimRoom = room(around: frame, on: screen)
+        panel.setFrame(isSlimOpen ? openFrame(frame) : frame, display: true)
+        // Der Schatten des Fensters käme der wandernden Karte nicht hinterher.
+        if panel.hasShadow == state.isSlim { panel.hasShadow = !state.isSlim }
+        if !state.isSlim {
+            panel.ignoresMouseEvents = false
+            panel.invalidateShadow()
+        }
+    }
+
+    // MARK: - Flache Leiste
+
+    /// Das Fenster ist so groß, dass jede Karte hineinpasst. Sonst ist es nur der Streifen, damit
+    /// es nichts verdeckt.
+    private var isSlimOpen = false
+    private var slimTimer: Timer?
+    /// Was der Zeiger zuletzt wollte und ab wann es gilt.
+    private var slimWish: (id: DockEntry.ID?, due: TimeInterval)?
+    /// So lange braucht die Karte zum Einklappen, erst danach schrumpft das Fenster.
+    private static let collapseTime: TimeInterval = 0.45
+
+    /// Was auf dem Bildschirm zu sehen ist: das Fenster, in der flachen Leiste Streifen und Karte.
+    var visibleFrame: CGRect {
+        guard state.isSlim, let screen else { return panel.frame }
+        return slimFrames(on: screen).reduce(CGRect.null) { $0.union($1) }
+    }
+
+    private func room(around frame: CGRect, on screen: NSScreen) -> (before: CGFloat, after: CGFloat) {
+        let visible = screen.visibleFrame
+        return position.isHorizontal
+            ? (frame.minX - visible.minX, visible.maxX - frame.maxX)
+            : (visible.maxY - frame.maxY, frame.minY - visible.minY)
+    }
+
+    /// Streifen und offene Karte auf dem Bildschirm.
+    private func slimFrames(on screen: NSScreen) -> [CGRect] {
+        let strip = panelFrame(on: screen)
+        func rect(_ along: ClosedRange<CGFloat>, _ depth: CGFloat) -> CGRect {
+            let length = along.upperBound - along.lowerBound
+            return switch position {
+            case .left: CGRect(x: strip.minX, y: strip.maxY - along.upperBound, width: depth, height: length)
+            case .right: CGRect(x: strip.maxX - depth, y: strip.maxY - along.upperBound, width: depth, height: length)
+            case .top: CGRect(x: strip.minX + along.lowerBound, y: strip.maxY - depth, width: length, height: depth)
+            case .bottom: CGRect(x: strip.minX + along.lowerBound, y: strip.minY, width: length, height: depth)
+            }
+        }
+        guard let expansion = state.expansion else { return [strip] }
+        return [rect(expansion.strip, state.thickness)] + (expansion.card.map { [rect($0, state.depth)] } ?? [])
+    }
+
+    private func openFrame(_ strip: CGRect) -> CGRect {
+        let reach = state.slimReach
+        return switch position {
+        case .left: CGRect(x: strip.minX, y: strip.minY - reach.along, width: reach.across, height: strip.height + 2 * reach.along)
+        case .right: CGRect(x: strip.maxX - reach.across, y: strip.minY - reach.along, width: reach.across, height: strip.height + 2 * reach.along)
+        case .top: CGRect(x: strip.minX - reach.along, y: strip.maxY - reach.across, width: strip.width + 2 * reach.along, height: reach.across)
+        case .bottom: CGRect(x: strip.minX - reach.along, y: strip.minY, width: strip.width + 2 * reach.along, height: reach.across)
+        }
+    }
+
+    /// Öffnet, verschiebt oder schließt die Karte je nach Zeiger.
+    private func updateSlim() {
+        guard state.isSlim, isShown, let screen else {
+            if isSlimOpen || slimWish != nil { closeSlim() }
+            return
+        }
+        let isDragging = holds.contains(ObjectIdentifier(content)) || state.incoming != nil
+        // Ein offenes Menü oder Ordnerfenster hält auch die Karte.
+        if isHeld, !isDragging { return }
+        let pointer = NSEvent.mouseLocation
+        let strip = panelFrame(on: screen)
+        let (along, across) = switch position {
+        case .left: (strip.maxY - pointer.y, pointer.x - strip.minX)
+        case .right: (strip.maxY - pointer.y, strip.maxX - pointer.x)
+        case .top: (pointer.x - strip.minX, strip.maxY - pointer.y)
+        case .bottom: (pointer.x - strip.minX, pointer.y - strip.minY)
+        }
+        let target = isDragging ? nil : state.slimTarget(along: along, across: across)
+        if isSlimOpen {
+            // Neben der Karte ist das Fenster durchsichtig; Klicks gehören dort der App darunter.
+            let ignores = !isDragging && !slimFrames(on: screen).contains { $0.insetBy(dx: -1, dy: -1).contains(pointer) }
+            if panel.ignoresMouseEvents != ignores { panel.ignoresMouseEvents = ignores }
+        }
+        let current = state.hovered
+        if target == current {
+            slimWish = nil
+        } else if isDragging || (target != nil && current != nil) {
+            open(target)
+        } else if let wish = slimWish, (wish.id == nil) == (target == nil) {
+            slimWish = (target, wish.due)
+            if now >= wish.due { open(target) }
+        } else {
+            let delay = target == nil ? SlimBar.closeDelay : SlimBar.openDelay
+            slimWish = (target, now + delay)
+            scheduleSlim(after: delay)
+        }
+        if state.hovered != nil, !isDragging { manager.showDetails(for: state.expanded, of: self) }
+    }
+
+    private func open(_ id: DockEntry.ID?) {
+        slimWish = nil
+        if let id, !isSlimOpen {
+            // Erst Platz schaffen; im nächsten Durchlauf wächst die Karte hinein.
+            isSlimOpen = true
+            state.prepareCard(for: id)
+            layoutPanel()
+            DispatchQueue.main.async { [weak self] in
+                guard let self, isSlimOpen, isShown, state.isSlim, !isRemoved else { return }
+                state.hovered = id
+                updateSlim()
+            }
+            return
+        }
+        state.hovered = id
+        if id == nil {
+            manager.hideHover(of: barID)
+            scheduleSlim(after: Self.collapseTime)
+        }
+    }
+
+    private func scheduleSlim(after delay: TimeInterval) {
+        slimTimer?.invalidate()
+        let timer = Timer(timeInterval: delay + 0.01, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.slimTimerFired() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        slimTimer = timer
+    }
+
+    private func slimTimerFired() {
+        slimTimer = nil
+        updateSlim()
+        guard slimTimer == nil, isSlimOpen, state.hovered == nil else { return }
+        isSlimOpen = false
+        panel.ignoresMouseEvents = false
+        layoutPanel()
+    }
+
+    private func closeSlim() {
+        slimTimer?.invalidate()
+        slimTimer = nil
+        slimWish = nil
+        isSlimOpen = false
+        panel.ignoresMouseEvents = false
+        state.hovered = nil
+        if isShown { layoutPanel() }
     }
 }

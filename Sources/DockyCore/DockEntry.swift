@@ -80,6 +80,13 @@ public struct DockEntry: Equatable, Identifiable, Sendable {
         }
     }
 
+    /// Derselbe Eintrag mit der ausführlichen Fassung seines Widgets.
+    public var detailed: DockEntry {
+        guard case var .item(item) = content, case let .widget(widget) = item.kind else { return self }
+        item.kind = .widget(widget.detailed)
+        return DockEntry(.item(item), isRunning: isRunning)
+    }
+
     public var widget: DockWidget? {
         guard case let .item(item) = content, case let .widget(widget) = item.kind else { return nil }
         return widget

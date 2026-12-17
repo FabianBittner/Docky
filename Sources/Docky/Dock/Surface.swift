@@ -50,16 +50,24 @@ private struct BackgroundImage: View {
 
 extension View {
     /// Hintergrund des Docks.
-    @ViewBuilder func dockSurface(
+    func dockSurface(
         radius: CGFloat, theme: DockTheme, background: SurfaceBackground, images: IconStore?
     ) -> some View {
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        dockSurface(
+            in: RoundedRectangle(cornerRadius: radius, style: .continuous),
+            theme: theme, background: background, images: images
+        )
+    }
+
+    @ViewBuilder func dockSurface(
+        in shape: some InsettableShape, theme: DockTheme, background: SurfaceBackground, images: IconStore?
+    ) -> some View {
         let content = modifier(ForcedTextColor(dark: background.prefersDarkText))
         switch background.kind {
         case .standard:
-            dockBackground(radius: radius, theme: theme)
+            dockBackground(in: shape, theme: theme)
         case .systemGlass:
-            content.dockBackground(radius: radius, theme: .system)
+            content.dockBackground(in: shape, theme: .system)
         case .clearGlass:
             if #available(macOS 26, *) {
                 content.glassEffect(.clear, in: shape)

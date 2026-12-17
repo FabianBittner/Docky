@@ -33,8 +33,22 @@ final class DockState {
     var widgets: WidgetHub { model.widgets }
     /// Eintrag, mit dem gerade herangezogene Dateien geöffnet würden.
     var dropTarget: DockEntry.ID?
-    /// Eintrag unter dem Zeiger.
-    var hovered: DockEntry.ID?
+    /// Eintrag unter dem Zeiger; in der flachen Leiste der geöffnete.
+    var hovered: DockEntry.ID? {
+        didSet {
+            if hovered != oldValue { updateExpansion() }
+        }
+    }
+    /// Wie sich die flache Leiste gerade um den geöffneten Eintrag wölbt.
+    private(set) var expansion: SlimExpansion?
+    /// Wo die Karte zuletzt stand: Dort klappt sie zusammen, und dort beginnt die nächste.
+    private(set) var restingCard: ClosedRange<CGFloat>?
+    /// Platz vor und hinter der flachen Leiste bis zum Ende des Bildschirms.
+    @ObservationIgnored var slimRoom: (before: CGFloat, after: CGFloat) = (.infinity, .infinity) {
+        didSet {
+            if slimRoom != oldValue { updateExpansion() }
+        }
+    }
     /// Stelle unter den gespeicherten Einträgen, an der ein von einer anderen Leiste gezogener
     /// Eintrag landen würde.
     var incoming: Int?
@@ -83,6 +97,71 @@ final class DockState {
 
     var isVertical: Bool { layout.isVertical }
 
+    // MARK: - Flache Leiste
+
+    var isSlim: Bool { settings.isSlim }
+    /// Kantenlänge einer Widget-Kachel; in der flachen Leiste die auf der Karte.
+    var tileSize: CGFloat { isSlim ? SlimBar.tile(iconSize: settings.iconSize) : layout.iconSize }
+    /// Breite des ruhenden Streifens.
+    var thickness: CGFloat { isVertical ? size.width : size.height }
+
+    /// Der geöffnete Eintrag.
+    var expanded: DockEntry? {
+        expansion?.index.flatMap { entries.indices.contains($0) ? entries[$0] : nil }
+    }
+
+    func card(of entry: DockEntry) -> (along: CGFloat, across: CGFloat) {
+        let content: SlimBar.Content = entry.widget == nil
+            ? .label(textWidth: SlimLabel(entry: entry, state: self).width)
+            : .widget(widthFactor: entry.widthFactor(hasTrack: true, isVertical: true) ?? 1)
+        return SlimBar.card(content, tile: tileSize, isVertical: isVertical)
+    }
+
+    /// Tiefe der offenen Karte, ohne Karte die des Streifens.
+    var depth: CGFloat { expanded.map { max(card(of: $0).across, thickness) } ?? thickness }
+
+    /// So weit kann die Leiste ausgeklappt über den Streifen hinausragen.
+    var slimReach: (along: CGFloat, across: CGFloat) {
+        entries.reduce((0, thickness)) { reach, entry in
+            guard !entry.isSeparator else { return reach }
+            let card = card(of: entry)
+            return (max(reach.0, card.along), max(reach.1, card.across))
+        }
+    }
+
+    private func updateExpansion() {
+        guard isSlim else {
+            if expansion != nil { expansion = nil }
+            return
+        }
+        let next = expansion(for: drag == nil ? hovered : nil)
+        if let card = next.card, card != restingCard { restingCard = card }
+        if next != expansion { expansion = next }
+    }
+
+    private func expansion(for id: DockEntry.ID?) -> SlimExpansion {
+        let index = id.flatMap { id in entries.firstIndex { $0.id == id } }
+        return SlimExpansion(
+            layout: layout, index: index, length: index.map { card(of: entries[$0]).along } ?? 0,
+            scrollOffset: scrollOffset, room: slimRoom
+        )
+    }
+
+    /// Legt fest, wo die nächste Karte herauswächst, bevor sie sich öffnet.
+    func prepareCard(for id: DockEntry.ID) {
+        restingCard = expansion(for: id).card
+    }
+
+    /// Der Eintrag, der sich öffnet, wenn der Zeiger hier steht.
+    func slimTarget(along: CGFloat, across: CGFloat) -> DockEntry.ID? {
+        guard let expansion else { return nil }
+        return SlimHover.target(
+            along: along, across: across, layout: layout, expansion: expansion, depth: depth,
+            scrollOffset: scrollOffset
+        ) { [entries] in entries.indices.contains($0) && !entries[$0].isSeparator }
+            .flatMap { entries.indices.contains($0) ? entries[$0].id : nil }
+    }
+
     private static let handle: CGFloat = 16
     /// So viele Symbole kleinster Größe bleiben auch bei Platzmangel sichtbar.
     private static let minimumIcons: CGFloat = 3
@@ -99,8 +178,9 @@ final class DockState {
         let size = size(of: layout)
         let length = layout.isVertical ? size.height : size.width
         let icons = Self.minimumIcons
-        let minimum = handleLength + 2 * DockLayout.padding
-            + icons * CGFloat(DockBarSettings.iconSizeRange.lowerBound) + (icons - 1) * DockLayout.spacing
+        let metrics = layout.metrics
+        let minimum = handleLength + 2 * metrics.padding
+            + icons * metrics.minimumIcon + (icons - 1) * metrics.spacing
         return (length, min(minimum, length), layout.isVertical ? size.width : size.height)
     }
 
@@ -166,9 +246,12 @@ final class DockState {
         }
         let display = model.document.settings.runningApps
         entries = DockEntry.entries(items: items, running: runningApps, display: display)
+        // Die Karte zeigt jedes Widget ausführlich.
+        if isSlim { entries = entries.map(\.detailed) }
         handleLength = settings.mode == .floating ? Self.handle : 0
         layout = makeLayout(screenSize: screenSize, allotted: allottedLength)
         scrollOffset = layout.clampedScrollOffset(scrollOffset)
+        updateExpansion()
     }
 
     private func makeLayout(screenSize: CGSize, allotted: CGFloat?) -> DockLayout {
@@ -176,7 +259,16 @@ final class DockState {
         let isVertical = !settings.position.isHorizontal
         let configured = (isVertical ? screenSize.height : screenSize.width) * settings.maxLength
         func layout(maxLength: CGFloat) -> DockLayout {
-            DockLayout(
+            if settings.isSlim {
+                let thickness = CGFloat(settings.slimThickness)
+                let metrics = SlimBar.metrics(thickness: thickness)
+                return DockLayout(
+                    widthFactors: entries.map { $0.isSeparator ? nil : 1 },
+                    iconSize: thickness - 2 * metrics.inset, maxLength: maxLength,
+                    autoFit: settings.autoFit, isVertical: isVertical, metrics: metrics
+                )
+            }
+            return DockLayout(
                 widthFactors: entries.map { $0.widthFactor(hasTrack: widgets.music.current != nil, isVertical: isVertical) },
                 iconSize: settings.iconSize,
                 maxLength: max(maxLength - handleLength, 0),
@@ -194,7 +286,7 @@ final class DockState {
 
     func scroll(by delta: CGFloat) {
         scrollOffset = layout.clampedScrollOffset(scrollOffset + delta)
-        if let drag { moveDrag(to: drag.position) }
+        if let drag { moveDrag(to: drag.position) } else { updateExpansion() }
     }
 
     /// Rechnet eine Stelle entlang des Fensters in den scrollbaren Inhalt um.
@@ -203,6 +295,8 @@ final class DockState {
     /// Eintrag an der Stelle `position` entlang des Docks.
     func entry(at position: CGFloat) -> DockEntry? {
         guard position >= handleLength else { return nil }
+        // Über der offenen Karte sind die Nachbarn zur Seite gerückt.
+        if let expanded, expansion?.card?.contains(position) == true { return expanded }
         return layout.index(at: contentPosition(position)).map { entries[$0] }
     }
 

@@ -8,10 +8,14 @@ struct DockView: View {
     let state: DockState
 
     var body: some View {
+        if state.isSlim { SlimDockView(state: state) } else { tiles }
+    }
+
+    private var tiles: some View {
         let layout = state.layout
         let settings = state.settings
         let bar = state.bar ?? DockBar()
-        ZStack(alignment: .topLeading) {
+        return ZStack(alignment: .topLeading) {
             Color.clear
             ForEach(Array(zip(state.entries, layout.frames)), id: \.0.id) { entry, frame in
                 let drag = state.drag.flatMap { entry.id == .item($0.id) ? $0 : nil }
@@ -116,7 +120,7 @@ struct DockView: View {
     }
 }
 
-private struct DockEntryView: View {
+struct DockEntryView: View {
     let entry: DockEntry
     let size: CGFloat
     let showLabel: Bool
@@ -125,6 +129,8 @@ private struct DockEntryView: View {
     /// Symbole für die Kachel „Aktive Apps“.
     let runningIcons: [NSImage]
     let state: DockState
+    /// Die flache Leiste zeigt nur das Symbol.
+    var showsTile = true
 
     var body: some View {
         if entry.isSeparator, state.isVertical {
@@ -149,7 +155,9 @@ private struct DockEntryView: View {
                         height: size
                     )
                     .background {
-                        DockTile(size: size, design: state.model.document.settings.widgetDesign)
+                        if showsTile {
+                            DockTile(size: size, design: state.model.document.settings.widgetDesign)
+                        }
                     }
                 if showLabel {
                     Text(verbatim: name)
@@ -223,7 +231,9 @@ private struct DockEntryView: View {
         return NSImage(contentsOf: url)
     }
 
-    private var name: String {
+    var name: String { Self.name(of: entry) }
+
+    static func name(of entry: DockEntry) -> String {
         if let app = entry.app {
             return AppActions.name(path: app.path)
         }
@@ -245,7 +255,7 @@ private struct DockEntryView: View {
         }
     }
 
-    private func localized(_ key: String.LocalizationValue) -> String {
+    private static func localized(_ key: String.LocalizationValue) -> String {
         String(localized: key, bundle: .docky)
     }
 

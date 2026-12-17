@@ -858,3 +858,21 @@
 "ticker.key.permission" = "“Query Funds” permission missing";
 "ticker.key.nonce" = "Use the key for Docky only";
 "ticker.key.rateLimited" = "Too many requests";
+
+/* Flache Leiste */
+"dock.section.style" = "Style";
+"dock.style" = "Style";
+"dock.style.tiles" = "Tiles";
+"dock.style.slim" = "Slim bar";
+"dock.style.slim.hint" = "Sits as a narrow strip right at the edge. The item under the pointer unfolds into a card with details.";
+"dock.style.needsEdge" = "The slim bar is only available at the edge and at the Apple Dock.";
+"dock.slimThickness" = "Strip width";
+"dock.cardSize" = "Card size";
+"slim.app" = "App";
+"slim.app.running" = "App · running";
+"slim.apps %lld" = "%lld apps";
+"slim.trash.full" = "Contains items";
+"slim.trash.empty" = "Empty";
+"slim.folder" = "Folder";
+"slim.clipboard" = "Open history";
+"slim.launcher" = "All apps";

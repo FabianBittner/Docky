@@ -6,6 +6,15 @@ import SwiftUI
 enum DockyMain {
     @MainActor static func main() {
         let arguments = CommandLine.arguments
+        if let flag = arguments.firstIndex(of: "--render-slim") {
+            guard arguments.indices.contains(flag + 1) else { fail("Aufruf: Docky --render-slim <Ordner>") }
+            do {
+                try SlimRenderer.render(to: URL(filePath: arguments[flag + 1], directoryHint: .isDirectory))
+            } catch {
+                fail(error.localizedDescription)
+            }
+            exit(0)
+        }
         guard let flag = arguments.firstIndex(of: "--render-widgets") else { return DockyApp.main() }
         // Nur zeichnen: Ohne `AppDelegate` und `AppModel` werden weder Daten noch System berührt.
         guard arguments.indices.contains(flag + 1) else {
