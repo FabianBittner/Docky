@@ -129,6 +129,17 @@ private func asset(_ kind: TickerAssetKind, _ symbol: String) -> TickerAsset {
         #expect(quote.history.first?.high == 12.6)
     }
 
+    @Test(arguments: [("ZAc", "ZAR"), ("ILA", "ILS")])
+    func otherSubunitsAreConverted(quoted: String, whole: String) throws {
+        let json = """
+        {"chart":{"result":[{"meta":{"currency":"\(quoted)","regularMarketPrice":1250,"chartPreviousClose":1200}}],"error":null}}
+        """
+        let quote = try YahooChartAPI.parse(Data(json.utf8), fetched: now)
+        #expect(quote.currency == whole)
+        #expect(quote.price == 12.5)
+        #expect(quote.previous == 12)
+    }
+
     @Test func urlBuildingAndAllowList() throws {
         let url = try #require(YahooChartAPI.url(symbol: "SAP.DE"))
         #expect(url.absoluteString == "https://query1.finance.yahoo.com/v8/finance/chart/SAP.DE?range=1d&interval=5m")
