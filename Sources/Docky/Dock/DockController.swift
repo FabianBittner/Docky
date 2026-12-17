@@ -143,7 +143,7 @@ final class DockController {
     /// Das Tastenkürzel wurde gedrückt.
     func toggle() {
         if !visibility.isVisible {
-            if mode == .edge, manager.target(for: barID) == .automatic {
+            if mode.staysAtEdge, appleDockToAlign == nil, manager.target(for: barID) == .automatic {
                 screen = manager.screenUnderPointer()
             }
             updateLayout()
