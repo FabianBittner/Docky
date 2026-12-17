@@ -369,9 +369,8 @@ final class TickerService {
             var prices: [String: Double] = [:]
             var rates: [String: Double] = [:]
             let crypto = held.keys.filter { !KrakenAssets.isFiat($0) }.sorted()
-            if let found = try? await kraken.prices(bases: crypto, currency: currency, now: now) {
-                prices = found.mapValues(\.price)
-            }
+            // Scheitert das, gelten die alten Werte weiter; ohne Kurse stünde das Depot fast bei null.
+            prices = try await kraken.prices(bases: crypto, currency: currency, now: now).mapValues(\.price)
             for fiat in held.keys where KrakenAssets.isFiat(fiat) && fiat != currency.code {
                 guard !Task.isCancelled, let symbol = TickerConversion.symbol(from: fiat, to: currency.code),
                       let asset = TickerAsset(kind: .stock, symbol: symbol),
@@ -389,7 +388,8 @@ final class TickerService {
             portfolioRetryAfter = nil
         } catch {
             guard generation == self.generation, !Task.isCancelled else { return }
-            let problem = (error as? KrakenError) ?? .unavailable
+            let problem = (error as? KrakenError)
+                ?? (error as? TickerError == .rateLimited ? .rateLimited : .unavailable)
             portfolioProblem = problem
             portfolioRetryAfter = Date() + TickerSchedule.delay(after: problem)
             // Ohne gültigen Schlüssel gelten alte Bestände nicht mehr.
