@@ -16,6 +16,8 @@ private func asset(_ kind: TickerAssetKind, _ symbol: String) -> TickerAsset {
         #expect(btc.symbol == "XBT")
         #expect(btc.name == "BTC")
         #expect(asset(.crypto, "eth").name == "ETH")
+        #expect(asset(.crypto, "doge").symbol == "XDG")
+        #expect(asset(.crypto, "doge").name == "DOGE")
         #expect(asset(.stock, "sap.de").symbol == "SAP.DE")
     }
 
