@@ -40,6 +40,8 @@ final class DockManager {
     /// Läuft, solange eine Leiste zu sehen ist.
     private var refreshTimer: Timer?
     private var eventMonitors: [Any] = []
+    /// Hält fremde Fenster aus den Streifen von Leisten mit „Platz reservieren“.
+    private var reserver: SpaceReserver?
 
     var runningApps: [RunningApp] { runningAppsMonitor.apps }
 
@@ -95,6 +97,9 @@ final class DockManager {
         observeMouse()
         observeSystem()
         apply()
+        let reserver = SpaceReserver { [weak self] in self?.reservedZones() ?? [] }
+        reserver.start()
+        self.reserver = reserver
     }
 
     private func controller(_ bar: DockBar.ID?) -> DockController? {
@@ -425,6 +430,26 @@ final class DockManager {
         let result = BarArrangement.arrange(items, on: description)
         arrangements[index] = (description, result)
         return result
+    }
+
+    /// Die Bildschirme mit Leisten, die Platz reservieren, samt dem Bereich, der für Fenster bleibt.
+    private func reservedZones() -> [SpaceReserver.Zone] {
+        let bars = model.document.bars.filter { $0.settings.enabled && $0.settings.reservesSpace && $0.settings.mode.staysAtEdge }
+        guard !bars.isEmpty else { return [] }
+        var zones: [SpaceReserver.Zone] = []
+        for (index, screen) in NSScreen.screens.enumerated() {
+            let strips: [SpaceReservation.Strip] = bars.compactMap { bar in
+                guard target(for: bar.id).includes(index), let placement = placement(of: bar.id, on: screen)
+                else { return nil }
+                return SpaceReservation.Strip(position: placement.position, frame: placement.frame)
+            }
+            guard !strips.isEmpty else { continue }
+            zones.append(.init(
+                visible: screen.visibleFrame,
+                allowed: SpaceReservation.allowed(in: screen.visibleFrame, strips: strips)
+            ))
+        }
+        return zones
     }
 
     /// Größen haben sich geändert: neu anordnen.

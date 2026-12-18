@@ -23,20 +23,26 @@ struct WidgetView: View {
     var previewDesign = WidgetDesign.classic
     /// Auch ohne laufenden Titel in voller Breite, im senkrechten Dock.
     var keepsWidth = false
+    /// Ohne eigenen Hintergrund, wenn schon die Fläche darunter einheitlich ist (Zunge der flachen Leiste).
+    var isFlat = false
 
     /// In der Vorschau immer lebendig, im Dock nur, solange es zu sehen ist.
     private var isActive: Bool { context?.isActive ?? true }
     private var hub: WidgetHub? { context?.model.widgets }
 
     var body: some View {
-        content
-            .frame(width: size * widthFactor, height: size)
-            .modifier(WidgetSurface(
-                size: size,
-                background: showsCover ? SurfaceBackground() : surface,
-                images: context?.model.backgrounds,
-                design: design
-            ))
+        if isFlat {
+            content.frame(width: size * widthFactor, height: size)
+        } else {
+            content
+                .frame(width: size * widthFactor, height: size)
+                .modifier(WidgetSurface(
+                    size: size,
+                    background: showsCover ? SurfaceBackground() : surface,
+                    images: context?.model.backgrounds,
+                    design: design
+                ))
+        }
     }
 
     private var design: WidgetDesign {

@@ -82,6 +82,8 @@ public struct DockBarSettings: Codable, Equatable, Sendable {
     public var missingScreen: MissingScreenPolicy
     /// Im Modus „Rand“ dauerhaft zu sehen statt nur am Rand.
     public var alwaysVisible: Bool
+    /// Fremde Fenster werden verkleinert, damit sie nicht unter die Leiste ragen.
+    public var reservesSpace: Bool
     /// Kacheln oder flacher Streifen; schwebend gibt es nur Kacheln.
     public var style: BarStyle
     /// Breite des flachen Streifens in Punkt.
@@ -99,7 +101,7 @@ public struct DockBarSettings: Codable, Equatable, Sendable {
         case enabled = "dockEnabled"
         case position, iconSize, maxLength, bottomMargin, autoFit, showLabels, runningApps, mode
         case floatingPositions, floatingScreen, hotKey, hotKeyEnabled, screen, appearance, alignment, missingScreen
-        case alwaysVisible, style, slimThickness
+        case alwaysVisible, style, slimThickness, reservesSpace
     }
 
     public init(
@@ -122,7 +124,8 @@ public struct DockBarSettings: Codable, Equatable, Sendable {
         missingScreen: MissingScreenPolicy = .fallback,
         alwaysVisible: Bool = false,
         style: BarStyle = .tiles,
-        slimThickness: Double = SlimBar.defaultThickness
+        slimThickness: Double = SlimBar.defaultThickness,
+        reservesSpace: Bool = false
     ) {
         self.enabled = enabled
         self.position = position
@@ -142,6 +145,7 @@ public struct DockBarSettings: Codable, Equatable, Sendable {
         self.alignment = alignment
         self.missingScreen = missingScreen
         self.alwaysVisible = alwaysVisible
+        self.reservesSpace = reservesSpace
         self.style = style
         self.slimThickness = Self.clamp(slimThickness, to: SlimBar.thicknessRange)
     }
@@ -171,7 +175,8 @@ public struct DockBarSettings: Codable, Equatable, Sendable {
             missingScreen: container.tolerant(.missingScreen, defaults.missingScreen),
             alwaysVisible: container.tolerant(.alwaysVisible, defaults.alwaysVisible),
             style: container.tolerant(.style, defaults.style),
-            slimThickness: container.tolerant(.slimThickness, defaults.slimThickness)
+            slimThickness: container.tolerant(.slimThickness, defaults.slimThickness),
+            reservesSpace: container.tolerant(.reservesSpace, defaults.reservesSpace)
         )
     }
 

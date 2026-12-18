@@ -33,6 +33,9 @@
 "dock.autoFit" = "Automatisch verkleinern, bis alles passt";
 "dock.maxLength" = "Maximale Länge";
 "dock.bottomMargin" = "Abstand zum Bildschirmrand";
+"dock.reservesSpace" = "Platz reservieren";
+"dock.reservesSpace.hint" = "Fenster anderer Apps werden verkleinert, damit sie nicht unter die Leiste ragen. Das gilt auch für maximierte Fenster.";
+"dock.reservesSpace.permission" = "Dafür braucht Docky die Berechtigung „Bedienungshilfen“ (Systemeinstellungen › Datenschutz & Sicherheit).";
 "menu.addSeparator" = "Trennstrich hinzufügen";
 "menu.removeSeparator" = "Trennstrich entfernen";
 
@@ -953,3 +956,4 @@
 "appearance.theme.useStandard" = "Standard-Hintergrund verwenden";
 "summary.notices" = "Kurze Meldungen oben auf dem Bildschirm, etwa zu Akku, Netzwerk oder Terminen.";
 "battery.thresholds.hint" = "Die Schwellen gelten auch für die Hinweise. Der Mac warnt nur ohne Netzteil.";
+"slim.pin" = "Anheften";

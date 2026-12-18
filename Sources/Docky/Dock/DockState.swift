@@ -39,6 +39,8 @@ final class DockState {
             if hovered != oldValue { updateExpansion() }
         }
     }
+    /// Eintrag, dessen Zunge offen bleibt, auch wenn der Zeiger weg ist (nur bis die Leiste verschwindet).
+    var pinned: DockEntry.ID?
     /// Wie sich die flache Leiste gerade um den geöffneten Eintrag wölbt.
     private(set) var expansion: SlimExpansion?
     /// Wo die Karte zuletzt stand: Dort klappt sie zusammen, und dort beginnt die nächste.

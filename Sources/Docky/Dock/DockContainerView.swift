@@ -180,7 +180,18 @@ final class DockContainerView: NSView {
             onMoving?(true)
             return
         }
+        if togglePin(at: event) { return }
         pressed = entry(at: event).map { ($0.id, position, event.locationInWindow) }
+    }
+
+    /// Klick auf das Pin-Symbol der offenen Zunge.
+    private func togglePin(at event: NSEvent) -> Bool {
+        guard state.isSlim, let expanded = state.expanded, let card = state.expansion?.card else { return false }
+        let rect = SlimBar.pinRect(card: card, depth: state.depth, isVertical: state.isVertical)
+        let frame = slimRect(along: rect.along, from: rect.across.lowerBound, to: rect.across.upperBound)
+        guard frame.insetBy(dx: -3, dy: -3).contains(convert(event.locationInWindow, from: nil)) else { return false }
+        state.pinned = state.pinned == expanded.id ? nil : expanded.id
+        return true
     }
 
     override func mouseDragged(with event: NSEvent) {

@@ -188,6 +188,10 @@ final class DockController {
         visibility.update(input(), now: now)
         render()
         updateSlim()
+        // Steht die Leiste schon, aber hinter einem Fenster: Der Zeiger am Rand holt sie nach vorn.
+        if isShown, mode.staysAtEdge, let screen, isAtEdge(NSEvent.mouseLocation, on: screen), panel.isCovered {
+            panel.orderFrontRegardless()
+        }
     }
 
     private var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
@@ -355,11 +359,10 @@ final class DockController {
         mode == .appleDock ? manager.appleDockToAlign : nil
     }
 
-    /// Das dauerhaft stehende, schwebende Dock dürfen andere Fenster überdecken. Was am Rand steht
-    /// oder nur kurz erscheint, bleibt darüber.
+    /// Die Leiste liegt auf normaler Fensterebene, andere Fenster dürfen sie überdecken. Nach vorn
+    /// kommt sie nur beim Einblenden: mit dem Tastenkürzel oder am Bildschirmrand.
     private func updateLevel() {
-        let staysOnTop = mode.staysAtEdge || appleDockToFollow != nil
-        if panel.staysOnTop != staysOnTop { panel.staysOnTop = staysOnTop }
+        if panel.staysOnTop { panel.staysOnTop = false }
     }
 
     private func render() {
@@ -526,7 +529,9 @@ final class DockController {
         case .top: (pointer.x - strip.minX, strip.maxY - pointer.y)
         case .bottom: (pointer.x - strip.minX, pointer.y - strip.minY)
         }
-        let target = isDragging ? nil : state.slimTarget(along: along, across: across)
+        // Gepinnt bleibt die Zunge offen, wenn der Zeiger sonst nichts öffnet.
+        let pinned = state.pinned.flatMap { id in state.entries.contains { $0.id == id } ? id : nil }
+        let target = isDragging ? nil : (state.slimTarget(along: along, across: across) ?? pinned)
         if isSlimOpen {
             // Neben der Karte ist das Fenster durchsichtig; Klicks gehören dort der App darunter.
             let ignores = !isDragging && !slimFrames(on: screen).contains { $0.insetBy(dx: -1, dy: -1).contains(pointer) }
@@ -593,6 +598,7 @@ final class DockController {
         slimWish = nil
         isSlimOpen = false
         panel.ignoresMouseEvents = false
+        state.pinned = nil
         state.hovered = nil
         if isShown { layoutPanel() }
     }

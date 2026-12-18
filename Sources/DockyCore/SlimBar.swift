@@ -33,6 +33,20 @@ public enum SlimBar {
     /// So lange bleibt die Karte nach dem Verlassen stehen.
     public static let closeDelay: TimeInterval = 0.18
 
+    /// Kantenlänge und Abstand der Pin-Fläche in der Ecke der Zunge.
+    public static let pinSize: CGFloat = 20
+    public static let pinInset: CGFloat = 6
+
+    /// Die Pin-Fläche in der Außenecke der Zunge, entlang der Leiste und quer vom Rand gemessen:
+    /// bei waagerechter Leiste rechts, bei senkrechter oben.
+    public static func pinRect(card: ClosedRange<CGFloat>, depth: CGFloat, isVertical: Bool)
+        -> (along: ClosedRange<CGFloat>, across: ClosedRange<CGFloat>) {
+        let along = isVertical
+            ? (card.lowerBound + pinInset)...(card.lowerBound + pinInset + pinSize)
+            : (card.upperBound - pinInset - pinSize)...(card.upperBound - pinInset)
+        return (along, (depth - pinInset - pinSize)...(depth - pinInset))
+    }
+
     public static func tile(iconSize: Double) -> CGFloat {
         CGFloat(min(max(iconSize, tileRange.lowerBound), tileRange.upperBound))
     }

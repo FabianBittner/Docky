@@ -110,6 +110,16 @@ struct DockTab: View {
 
             screenSettings(bar, revision: model.dockTabState.screenRevision)
 
+            if settings.mode.staysAtEdge {
+                Toggle(isOn: reservesSpaceBinding(bar.id)) {
+                    Text("dock.reservesSpace", bundle: .docky)
+                    Text("dock.reservesSpace.hint", bundle: .docky)
+                }
+                if settings.reservesSpace, !SpaceReserver.isTrusted {
+                    WarningRow(Text("dock.reservesSpace.permission", bundle: .docky))
+                }
+            }
+
             // Die flache Leiste liegt direkt am Rand.
             if settings.mode.staysAtEdge, !settings.isSlim {
                 ValueSlider(
@@ -313,6 +323,18 @@ struct DockTab: View {
             counts[name, default: 0] += 1
             return (id, counts[name] == 1 ? name : "\(name) (\(counts[name]!))")
         }
+    }
+
+    /// Beim Einschalten fragt macOS nach der Bedienungshilfen-Berechtigung.
+    private func reservesSpaceBinding(_ bar: DockBar.ID) -> Binding<Bool> {
+        let value = binding(bar, \.reservesSpace)
+        return Binding(
+            get: { value.wrappedValue },
+            set: { isOn in
+                if isOn, !SpaceReserver.isTrusted { SpaceReserver.requestAccess() }
+                value.wrappedValue = isOn
+            }
+        )
     }
 
     private func binding<Value>(

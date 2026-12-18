@@ -33,6 +33,9 @@
 "dock.autoFit" = "Shrink automatically until everything fits";
 "dock.maxLength" = "Maximum length";
 "dock.bottomMargin" = "Distance to screen edge";
+"dock.reservesSpace" = "Reserve space";
+"dock.reservesSpace.hint" = "Windows of other apps are resized so they do not extend under the bar. This includes maximized windows.";
+"dock.reservesSpace.permission" = "Docky needs the Accessibility permission for this (System Settings › Privacy & Security).";
 "menu.addSeparator" = "Add separator";
 "menu.removeSeparator" = "Remove separator";
 
@@ -953,3 +956,4 @@
 "appearance.theme.useStandard" = "Use standard background";
 "summary.notices" = "Short messages at the top of the screen, for example about battery, network or events.";
 "battery.thresholds.hint" = "The thresholds also apply to the notices. The Mac only warns when it is not plugged in.";
+"slim.pin" = "Pin";
