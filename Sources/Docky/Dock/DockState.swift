@@ -36,9 +36,14 @@ final class DockState {
     /// Eintrag unter dem Zeiger; in der flachen Leiste der geöffnete.
     var hovered: DockEntry.ID? {
         didSet {
-            if hovered != oldValue { updateExpansion() }
+            if hovered != oldValue {
+                updateWindowPreview()
+                updateExpansion()
+            }
         }
     }
+    /// Fensterbilder des geöffneten Eintrags; nur für den einen, damit nicht jede App abgefragt wird.
+    @ObservationIgnored private(set) var windowPreview: (id: DockEntry.ID, model: WindowPreviewModel)?
     /// Wie sich die flache Leiste gerade um den geöffneten Eintrag wölbt.
     private(set) var expansion: SlimExpansion?
     /// Wo die Karte zuletzt stand: Dort klappt sie zusammen, und dort beginnt die nächste.
@@ -112,7 +117,10 @@ final class DockState {
 
     func card(of entry: DockEntry) -> (along: CGFloat, across: CGFloat) {
         let content: SlimBar.Content
-        if entry.id == .runningFolder, !runningApps.isEmpty {
+        if WindowPreviewModel.app(of: entry) != nil {
+            let model = windowPreview?.id == entry.id ? windowPreview?.model : nil
+            content = .windows(widths: model?.widths ?? [])
+        } else if entry.id == .runningFolder, !runningApps.isEmpty {
             let grid = SlimBar.appGrid(count: runningApps.count)
             content = .apps(columns: grid.columns, rows: grid.rows)
         } else if entry.widget == nil {
@@ -133,6 +141,17 @@ final class DockState {
             let card = card(of: entry)
             return (max(reach.0, card.along), max(reach.1, thickness + SlimBar.cardGap + card.across))
         }
+    }
+
+    private func updateWindowPreview() {
+        guard isSlim, drag == nil, let id = hovered, let entry = entries.first(where: { $0.id == id }),
+              let app = WindowPreviewModel.app(of: entry)
+        else {
+            windowPreview = nil
+            return
+        }
+        if windowPreview?.id == id { return }
+        windowPreview = (id, WindowPreviewModel(pids: WindowPreviewModel.pids(bundleID: app.bundleID, path: app.path)))
     }
 
     private func updateExpansion() {

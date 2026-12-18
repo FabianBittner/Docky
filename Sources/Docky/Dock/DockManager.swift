@@ -629,16 +629,7 @@ final class DockManager {
 
     /// Vorschaubilder der Fenster über einer laufenden App. `false`, wenn der Eintrag keine ist.
     private func showWindowPreview(for entry: DockEntry, of source: DockController) -> Bool {
-        let app: (bundleID: String, path: String, name: String)
-        switch entry.content {
-        case let .item(item):
-            guard case let .app(bundleID, path) = item.kind, entry.isRunning else { return false }
-            app = (bundleID, path, FileManager.default.displayName(atPath: path).replacing(".app", with: ""))
-        case let .running(running):
-            app = (running.bundleID, running.path, FileManager.default.displayName(atPath: running.path).replacing(".app", with: ""))
-        default:
-            return false
-        }
+        guard let app = WindowPreviewModel.app(of: entry) else { return false }
         guard source.isShown, !source.isHeld, let screen = source.screen, let anchor = source.anchor(of: entry.id) else {
             hideHover(of: source.barID)
             return true

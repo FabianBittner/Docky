@@ -191,6 +191,8 @@ struct SlimDockView: View {
                 keepsWidth: true,
                 isFlat: true
             )
+        } else if WindowPreviewModel.app(of: entry) != nil, let preview = state.windowPreview, preview.id == entry.id {
+            WindowThumbnails(model: preview.model)
         } else if entry.id == .runningFolder, !state.runningApps.isEmpty {
             RunningAppsGrid(apps: state.runningApps)
         } else {

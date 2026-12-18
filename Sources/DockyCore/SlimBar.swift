@@ -55,7 +55,15 @@ public enum SlimBar {
         case label(textWidth: CGFloat)
         /// Raster der laufenden Apps.
         case apps(columns: Int, rows: Int)
+        /// Vorschaubilder der Fenster einer App, nebeneinander; je Eintrag seine Breite.
+        case windows(widths: [CGFloat])
     }
+
+    /// Höhe der Fenstervorschauen samt Titelzeile und Abstand zwischen ihnen.
+    public static let windowHeight: CGFloat = 138
+    public static let windowGap: CGFloat = 12
+    /// Breite eines Platzes ohne Vorschau (Hinweis oder „keine Fenster“).
+    public static let windowNote: CGFloat = 190
 
     public static func labelIcon(tile: CGFloat) -> CGFloat { min((tile * 0.6).rounded(), 48) }
     public static let labelGap: CGFloat = 10
@@ -85,6 +93,10 @@ public enum SlimBar {
         case let .apps(columns, rows):
             width = CGFloat(columns) * appCell.width + CGFloat(columns - 1) * appCellGap
             height = CGFloat(rows) * appCell.height + CGFloat(rows - 1) * appCellGap
+        case let .windows(widths):
+            let total = widths.reduce(0, +) + CGFloat(max(widths.count - 1, 0)) * windowGap
+            width = widths.isEmpty ? windowNote : total
+            height = windowHeight
         case let .label(text):
             let icon = labelIcon(tile: tile)
             if isVertical {

@@ -13,6 +13,15 @@ struct SlimBarTests {
         )
     }
 
+    @Test func windowCardAddsUpItsPreviewsAndKeepsRoomForANote() {
+        let pad = 2 * SlimBar.cardPadding
+        let two = SlimBar.card(.windows(widths: [100, 190]), tile: 48, isVertical: false)
+        #expect(two.along == 100 + 190 + SlimBar.windowGap + pad)
+        #expect(two.across == SlimBar.windowHeight + pad)
+        let none = SlimBar.card(.windows(widths: []), tile: 48, isVertical: false)
+        #expect(none.along == SlimBar.windowNote + pad)
+    }
+
     @Test func restingStripIsAsThickAsConfigured() {
         for thickness in stride(from: SlimBar.thicknessRange.lowerBound, through: SlimBar.thicknessRange.upperBound, by: 1) {
             let expected = CGFloat(thickness)

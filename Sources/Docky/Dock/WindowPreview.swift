@@ -29,6 +29,29 @@ final class WindowPreviewModel {
         hiddenCount = max(0, all.count - Self.maxWindows)
     }
 
+    /// Breite des Platzes für „+N“ hinter den Vorschauen.
+    static let moreWidth: CGFloat = 24
+
+    /// Breiten der Plätze, wie die Vorschau sie belegt (für die Größe der Karte).
+    var widths: [CGFloat] {
+        guard Self.hasAccess, !windows.isEmpty else { return [] }
+        return windows.map { Self.fitted($0.size).width } + (hiddenCount > 0 ? [Self.moreWidth] : [])
+    }
+
+    /// Name und Pfad der laufenden App, die dieser Eintrag zeigt; `nil`, wenn er keine ist.
+    static func app(of entry: DockEntry) -> (bundleID: String, path: String, name: String)? {
+        guard entry.widget == nil else { return nil }
+        switch entry.content {
+        case let .item(item):
+            guard case let .app(bundleID, path) = item.kind, entry.isRunning else { return nil }
+            return (bundleID, path, FileManager.default.displayName(atPath: path).replacing(".app", with: ""))
+        case let .running(running):
+            return (running.bundleID, running.path, FileManager.default.displayName(atPath: running.path).replacing(".app", with: ""))
+        default:
+            return nil
+        }
+    }
+
     static var hasAccess: Bool { CGPreflightScreenCaptureAccess() }
 
     /// Prozesse der laufenden App; leer, wenn sie nicht läuft.
@@ -99,16 +122,28 @@ struct WindowPreviewDetails: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(verbatim: name).font(.headline).lineLimit(1)
+            WindowThumbnails(model: model)
+        }
+        .padding(14)
+    }
+}
+
+/// Die Vorschaubilder allein, ohne Rahmen; sie laden sich beim Erscheinen.
+struct WindowThumbnails: View {
+    let model: WindowPreviewModel
+
+    var body: some View {
+        Group {
             if !WindowPreviewModel.hasAccess {
                 Text("preview.noAccess", bundle: .docky)
                     .font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                    .frame(width: 220, alignment: .leading)
+                    .frame(width: SlimBar.windowNote, alignment: .leading)
             } else if model.windows.isEmpty {
                 Text("preview.noWindows", bundle: .docky)
                     .font(.caption).foregroundStyle(.secondary)
             } else {
-                HStack(alignment: .top, spacing: 12) {
+                HStack(alignment: .top, spacing: SlimBar.windowGap) {
                     ForEach(model.windows) { window in
                         thumbnail(window)
                     }
@@ -118,7 +153,6 @@ struct WindowPreviewDetails: View {
                 }
             }
         }
-        .padding(14)
         .task { await model.load() }
     }
 
