@@ -561,6 +561,7 @@ final class DockManager {
 
     /// Einzelheiten über dem Eintrag unter dem Zeiger; `nil` blendet sie aus.
     func showDetails(for entry: DockEntry?, of source: DockController) {
+        if let entry, entry.widget == nil, showWindowPreview(for: entry, of: source) { return }
         guard source.isShown, !source.isHeld, let screen = source.screen, let entry,
               let widget = entry.widget, hasDetails(widget), let anchor = source.anchor(of: entry.id)
         else {
@@ -603,6 +604,37 @@ final class DockManager {
                 nil
             }
         }
+    }
+
+    /// Vorschaubilder der Fenster über einer laufenden App. `false`, wenn der Eintrag keine ist.
+    private func showWindowPreview(for entry: DockEntry, of source: DockController) -> Bool {
+        let app: (bundleID: String, path: String, name: String)
+        switch entry.content {
+        case let .item(item):
+            guard case let .app(bundleID, path) = item.kind, entry.isRunning else { return false }
+            app = (bundleID, path, FileManager.default.displayName(atPath: path).replacing(".app", with: ""))
+        case let .running(running):
+            app = (running.bundleID, running.path, FileManager.default.displayName(atPath: running.path).replacing(".app", with: ""))
+        default:
+            return false
+        }
+        guard source.isShown, !source.isHeld, let screen = source.screen, let anchor = source.anchor(of: entry.id) else {
+            hideHover(of: source.barID)
+            return true
+        }
+        let pids = WindowPreviewModel.pids(bundleID: app.bundleID, path: app.path)
+        guard !pids.isEmpty else {
+            hideHover(of: source.barID)
+            return true
+        }
+        hoverBar = source.barID
+        hover.schedule(
+            HoverID(bar: source.barID, entry: entry.id), anchor: anchor,
+            visible: screen.visibleFrame, theme: model.document.settings.theme, side: source.position
+        ) {
+            AnyView(WindowPreviewDetails(name: app.name, model: WindowPreviewModel(pids: pids)))
+        }
+        return true
     }
 
     private func hideHover() {

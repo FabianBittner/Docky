@@ -957,3 +957,6 @@
 "summary.notices" = "Short messages at the top of the screen, for example about battery, network or events.";
 "battery.thresholds.hint" = "The thresholds also apply to the notices. The Mac only warns when it is not plugged in.";
 "slim.pin" = "Pin";
+
+"preview.noAccess" = "Window previews need the “Screen Recording” permission (System Settings → Privacy & Security).";
+"preview.noWindows" = "No windows open.";
