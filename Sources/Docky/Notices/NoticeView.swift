@@ -2,7 +2,7 @@ import AppKit
 import DockyCore
 import SwiftUI
 
-/// Ein Hinweis unter der Kameraaussparung.
+/// Ein Hinweis als dunkle Pille.
 struct NoticeView: View {
     let notice: Notice
     let open: () -> Void
@@ -20,6 +20,9 @@ struct NoticeView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .background(.black.opacity(0.9), in: Capsule())
+        .overlay(Capsule().strokeBorder(.white.opacity(0.12)))
+        .foregroundStyle(.white)
     }
 
     static func content(_ message: Notice.Message) -> (String, Color, String) {

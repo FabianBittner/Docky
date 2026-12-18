@@ -40,7 +40,7 @@ final class DispatchService {
         DispatchDisplay.make(options: options, token: tokenState, cache: cache, now: now)
     }
 
-    /// Darf beliebig oft aufgerufen werden. Eine leere Liste, etwa aus Notch oder Launcher,
+    /// Darf beliebig oft aufgerufen werden. Eine leere Liste, etwa aus dem Launcher,
     /// ändert nichts.
     func refresh(_ repos: [DispatchRepo]) {
         guard !repos.isEmpty else { return }

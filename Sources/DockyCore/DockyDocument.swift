@@ -3,7 +3,7 @@ import os
 
 /// Alles, was Docky dauerhaft speichert.
 public struct DockyDocument: Codable, Equatable, Sendable {
-    public static let currentSchemaVersion = 5
+    public static let currentSchemaVersion = 6
 
     public var schemaVersion: Int
     /// Alle Leisten, nie leer. Die erste ist die Hauptleiste.

@@ -66,10 +66,8 @@ public struct AppleDockInfo: Equatable, Sendable {
     }
 }
 
-extension DockyDocument {
-    /// Übernimmt Apps aus dem Apple-Dock ans Ende. Schon vorhandene, auch in Ordnern, bleiben
-    /// wie sie sind und gelten nicht als übernommen.
-    public mutating func importApps(_ apps: [DockItem]) {
+extension DockBar {
+    fileprivate mutating func importApps(_ apps: [DockItem]) {
         var existing = items.flatMap { item -> [DockItem] in
             if case let .appFolder(_, apps) = item.kind { apps } else { [item] }
         }
@@ -77,6 +75,21 @@ extension DockyDocument {
             app.isImported = true
             items.append(app)
             existing.append(app)
+        }
+    }
+}
+
+extension DockyDocument {
+    /// Übernimmt Apps aus dem Apple-Dock ans Ende der Zielleisten. Schon vorhandene, auch in
+    /// Ordnern, bleiben wie sie sind und gelten nicht als übernommen. Gibt es die gewählte Leiste
+    /// nicht mehr, gilt die erste.
+    public mutating func importApps(_ apps: [DockItem], to target: BarTarget = .all) {
+        let indices: [Int] = switch target {
+        case .all: Array(bars.indices)
+        case let .bar(id): [bars.firstIndex { $0.id == id } ?? 0]
+        }
+        for index in indices {
+            bars[index].importApps(apps)
         }
     }
 

@@ -83,7 +83,7 @@ private struct LauncherWidgetEditor: View {
             Slider(value: Binding(
                 get: { brightness }, set: { set(.lamp(color: color, brightness: $0, isOn: isOn)) }
             ), in: 0.1...1) {
-                Text("wallpaper.brightness", bundle: .docky)
+                Text("launcherWidget.brightness", bundle: .docky)
             }
         case let .quote(text, color):
             TextField(text: Binding(get: { text }, set: { set(.quote(text: $0, color: color)) }), axis: .vertical) {

@@ -58,8 +58,6 @@ struct WidgetEditorView: View {
                         PomodoroEditor(options: binding(options) { .pomodoro($0) }, model: model)
                     case let .gif(options):
                         GIFEditor(options: binding(options) { .gif($0) }, model: model, search: model.gifSearch)
-                    case .wallpaper:
-                        WallpaperEditor(model: model)
                     case let .toolbar(options):
                         ToolBarEditor(options: binding(options) { .toolbar($0) })
                     case let .dispatch(options):
@@ -410,7 +408,7 @@ private struct BatteryEditor: View {
 
     var body: some View {
         let service = model.widgets.battery
-        let notices = $model.document.settings.notch.notices
+        let notices = $model.document.settings.notices
         Picker(selection: options.style) {
             ForEach(BatteryStyle.allCases, id: \.self) { style in
                 Text(verbatim: WidgetTemplate.title(style)).tag(style)
@@ -526,72 +524,6 @@ private struct BatteryEditor: View {
         Stepper(value: value, in: NoticeSettings.thresholdRange, step: 5) {
             label(value.wrappedValue)
         }
-    }
-}
-
-/// Auch unter Einstellungen → Aussehen, damit man ohne das Widget herankommt.
-struct WallpaperEditor: View {
-    @Bindable var model: AppModel
-
-    var body: some View {
-        let settings = $model.document.settings.wallpaper
-        let current = settings.wrappedValue
-        let service = model.widgets.wallpaper
-        Section {
-            Toggle(isOn: settings.isActive) { Text("wallpaper.active", bundle: .docky) }
-            Picker(selection: settings.kind) {
-                Text("wallpaper.glow", bundle: .docky).tag(WallpaperKind.glow)
-                Text("wallpaper.ring", bundle: .docky).tag(WallpaperKind.ring)
-            } label: {
-                Text("widget.style", bundle: .docky)
-            }
-            Picker(selection: settings.set) {
-                Text("wallpaper.bright", bundle: .docky).tag(GlowSet.bright)
-                Text("wallpaper.abstract", bundle: .docky).tag(GlowSet.abstract)
-            } label: {
-                Text("wallpaper.set", bundle: .docky)
-            }
-            Picker(selection: settings.design) {
-                ForEach(GlowDesign.designs(current.set).indices, id: \.self) { index in
-                    Text(verbatim: "\(index + 1)").tag(index)
-                }
-            } label: {
-                Text("wallpaper.design", bundle: .docky)
-            }
-            .pickerStyle(.segmented)
-            if current.kind == .ring {
-                LabeledContent {
-                    Button { chooseRing() } label: { Text("appearance.chooseImage", bundle: .docky) }
-                } label: {
-                    Text("appearance.image", bundle: .docky)
-                    if current.ringImage == nil { Text("appearance.noImage", bundle: .docky) }
-                }
-                ValueSlider("wallpaper.ringSize", value: settings.ringSize, in: WallpaperSettings.ringRange, format: .percent)
-            }
-            ValueSlider(
-                "wallpaper.brightness", value: settings.brightness, in: WallpaperSettings.brightnessRange, format: .percent
-            )
-            Toggle(isOn: settings.autoBrightness) { Text("wallpaper.autoBrightness", bundle: .docky) }
-            ValueSlider("wallpaper.grain", value: settings.grain, in: 0...1, format: .percent)
-        } header: {
-            Text("widget.wallpaper", bundle: .docky)
-        }
-        Section {
-            if service.failed { WarningRow("wallpaper.failed") }
-            Button { model.document.settings.wallpaper.isActive = false } label: {
-                Text("wallpaper.restore", bundle: .docky)
-            }
-            .disabled(!current.isActive && !service.canRestore)
-        } footer: {
-            Footnote("wallpaper.hint")
-        }
-    }
-
-    private func chooseRing() {
-        guard let url = ImageChooser.choose(),
-              let name = try? model.widgets.wallpaper.ringImages.add(copyOf: url)
-        else { return }
-        model.document.settings.wallpaper.ringImage = name
     }
 }
 

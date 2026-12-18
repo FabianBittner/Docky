@@ -121,11 +121,9 @@ public enum DockGeometry {
     /// - Parameters:
     ///   - span: Strecke der Leiste entlang des Rands (x bzw. y), ohne Angabe der ganze Rand.
     ///   - others: Die übrigen Bildschirme. Wo einer angrenzt, zählen nur Stellen auf dem eigenen.
-    ///   - excluded: Flächen, deren Strecke entlang eines oberen oder unteren Rands nicht
-    ///     auslöst (Notch und Insel).
     public static func isAtEdge(
         _ point: CGPoint, screen: CGRect, position: DockPosition = .bottom,
-        span: ClosedRange<CGFloat>? = nil, others: [CGRect] = [], excluding excluded: [CGRect] = []
+        span: ClosedRange<CGFloat>? = nil, others: [CGRect] = []
     ) -> Bool {
         let withinWidth = point.x >= screen.minX && point.x <= screen.maxX
         let withinHeight = point.y >= screen.minY && point.y <= screen.maxY
@@ -138,10 +136,6 @@ public enum DockGeometry {
         guard touches else { return false }
         let along = position.isHorizontal ? point.x : point.y
         if let span, !span.contains(along) { return false }
-        if position.isHorizontal,
-           excluded.contains(where: { screen.intersects($0) && point.x >= $0.minX && point.x <= $0.maxX }) {
-            return false
-        }
         if isSharedEdge(point, screen: screen, others: others, position: position) {
             return isOnScreen(point, screen)
         }
@@ -149,12 +143,8 @@ public enum DockGeometry {
     }
 
     /// Das Dock samt Rand drumherum und dem Streifen bis zum Bildschirmrand.
-    ///
-    /// - Parameter excluded: Flächen im Streifen, die nicht mehr dazugehören (die aufgeklappte
-    ///   Notch). Das Dock selbst zählt immer.
     public static func isInKeepArea(
-        _ point: CGPoint, panel: CGRect, screen: CGRect, position: DockPosition = .bottom,
-        excluding excluded: [CGRect] = []
+        _ point: CGPoint, panel: CGRect, screen: CGRect, position: DockPosition = .bottom
     ) -> Bool {
         func contains(_ area: CGRect) -> Bool {
             point.x >= area.minX && point.x <= area.maxX && point.y >= area.minY && point.y <= area.maxY
@@ -167,6 +157,6 @@ public enum DockGeometry {
         case .right: CGRect(x: around.minX, y: around.minY, width: screen.maxX + 1 - around.minX, height: around.height)
         case .top: CGRect(x: around.minX, y: around.minY, width: around.width, height: screen.maxY + 1 - around.minY)
         }
-        return contains(around) || contains(area) && !excluded.contains(where: contains)
+        return contains(around) || contains(area)
     }
 }

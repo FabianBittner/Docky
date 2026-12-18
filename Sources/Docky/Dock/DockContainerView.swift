@@ -20,7 +20,6 @@ final class DockContainerView: NSView {
     var onGallery: ((Int) -> Void)?
     var onEditWidget: ((DockItem.ID) -> Void)?
     /// Der Token fehlt oder taugt nicht.
-    var onGitHubSettings: (() -> Void)?
     /// Der Zeiger steht über einem Eintrag, `nil` beim Verlassen.
     var onHover: ((DockEntry?) -> Void)?
     /// Der Zeiger hat sich über der flachen Leiste bewegt.
@@ -257,8 +256,7 @@ final class DockContainerView: NSView {
             state.widgets.dispatch.display(options), style: options.style, at: inTile, size: size
         )
         switch action {
-        case .editWidget: onEditWidget?(id)
-        case .openSettings: onGitHubSettings?()
+        case .editWidget, .openSettings: onEditWidget?(id)
         case let .open(url): NSWorkspace.shared.open(url)
         case .nothing: break
         }
@@ -310,16 +308,6 @@ final class DockContainerView: NSView {
             if case let .shortcut(options) = widget, let name = options.name { state.widgets.shortcuts.run(name) }
             // Ohne Inhalt hat `needsSetup` das Fenster schon geöffnet.
             if !widget.needsSetup, widget.kind == .note || widget.kind == .dayCount { onEditWidget?(item.id) }
-            if widget == .wallpaper {
-                // Ausgeschaltet führt der Klick zu den Einstellungen, sonst zum nächsten Motiv.
-                if state.model.document.settings.wallpaper.isActive {
-                    let settings = state.model.document.settings.wallpaper
-                    state.model.document.settings.wallpaper.design =
-                        (settings.design + 1) % GlowDesign.designs(settings.set).count
-                } else {
-                    onEditWidget?(item.id)
-                }
-            }
             if case let .calendar(options) = widget {
                 let calendar = state.widgets.calendar
                 if options.style.needsEvents, calendar.access != .granted {
@@ -462,7 +450,6 @@ final class DockContainerView: NSView {
         }
         switch action {
         case let .open(_, target): state.dropTarget = target
-        case let .merge(_, target): state.dropTarget = .item(target)
         case .trash: state.dropTarget = state.entry(at: position)?.id
         case .add, nil: state.dropTarget = nil
         }
@@ -515,13 +502,6 @@ final class DockContainerView: NSView {
             state.updateBar {
                 let next = $0.addApps(apps, at: index)
                 $0.insert(urls.compactMap(DockItem.folder(at:)), at: next)
-            }
-        case let .merge(urls, target):
-            state.updateBar {
-                $0.merge(
-                    urls.compactMap(DockItem.app(at:)), into: target,
-                    folderName: AppActions.newFolderName
-                )
             }
         case let .open(urls, target):
             guard let app = state.entries.first(where: { $0.id == target })?.app else { return false }

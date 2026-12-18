@@ -56,7 +56,7 @@ import Testing
         "pomodoro": {"focusMinutes": 33},
         "wallpaper": {"isActive": true},
         "launcher": {"isEnabled": false},
-        "notch": {"width": 500},
+        "notch": {"width": 500, "notices": {"duration": 9}},
         "player": {"style": "vinyl"}
     }}
     """
@@ -65,7 +65,7 @@ import Testing
         try write(Self.version4)
         let document = DocumentStore(fileURL: fileURL).load().document
 
-        #expect(document.schemaVersion == 5)
+        #expect(document.schemaVersion == DockyDocument.currentSchemaVersion)
         #expect(document.bars.count == 1)
         let bar = document.primaryBar
         #expect(bar.name.isEmpty)
@@ -87,11 +87,10 @@ import Testing
         #expect(bar.settings == DockBarSettings(
             enabled: false, position: .left, iconSize: 96, maxLength: 0.5, bottomMargin: 33,
             autoFit: false, hotKey: HotKey(keyCode: 3, modifiers: [.shift, .command]), showLabels: true,
-            mode: .floating, floatingPositions: ["A": DockAnchor(x: 0.2, y: 0.8)], floatingScreen: "A"
+            runningApps: .folder, mode: .floating, floatingPositions: ["A": DockAnchor(x: 0.2, y: 0.8)], floatingScreen: "A"
         ))
 
         let global = document.settings
-        #expect(global.runningApps == .folder)
         #expect(global.appleDock == .autoHide)
         #expect(global.showWithAppleDock)
         #expect(global.importsAppleDockApps)
@@ -101,10 +100,31 @@ import Testing
         #expect(global.clipboard.isEnabled)
         #expect(global.clipboard.limit == 50)
         #expect(global.pomodoro.focusMinutes == 33)
-        #expect(global.wallpaper.isActive)
         #expect(!global.launcher.isEnabled)
-        #expect(global.notch.width == 500)
+        #expect(global.notices.duration == 9)
         #expect(global.player.style == .vinyl)
+    }
+
+    @Test func olderFilesKeepRunningAppsOnlyInFirstBar() throws {
+        let json = """
+        {"schemaVersion": 5, "settings": {"runningApps": "folder"}, "bars": [
+            {"id": "00000000-0000-0000-0000-0000000000A1", "name": "", "items": [], "settings": {}},
+            {"id": "00000000-0000-0000-0000-0000000000A2", "name": "", "items": [], "settings": {}}
+        ]}
+        """
+        try write(json)
+        let document = DocumentStore(fileURL: fileURL).load().document
+        #expect(document.schemaVersion == 6)
+        #expect(document.bars.map(\.settings.runningApps) == [.folder, .off])
+    }
+
+    @Test func newBarsShowNoRunningApps() {
+        var document = DockyDocument()
+        let added = document.addBar(after: nil)
+        #expect(document.bar(id: added)?.settings.runningApps == .off)
+        let copy = document.duplicateBar(document.primaryBar.id, name: "Kopie")
+        #expect(copy.flatMap { document.bar(id: $0) }?.settings.runningApps == .off)
+        #expect(document.primaryBar.settings.runningApps == .inDock)
     }
 
     @Test func migrationMovesBarKeysOutOfGlobalSettings() throws {
@@ -116,9 +136,9 @@ import Testing
         let settings = try #require(result["settings"] as? [String: Any])
         let bar = try #require((result["bars"] as? [[String: Any]])?.first)
         let barSettings = try #require(bar["settings"] as? [String: Any])
-        #expect(barSettings.count == 11)
+        #expect(barSettings.count == 12)
         #expect(Set(barSettings.keys).isDisjoint(with: settings.keys))
-        #expect(settings.count == 12)
+        #expect(settings.count == 11)
     }
 
     @Test func migrationKeepsByteIdenticalBackup() throws {
@@ -175,7 +195,7 @@ import Testing
             Issue.record("Unerwarteter Status: \(status)")
             return
         }
-        #expect(document.schemaVersion == 5)
+        #expect(document.schemaVersion == DockyDocument.currentSchemaVersion)
         #expect(document.bars.count == 1)
         #expect(!document.bars[0].settings.enabled)
         #expect(!document.isAnyBarEnabled)
@@ -199,7 +219,7 @@ import Testing
 
     @Test func unreadableItemsAndBarsAreSkipped() throws {
         try write("""
-        {"schemaVersion": 5, "bars": [
+        {"schemaVersion": 6, "bars": [
             {"id": "00000000-0000-0000-0000-00000000000A", "name": "Eins", "items": [
                 {"id": "00000000-0000-0000-0000-000000000001", "type": "separator"},
                 {"id": "00000000-0000-0000-0000-000000000002", "type": "hologram"}
@@ -218,11 +238,11 @@ import Testing
     }
 
     @Test(arguments: [
-        #"{"schemaVersion": 5}"#,
-        #"{"schemaVersion": 5, "bars": []}"#,
-        #"{"schemaVersion": 5, "bars": 3}"#,
-        #"{"schemaVersion": 5, "bars": null}"#,
-        #"{"schemaVersion": 5, "bars": ["nichts", 7]}"#,
+        #"{"schemaVersion": 6}"#,
+        #"{"schemaVersion": 6, "bars": []}"#,
+        #"{"schemaVersion": 6, "bars": 3}"#,
+        #"{"schemaVersion": 6, "bars": null}"#,
+        #"{"schemaVersion": 6, "bars": ["nichts", 7]}"#,
     ])
     func unusableBarsGiveOneDefaultBar(json: String) throws {
         let document = try decode(json)
@@ -233,7 +253,7 @@ import Testing
 
     @Test func barSettingsDecodeTolerantly() throws {
         let document = try decode("""
-        {"schemaVersion": 5, "bars": [{"settings": {
+        {"schemaVersion": 6, "bars": [{"settings": {
             "iconSize": 1000, "position": "oben", "screen": 7, "appearance": "bunt",
             "hotKey": {"keyCode": 2, "modifiers": 0}
         }}]}
@@ -280,7 +300,7 @@ import Testing
     // MARK: - Leisten-ID, Rand, Ausrichtung, Bildschirm
 
     @Test func missingPlacementFieldsGetDefaultsWithoutMigration() throws {
-        try write(#"{"schemaVersion": 5, "bars": [{"settings": {"position": "left", "screen": "A"}}]}"#)
+        try write(#"{"schemaVersion": 6, "bars": [{"settings": {"position": "left", "screen": "A"}}]}"#)
         let (document, status) = DocumentStore(fileURL: fileURL).load()
         #expect(status == .ok)
         #expect(document.primaryBar.settings.alignment == .center)
@@ -295,12 +315,12 @@ import Testing
         try DocumentStore(fileURL: fileURL).save(document)
         let loaded = DocumentStore(fileURL: fileURL).load().document
         #expect(loaded == document)
-        #expect(loaded.schemaVersion == 5)
+        #expect(loaded.schemaVersion == DockyDocument.currentSchemaVersion)
     }
 
     @Test func unknownPlacementValuesFallBack() throws {
         let document = try decode("""
-        {"schemaVersion": 5, "bars": [{"settings": {
+        {"schemaVersion": 6, "bars": [{"settings": {
             "position": "diagonal", "alignment": "quer", "missingScreen": 4
         }}]}
         """)
@@ -321,9 +341,9 @@ import Testing
     }
 
     @Test func missingOrUnknownAlwaysVisibleIsOff() throws {
-        let missing = try decode(#"{"schemaVersion": 5, "bars": [{"settings": {"mode": "edge"}}]}"#)
+        let missing = try decode(#"{"schemaVersion": 6, "bars": [{"settings": {"mode": "edge"}}]}"#)
         #expect(!missing.primaryBar.settings.alwaysVisible)
-        let unknown = try decode(#"{"schemaVersion": 5, "bars": [{"settings": {"alwaysVisible": "ja", "mode": "neu"}}]}"#)
+        let unknown = try decode(#"{"schemaVersion": 6, "bars": [{"settings": {"alwaysVisible": "ja", "mode": "neu"}}]}"#)
         #expect(!unknown.primaryBar.settings.alwaysVisible)
         #expect(unknown.primaryBar.settings.mode == .edge)
     }
@@ -331,7 +351,7 @@ import Testing
     @Test func duplicateBarIDsAreReplaced() throws {
         let id = "00000000-0000-0000-0000-00000000000A"
         let document = try decode("""
-        {"schemaVersion": 5, "bars": [
+        {"schemaVersion": 6, "bars": [
             {"id": "\(id)", "name": "Eins"}, {"id": "\(id)", "name": "Zwei"}, {"id": "\(id)", "name": "Drei"}
         ]}
         """)
@@ -454,7 +474,7 @@ import Testing
     }
 
     @Test func oldFilesLoadWithHotKeyDefaults() throws {
-        let doc = try decode(#"{"schemaVersion": 5, "bars": [{"id": "00000000-0000-0000-0000-0000000000A1"}]}"#)
+        let doc = try decode(#"{"schemaVersion": 6, "bars": [{"id": "00000000-0000-0000-0000-0000000000A1"}]}"#)
         #expect(doc.bars[0].settings.hotKeyEnabled)
         #expect(doc.bars[0].settings.hotKey == .defaultToggleDock)
         #expect(doc.settings.allBarsHotKeyEnabled == false)
@@ -472,7 +492,30 @@ import Testing
     }
 
     @Test func invalidAllBarsHotKeyFallsBack() throws {
-        let doc = try decode(#"{"schemaVersion": 5, "settings": {"allBarsHotKey": {"keyCode": 3, "modifiers": 4}}}"#)
+        let doc = try decode(#"{"schemaVersion": 6, "settings": {"allBarsHotKey": {"keyCode": 3, "modifiers": 4}}}"#)
         #expect(doc.settings.allBarsHotKey == DockySettings.defaultAllBarsHotKey)
+    }
+}
+
+@Suite struct PaletteSelectionTests {
+    @Test func appliedPaletteIsRecognized() {
+        var settings = DockySettings()
+        #expect(ColorPalette.builtIn.allSatisfy { !$0.isApplied(to: settings) })
+        for palette in ColorPalette.builtIn {
+            settings.apply(palette)
+            #expect(ColorPalette.builtIn.filter { $0.isApplied(to: settings) } == [palette])
+        }
+        // Eine eigene Änderung hebt die Auswahl auf.
+        settings.appearance.dock.opacity = 0.5
+        #expect(ColorPalette.builtIn.allSatisfy { !$0.isApplied(to: settings) })
+    }
+
+    @Test func noticesMoveOutOfTheOldNotchSettings() throws {
+        let old = #"{"notch": {"notices": {"duration": 7, "lowBattery": 30}}}"#
+        let settings = try JSONDecoder().decode(DockySettings.self, from: Data(old.utf8))
+        #expect(settings.notices.duration == 7)
+        #expect(settings.notices.lowBattery == 30)
+        let encoded = String(decoding: try JSONEncoder().encode(settings), as: UTF8.self)
+        #expect(!encoded.contains("\"notch\""))
     }
 }

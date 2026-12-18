@@ -5,7 +5,7 @@ import IOBluetooth
 import IOKit
 import IOKit.ps
 
-/// Liest Akkustände für das Widget und die Notch-Hinweise. Alle Aufrufe sind öffentlich.
+/// Liest Akkustände für das Widget und die Hinweise. Alle Aufrufe sind öffentlich.
 enum BatteryReader {
     /// Eine Stromquelle, wie IOPS sie beschreibt (Schlüssel aus `IOPSKeys.h`).
     struct PowerSource {

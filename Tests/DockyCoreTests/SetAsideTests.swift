@@ -38,11 +38,6 @@ import Testing
             #expect(store.load().entries.isEmpty)
             try store.save(ClipHistory())
         }
-        try expectKept("shelf.json") {
-            let file = $0.appending(path: "shelf.json")
-            #expect(Shelf.load(from: file).entries.isEmpty)
-            try Shelf().save(to: file)
-        }
     }
 
     /// Auch zwei kaputte Dateien in derselben Sekunde verdrängen einander nicht.

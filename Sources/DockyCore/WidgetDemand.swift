@@ -1,13 +1,11 @@
 import Foundation
 
-/// Welche Widgets gerade jemand sieht. Leisten, Launcher und Notch melden ihren Bedarf getrennt;
+/// Welche Widgets gerade jemand sieht. Leisten und Launcher melden ihren Bedarf getrennt;
 /// die Datenquellen arbeiten für die Vereinigung.
 public struct WidgetDemand: Equatable, Sendable {
     public enum Consumer: Hashable, Sendable {
         case bar(DockBar.ID)
         case launcher
-        /// Je Bildschirm eine Notch.
-        case notch(String)
     }
 
     private var wishes: [Consumer: [DockWidget]] = [:]

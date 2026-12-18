@@ -226,7 +226,7 @@ public struct BatteryIdentifiers: Sendable {
     }
 }
 
-/// Ob zuletzt ein Aufrufer Bluetooth-Geräte wollte. Dock und Notch melden sich getrennt, messen
+/// Ob zuletzt ein Aufrufer Bluetooth-Geräte wollte. Dock und Hinweise melden sich getrennt, messen
 /// aber gemeinsam; deshalb gilt ein Wunsch eine Weile für jede Messung. Zeiten in Sekunden.
 public struct BatteryBluetoothDemand: Equatable, Sendable {
     /// So viel länger als ein Messabstand bleibt ein Wunsch gültig.
@@ -339,7 +339,7 @@ public enum BluetoothProfile {
 public enum BatteryWarning: Equatable, Sendable {
     case none, low, critical
 
-    /// Mit den Schwellen der Notch-Hinweise: Der Mac warnt wie dort nur ohne Netzteil, Zubehör
+    /// Mit den Schwellen der Hinweise: Der Mac warnt wie dort nur ohne Netzteil, Zubehör
     /// kennt nur eine Schwelle.
     public static func of(_ device: BatteryDevice, settings: NoticeSettings) -> BatteryWarning {
         guard let percent = device.percent else { return .none }

@@ -255,7 +255,7 @@ extension DockWidget {
             // Ohne Ort bleibt es beim Mond.
             if options.place != nil { options.style = .both }
             return .sky(options)
-        case .gif, .wallpaper, .toolbar, .shortcut:
+        case .gif, .toolbar, .shortcut:
             return self
         }
     }

@@ -48,8 +48,8 @@ public struct Preset: Equatable, Identifiable, Sendable {
     ]
 }
 
-/// Worauf ein Preset wirkt.
-public enum PresetTarget: Hashable, Sendable {
+/// Worauf etwas wirkt: alle Leisten oder eine bestimmte.
+public enum BarTarget: Hashable, Codable, Sendable {
     case all
     case bar(DockBar.ID)
 }
@@ -81,7 +81,7 @@ extension DockBar {
 extension DockyDocument {
     /// Ersetzt Farben und Widgets. Für alle Leisten gelten die Farben global und eigenes Aussehen
     /// entfällt; für eine einzelne bekommt nur sie ein eigenes Aussehen.
-    public mutating func apply(_ preset: Preset, to target: PresetTarget = .all) {
+    public mutating func apply(_ preset: Preset, to target: BarTarget = .all) {
         switch target {
         case .all:
             settings.theme = preset.theme

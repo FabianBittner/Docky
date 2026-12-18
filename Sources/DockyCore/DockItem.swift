@@ -90,8 +90,6 @@ public struct DockItem: Codable, Equatable, Identifiable, Sendable {
                 kind = .widget(.pomodoro(container.tolerant(.options, PomodoroOptions())))
             case .gif:
                 kind = .widget(.gif(container.tolerant(.options, GIFOptions())))
-            case .wallpaper:
-                kind = .widget(.wallpaper)
             case .toolbar:
                 kind = .widget(.toolbar(container.tolerant(.options, ToolBarOptions())))
             case .transit:
@@ -150,7 +148,6 @@ public struct DockItem: Codable, Equatable, Identifiable, Sendable {
             case let .calendar(options): try container.encode(options, forKey: .options)
             case let .pomodoro(options): try container.encode(options, forKey: .options)
             case let .gif(options): try container.encode(options, forKey: .options)
-            case .wallpaper: break
             case let .toolbar(options): try container.encode(options, forKey: .options)
             case let .transit(options): try container.encode(options, forKey: .options)
             case let .dispatch(options): try container.encode(options, forKey: .options)

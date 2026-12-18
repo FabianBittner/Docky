@@ -4,8 +4,6 @@ import Foundation
 public enum DockDrop: Equatable, Sendable {
     /// Apps und Ordner anheften.
     case add([URL])
-    /// Apps auf eine App oder in einen App-Ordner legen.
-    case merge([URL], into: UUID)
     /// Dateien in den Papierkorb legen.
     case trash([URL])
     /// Dateien mit der App unter dem Zeiger öffnen.
@@ -29,12 +27,6 @@ public enum DockDrop: Equatable, Sendable {
         let kinds = urls.map(kind)
         let onlyApps = kinds.allSatisfy { $0 == .app }
 
-        if onlyApps, onCenter, case let .item(item) = target?.content {
-            switch item.kind {
-            case .app, .appFolder: return .merge(urls, into: item.id)
-            case .folder, .file, .separator, .system, .widget: break
-            }
-        }
         // Nur mittig auf dem Papierkorb, damit daneben noch angeheftet werden kann.
         if onCenter, target?.system == .trash {
             return .trash(urls)

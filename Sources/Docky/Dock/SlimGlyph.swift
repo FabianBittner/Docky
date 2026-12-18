@@ -194,7 +194,7 @@ struct SlimGlyph: View {
         case let .shortcut(options):
             let phase = options.name.flatMap { hub?.shortcuts.phases[$0] }
             return .symbol(ShortcutWidgetView.symbol(phase) ?? options.symbol, phase == .failed ? .red : Color(options.color))
-        case .gif, .wallpaper, .toolbar:
+        case .gif, .toolbar:
             return fallback
         }
     }

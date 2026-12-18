@@ -67,8 +67,6 @@ struct WidgetTemplate: Identifiable {
                     widget: .gif(GIFOptions(format: $0))
                 )
             }
-        case .wallpaper:
-            [WidgetTemplate(id: "wallpaper", kind: kind, title: text("widget.wallpaper"), widget: .wallpaper)]
         case .toolbar:
             [WidgetTemplate(id: "toolbar", kind: kind, title: text("widget.toolbar"), widget: .toolbar(ToolBarOptions()))]
         case .transit:
@@ -236,7 +234,6 @@ struct WidgetTemplate: Identifiable {
         case .calendar: "calendar"
         case .pomodoro: "timer"
         case .gif: "photo"
-        case .wallpaper: "photo.on.rectangle"
         case .toolbar: "switch.2"
         case .transit: "tram.fill"
         case .dispatch: "checklist"

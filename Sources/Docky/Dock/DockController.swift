@@ -32,7 +32,6 @@ final class DockController {
         position = state.settings.position
         panel.contentView = content
         content.onSettings = manager.showSettings
-        content.onGitHubSettings = { [weak manager] in manager?.showGitHubSettings() }
         content.onGallery = { [weak manager] in manager?.widgetWindows?.showGallery(bar: barID, at: $0) }
         content.onEditWidget = { [weak manager] in manager?.widgetWindows?.edit($0, bar: barID) }
         content.onDragging = { [weak self] dragging in self?.setDragging(dragging) }
@@ -199,22 +198,20 @@ final class DockController {
         let group = manager.edgeGroup(of: barID, on: screen)
         guard !group.isEmpty else { return false }
         let others = NSScreen.screens.map(\.frame)
-        let excluded = position == .top ? manager.notchTriggerAreas() : []
         return group.contains {
             DockGeometry.isAtEdge(
                 point, screen: screen.frame, position: position, span: $0.placement.triggerSpan,
-                others: others, excluding: excluded
+                others: others
             )
         }
     }
 
     /// Über dieser Leiste oder einer anderen desselben Rands, samt Streifen bis zum Rand.
     private func isInKeepArea(_ point: CGPoint, on screen: NSScreen) -> Bool {
-        let excluded = position == .top ? manager.notchExpandedFrames() : []
         let own = state.isSlim ? slimFrames(on: screen) : [panelFrame(on: screen)]
         let frames = own + manager.edgeGroup(of: barID, on: screen).map(\.frame)
         return frames.contains {
-            DockGeometry.isInKeepArea(point, panel: $0, screen: screen.frame, position: position, excluding: excluded)
+            DockGeometry.isInKeepArea(point, panel: $0, screen: screen.frame, position: position)
         }
     }
 

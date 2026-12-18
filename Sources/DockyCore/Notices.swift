@@ -7,7 +7,7 @@ public enum NoticeKind: String, Codable, CaseIterable, Sendable {
     public static let defaults: Set<NoticeKind> = [.battery, .network]
 }
 
-/// Ein kurzer Hinweis in der Notch.
+/// Ein kurzer Hinweis, der oben auf dem Bildschirm erscheint.
 public struct Notice: Equatable, Sendable {
     public enum Message: Equatable, Sendable {
         case charging(percent: Int)

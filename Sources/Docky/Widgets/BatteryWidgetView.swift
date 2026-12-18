@@ -106,7 +106,7 @@ struct BatteryWidgetView: View {
     let size: CGFloat
     /// `nil` in der Vorschau.
     let service: BatteryService?
-    /// Die Warnschwellen der Notch-Hinweise.
+    /// Die Warnschwellen der Hinweise.
     let settings: NoticeSettings
     var design = WidgetDesign.instrument
 
@@ -382,7 +382,7 @@ struct BatteryDetails: View {
 
     var body: some View {
         let devices = options.visible(model.widgets.battery.devices ?? [])
-        let settings = model.document.settings.notch.notices
+        let settings = model.document.settings.notices
         VStack(alignment: .leading, spacing: 10) {
             Text("widget.battery", bundle: .docky).font(.headline)
             ForEach(devices.prefix(Self.rows)) { device in

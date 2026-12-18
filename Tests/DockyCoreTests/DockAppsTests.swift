@@ -73,7 +73,8 @@ private func running(_ name: String) -> RunningApp {
         }
 
         #expect(action([appURL], target) == .add([appURL]))
-        #expect(action([appURL], target, center: true) == .merge([appURL], into: items[0].id))
+        // Nie zusammenlegen: Eine App auf einer App wird nur angeheftet.
+        #expect(action([appURL], target, center: true) == .add([appURL]))
         #expect(action([appURL], separator, center: true) == .add([appURL]))
         #expect(action([file], target) == .open([file], with: target.id))
         #expect(action([folder], target) == .open([folder], with: target.id))
@@ -110,8 +111,8 @@ private func running(_ name: String) -> RunningApp {
         var item = app("a")
         item.customIcon = "x.png"
         let document = DockyDocument(
-            items: [item], bar: DockBarSettings(showLabels: true),
-            settings: DockySettings(runningApps: .folder)
+            items: [item], bar: DockBarSettings(showLabels: true, runningApps: .folder),
+            settings: DockySettings(appleDockImportTarget: .all)
         )
         let data = try JSONEncoder().encode(document)
         #expect(try JSONDecoder().decode(DockyDocument.self, from: data) == document)

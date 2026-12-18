@@ -82,7 +82,6 @@ enum SlimRenderer {
             WidgetTemplate.templates(kind).first.map { DockItem(kind: .widget($0.widget)) }
         }
         model.document.settings.widgetDesign = design
-        model.document.settings.runningApps = .inDock
         // Glas lässt sich ohne Fenster nicht zeichnen.
         model.document.settings.appearance.dock = SurfaceBackground(
             kind: .color, color: RGBA(hex: 0x1B1E26), opacity: 0.92

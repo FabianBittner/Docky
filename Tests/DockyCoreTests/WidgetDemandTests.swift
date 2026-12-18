@@ -22,11 +22,10 @@ import Testing
         #expect(demand.widgets.isEmpty)
     }
 
-    @Test func barWidgetsIgnoreLauncherAndNotch() {
+    @Test func barWidgetsIgnoreLauncher() {
         var demand = WidgetDemand()
         let bar = WidgetDemand.Consumer.bar(UUID())
         demand.set([clock], for: .launcher)
-        demand.set([clock], for: .notch("A"))
         demand.set([cpu], for: bar)
         #expect(demand.barWidgets == [cpu])
         demand.remove(bar)
@@ -35,12 +34,13 @@ import Testing
 
     @Test func emptyReportUnregisters() {
         var demand = WidgetDemand()
-        demand.set([clock], for: .notch("A"))
-        demand.set([cpu], for: .notch("B"))
-        demand.set([], for: .notch("A"))
+        let bar = WidgetDemand.Consumer.bar(UUID())
+        demand.set([clock], for: .launcher)
+        demand.set([cpu], for: bar)
+        demand.set([], for: .launcher)
         #expect(demand.widgets == [cpu])
-        demand.remove(.notch("unbekannt"))
-        demand.set([], for: .notch("B"))
+        demand.remove(.bar(UUID()))
+        demand.set([], for: bar)
         #expect(demand.isEmpty)
     }
 }
