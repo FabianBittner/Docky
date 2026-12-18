@@ -137,24 +137,27 @@ struct SlimBarTests {
         let size = CGSize(width: 180, height: 400)
         let outline = SlimOutline(start: 50, end: 350, cardStart: 120, cardEnd: 260, depth: 170, thickness: 30)
         let left = outline.path(position: .left, in: size)
-        #expect(left.boundingBoxOfPath == CGRect(x: 0, y: 50, width: 170, height: 300))
-        // Streifen, Spalt, Karte.
+        // Am Rand läuft die Form um die konkave Rundung (12 bei Dicke 30) nach außen aus.
+        let flare = outline.flare
+        #expect(left.boundingBoxOfPath == CGRect(x: 0, y: 50 - flare, width: 170, height: 300 + 2 * flare))
+        // Streifen und Zunge sind ein Körper, ohne Spalt.
         #expect(left.contains(CGPoint(x: 15, y: 60)))
-        #expect(!left.contains(CGPoint(x: 33, y: 190)))
+        #expect(left.contains(CGPoint(x: 33, y: 190)))
+        #expect(!left.contains(CGPoint(x: 33, y: 80)))
         #expect(left.contains(CGPoint(x: 100, y: 190)))
         #expect(!left.contains(CGPoint(x: 100, y: 100)))
         let right = outline.path(position: .right, in: size)
-        #expect(right.boundingBoxOfPath == CGRect(x: 10, y: 50, width: 170, height: 300))
+        #expect(right.boundingBoxOfPath == CGRect(x: 10, y: 50 - flare, width: 170, height: 300 + 2 * flare))
         #expect(right.contains(CGPoint(x: 175, y: 60)))
         let bottom = outline.path(position: .bottom, in: CGSize(width: 400, height: 180))
         #expect(bottom.contains(CGPoint(x: 190, y: 80)))
-        #expect(!bottom.contains(CGPoint(x: 190, y: 147)))
+        #expect(bottom.contains(CGPoint(x: 190, y: 147)))
     }
 
     @Test func closedOutlineIsOnlyTheStrip() {
         let outline = SlimOutline(start: 0, end: 300, cardStart: 100, cardEnd: 200, depth: 30, thickness: 30)
         let box = outline.path(position: .bottom, in: CGSize(width: 300, height: 200)).boundingBoxOfPath
-        #expect(box == CGRect(x: 0, y: 170, width: 300, height: 30))
+        #expect(box == CGRect(x: -outline.flare, y: 170, width: 300 + 2 * outline.flare, height: 30))
     }
 
     @Test func outlineStaysInBoundsWhileAnimating() {
@@ -166,7 +169,8 @@ struct SlimBarTests {
                 )
                 let box = outline.path(position: .left, in: CGSize(width: 160, height: 400)).boundingBoxOfPath
                 #expect(box.minX >= 0 && box.maxX <= max(depth, 30) + 0.01)
-                #expect(box.minY >= min(cardStart, 50) - 0.01 && box.maxY <= max(cardStart + 90, 350) + 0.01)
+                let flare = outline.flare
+                #expect(box.minY >= min(cardStart, 50) - flare - 0.01 && box.maxY <= max(cardStart + 90, 350) + flare + 0.01)
             }
         }
     }

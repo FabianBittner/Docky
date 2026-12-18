@@ -18,8 +18,14 @@ public enum SlimBar {
     public static let tileRange: ClosedRange<Double> = 56...112
     /// Rand zwischen Karte und Inhalt.
     public static let cardPadding: CGFloat = 8
-    /// Abstand der Karte vom Streifen; die Karte geht darüber auf, der Streifen bleibt, wie er ist.
-    public static let cardGap: CGFloat = 6
+    /// Abstand der Zunge zum Streifen; 0, beide sind ein Körper.
+    public static let cardGap: CGFloat = 0
+    /// Rundung der Außenecken des Streifens.
+    public static let cornerRadius: CGFloat = 14
+    /// Rundung der Außenecken der Zunge.
+    public static let tongueRadius: CGFloat = 20
+    /// Konkave Rundung, mit der Form und Rand beziehungsweise Streifen und Zunge ineinander übergehen.
+    public static let flareRadius: CGFloat = 10
     /// Darunter ist ein Symbol nicht mehr zu erkennen; dann stehen dort nur Striche.
     public static let smallestIcon: CGFloat = 13
     /// So lange muss der Zeiger über dem Streifen stehen, bevor sich die erste Karte öffnet.
@@ -167,6 +173,11 @@ public struct SlimOutline: Equatable, Sendable {
     /// Wo die Karte innen beginnt, vom Rand gemessen.
     public var cardBase: CGFloat { thickness + SlimBar.cardGap }
 
+    /// Außenrundung des Streifens.
+    public var corner: CGFloat { min(SlimBar.cornerRadius, thickness / 2, max((end - start) / 2, 0)) }
+    /// Wie weit die Form am Bildschirmrand nach außen ausläuft (konkave Rundung).
+    public var flare: CGFloat { min(SlimBar.flareRadius, thickness * 0.4) }
+
     /// - Parameters:
     ///   - position: Der Rand, an dem die Leiste liegt; dort bleibt der Streifen gerade.
     ///   - size: Fläche, in der gezeichnet wird; die Leiste liegt an deren Rand `position`.
@@ -181,30 +192,63 @@ public struct SlimOutline: Equatable, Sendable {
             case .bottom: CGPoint(x: along, y: size.height - across)
             }
         }
-        func corner(_ along: CGFloat, _ across: CGFloat, to end: CGPoint) {
+        /// Rundung um eine Ecke: Kontrollpunkt ist die Ecke selbst.
+        func curve(_ along: CGFloat, _ across: CGFloat, to end: CGPoint) {
             path.addQuadCurve(to: end, control: point(along, across))
         }
-        let round = min(thickness * 0.5, (end - start) / 2)
-        path.move(to: point(start, 0))
-        path.addLine(to: point(start, thickness - round))
-        corner(start, thickness, to: point(start + round, thickness))
-        path.addLine(to: point(end - round, thickness))
-        corner(end, thickness, to: point(end, thickness - round))
-        path.addLine(to: point(end, 0))
-        path.closeSubpath()
+        let t = thickness, f = flare, r = corner
+        let height = depth - t
+        let hasCard = height > 0.5 && cardEnd - cardStart > 0.5
 
-        let base = cardBase, height = depth - base, length = cardEnd - cardStart
-        guard height > 0.5, length > 0.5 else { return path }
-        let radius = min(16, height / 2, length / 2)
-        path.move(to: point(cardStart, base + radius))
-        path.addLine(to: point(cardStart, depth - radius))
-        corner(cardStart, depth, to: point(cardStart + radius, depth))
-        path.addLine(to: point(cardEnd - radius, depth))
-        corner(cardEnd, depth, to: point(cardEnd, depth - radius))
-        path.addLine(to: point(cardEnd, base + radius))
-        corner(cardEnd, base, to: point(cardEnd - radius, base))
-        path.addLine(to: point(cardStart + radius, base))
-        corner(cardStart, base, to: point(cardStart, base + radius))
+        guard hasCard else {
+            // Nur der Streifen: aus dem Rand gewachsen, außen rund.
+            path.move(to: point(start - f, 0))
+            curve(start, 0, to: point(start, f))
+            path.addLine(to: point(start, t - r))
+            curve(start, t, to: point(start + r, t))
+            path.addLine(to: point(end - r, t))
+            curve(end, t, to: point(end, t - r))
+            path.addLine(to: point(end, f))
+            curve(end, 0, to: point(end + f, 0))
+            path.closeSubpath()
+            return path
+        }
+
+        // Zunge und Streifen sind ein Körper; wo sie sich treffen, laufen die Ecken konkav aus.
+        let big = min(SlimBar.tongueRadius, height / 2, (cardEnd - cardStart) / 2)
+        let fillet = min(SlimBar.flareRadius, height / 2)
+        let gapBefore = cardStart - start, gapAfter = end - cardEnd
+
+        // Linke Seite, vom Rand bis zur Außenkante der Zunge.
+        if gapBefore <= 0 {
+            path.move(to: point(cardStart - f, 0))
+            curve(cardStart, 0, to: point(cardStart, f))
+        } else {
+            let round = min(r, gapBefore / 2), concave = min(fillet, gapBefore / 2)
+            path.move(to: point(start - f, 0))
+            curve(start, 0, to: point(start, f))
+            path.addLine(to: point(start, t - round))
+            curve(start, t, to: point(start + round, t))
+            path.addLine(to: point(cardStart - concave, t))
+            curve(cardStart, t, to: point(cardStart, t + concave))
+        }
+        path.addLine(to: point(cardStart, depth - big))
+        curve(cardStart, depth, to: point(cardStart + big, depth))
+        path.addLine(to: point(cardEnd - big, depth))
+        curve(cardEnd, depth, to: point(cardEnd, depth - big))
+        // Rechte Seite zurück zum Rand.
+        if gapAfter <= 0 {
+            path.addLine(to: point(cardEnd, f))
+            curve(cardEnd, 0, to: point(cardEnd + f, 0))
+        } else {
+            let round = min(r, gapAfter / 2), concave = min(fillet, gapAfter / 2)
+            path.addLine(to: point(cardEnd, t + concave))
+            curve(cardEnd, t, to: point(cardEnd + concave, t))
+            path.addLine(to: point(end - round, t))
+            curve(end, t, to: point(end, t - round))
+            path.addLine(to: point(end, f))
+            curve(end, 0, to: point(end + f, 0))
+        }
         path.closeSubpath()
         return path
     }

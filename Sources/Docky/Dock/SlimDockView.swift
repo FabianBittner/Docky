@@ -32,11 +32,11 @@ struct SlimDockView: View {
         let size = state.isVertical
             ? CGSize(width: reach.across, height: length + 2 * reach.along)
             : CGSize(width: length + 2 * reach.along, height: reach.across)
+        let bar = state.bar ?? DockBar()
         let expansion = state.expansion ?? SlimExpansion(layout: state.layout, index: nil, length: 0)
         let shape = SlimShape(
             outline: outline(expansion, margin: reach.along), position: position
         )
-        let bar = state.bar ?? DockBar()
         return ZStack(alignment: .topLeading) {
             Color.clear
             glyphs(expansion, margin: reach.along, size: size)
@@ -52,10 +52,11 @@ struct SlimDockView: View {
                         state.thickness + SlimBar.cardGap + across / 2, in: size
                     ))
                     .id(expanded.id)
-                    .transition(
-                        .scale(scale: 0.55, anchor: cardAnchor(card, margin: reach.along, size: size))
-                            .combined(with: .opacity)
-                    )
+                    // Der Inhalt erscheint erst, wenn die Form fast steht.
+                    .transition(.asymmetric(
+                        insertion: .opacity.animation(.easeOut(duration: 0.18).delay(0.22)),
+                        removal: .opacity.animation(.easeIn(duration: 0.07))
+                    ))
             }
         }
         .frame(width: size.width, height: size.height)
@@ -64,7 +65,7 @@ struct SlimDockView: View {
             in: shape, theme: state.model.document.theme(for: bar),
             background: state.model.document.dockBackground(for: bar), images: state.model.backgrounds
         )
-        .animation(reducesMotion ? nil : .spring(duration: 0.34, bounce: 0.18), value: expansion)
+        .animation(reducesMotion ? nil : .spring(duration: 0.55, bounce: 0.26), value: expansion)
     }
 
     /// Die Karte wächst aus dem Streifen, nicht aus ihrer Mitte.

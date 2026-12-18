@@ -19,7 +19,7 @@ struct SlimGlyph: View {
         /// Symbol über einem kurzen Wert.
         case value(symbol: String, text: String, tint: Color?)
         /// Füllstand als Ring um einen Wert.
-        case ring(level: Double, text: String, tint: Color)
+        case ring(level: Double, text: String, tint: Color, symbol: String? = nil)
         /// Zwei Zeilen, die obere kräftig.
         case stack(String, String, tint: Color?)
         case image(NSImage)
@@ -53,8 +53,8 @@ struct SlimGlyph: View {
                     icon(symbol, size * 0.48, tint)
                     text(value, size * 0.42)
                 }
-            case let .ring(level, value, tint):
-                let line = max(size * 0.1, 1.5)
+            case let .ring(level, value, tint, symbol):
+                let line = max(size * 0.07, 1.5)
                 ZStack {
                     // Kein `.primary`: Auf Glas würde daraus helles Weiß.
                     Circle().stroke(Color.gray.opacity(0.35), lineWidth: line)
@@ -62,10 +62,17 @@ struct SlimGlyph: View {
                         .trim(from: 0, to: min(max(level, 0.01), 1))
                         .stroke(tone(tint), style: StrokeStyle(lineWidth: line, lineCap: .round))
                         .rotationEffect(.degrees(-90))
-                    text(value, size * 0.4).padding(line * 1.4)
+                    if let symbol, size >= 22 {
+                        VStack(spacing: 0) {
+                            icon(symbol, size * 0.3, nil).fontWeight(.ultraLight)
+                            text(value, size * 0.24, .regular)
+                        }
+                    } else {
+                        text(value, size * 0.4, .regular).padding(line * 1.4)
+                    }
                 }
                 .padding(line / 2)
-                .animation(.smooth(duration: 0.4), value: level)
+                .animation(.easeOut(duration: 0.8), value: level)
             case let .stack(top, bottom, tint):
                 VStack(spacing: -size * 0.1) {
                     text(top, size * 0.54, .bold).foregroundStyle(tint.map(tone) ?? AnyShapeStyle(.primary))
@@ -136,7 +143,7 @@ struct SlimGlyph: View {
             let minutes = Int(((hub?.pomodoro.remaining ?? 1500) / 60).rounded(.up))
             return .ring(
                 level: 1 - (hub?.pomodoro.progress ?? 0.3), text: "\(minutes)",
-                tint: session.phase == .focus ? .orange : .green
+                tint: session.phase == .focus ? .orange : .green, symbol: "timer"
             )
         case let .transit(options):
             let board = hub == nil ? TransitBoard.sample(now: now) : options.stop.flatMap { hub?.transit.board(for: $0) }
@@ -158,11 +165,11 @@ struct SlimGlyph: View {
             )
         case let .battery(options):
             let devices = options.visible(hub?.battery.devices ?? [])
-            guard hub != nil else { return .ring(level: 0.68, text: "68", tint: .green) }
+            guard hub != nil else { return .ring(level: 0.68, text: "68", tint: .green, symbol: "battery.75percent") }
             guard let device = BatteryDevices.sorted(devices).first, let percent = device.percent else { return fallback }
             return .ring(
                 level: Double(percent) / 100, text: "\(percent)",
-                tint: percent <= 10 ? .red : percent <= 20 ? .orange : .green
+                tint: percent <= 10 ? .red : percent <= 20 ? .orange : .green, symbol: "battery.75percent"
             )
         case let .ticker(options):
             let quote: TickerQuote?
@@ -210,9 +217,10 @@ struct SlimGlyph: View {
         case .cpu, .ram, .disk:
             let level = reading.level ?? 0
             let color: Color = options.metric == .cpu ? .cyan : options.metric == .ram ? .orange : .yellow
+            let symbol = options.metric == .cpu ? "cpu" : options.metric == .ram ? "memorychip" : "internaldrive"
             return .ring(
                 level: level, text: "\(Int((level * 100).rounded()))",
-                tint: Signal.load(level) ? .red : color
+                tint: Signal.load(level) ? .red : color, symbol: symbol
             )
         }
     }
