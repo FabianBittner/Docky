@@ -11,8 +11,6 @@ final class DockManager {
     let showSettings: () -> Void
     let widgetWindows: WidgetWindows?
     private let showLauncher: () -> Void
-    /// Die aufgeklappten Notches.
-    let notchExpandedFrames: () -> [CGRect]
     let systemTiles = SystemTiles()
 
     /// In der Reihenfolge des Dokuments.
@@ -50,15 +48,13 @@ final class DockManager {
         appleDock: AppleDockController? = nil,
         showSettings: @escaping () -> Void = {},
         widgets: WidgetWindows? = nil,
-        showLauncher: @escaping () -> Void = {},
-        notchExpandedFrames: @escaping () -> [CGRect] = { [] }
+        showLauncher: @escaping () -> Void = {}
     ) {
         self.model = model
         self.appleDock = appleDock
         self.showSettings = showSettings
         widgetWindows = widgets
         self.showLauncher = showLauncher
-        self.notchExpandedFrames = notchExpandedFrames
         folders = FolderPanelController(model: model)
         clipboard = ClipboardPanelController(model: model)
         clipboard.showSettings = showSettings
@@ -121,12 +117,6 @@ final class DockManager {
 
     // MARK: - Einstellungen
 
-    /// Die Einstellungen auf der Seite mit dem Token.
-    func showGitHubSettings() {
-        model.settingsTab = .gitHub
-        showSettings()
-    }
-
     private func apply() {
         let settings = model.document.settings
         // Fenster über den Leisten folgen dem globalen Farbschema.
@@ -140,7 +130,6 @@ final class DockManager {
         appleDock?.update()
         alignWithAppleDock()
         model.widgets.clipboard.apply(settings.clipboard)
-        model.widgets.wallpaper.apply(settings.wallpaper)
         // Erst alle Einträge, dann anordnen.
         for controller in controllers { controller.state.reload() }
         for controller in controllers { controller.apply() }
@@ -455,15 +444,6 @@ final class DockManager {
         return NSScreen.screens.first { NSMouseInRect(pointer, $0.frame, false) } ?? NSScreen.main
     }
 
-    /// Notch und Insel samt Flügeln; dort löst eine obere Leiste nicht aus.
-    func notchTriggerAreas() -> [CGRect] {
-        let settings = model.document.settings.notch
-        return NSScreen.screens.compactMap { screen in
-            NotchController.placement(on: screen, settings: settings)
-                .map { NotchGeometry.collapsed(cutout: $0.frame, showsWings: true) }
-        }
-    }
-
     /// - Parameter lifetime: So alt darf die gemerkte Antwort sein. Schwebend wird bei jeder
     ///   Mausbewegung gefragt; Space-Wechsel leeren den Speicher.
     func isFullScreen(_ screen: NSScreen, lifetime: TimeInterval) -> Bool {
@@ -594,7 +574,7 @@ final class DockManager {
                 AnyView(SkyDetails(options: options))
             case let .note(options):
                 AnyView(NoteDetails(text: options.text))
-            case .music, .gif, .wallpaper, .toolbar, .dispatch, .dayCount, .shortcut:
+            case .music, .gif, .toolbar, .dispatch, .dayCount, .shortcut:
                 nil
             }
         }
@@ -620,7 +600,7 @@ final class DockManager {
         case .calendar: model.widgets.calendar.access == .granted
         case .sky: !widget.needsSetup
         case let .note(options): !options.isEmpty
-        case .music, .gif, .wallpaper, .toolbar, .dispatch, .dayCount, .shortcut: false
+        case .music, .gif, .toolbar, .dispatch, .dayCount, .shortcut: false
         }
     }
 

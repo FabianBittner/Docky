@@ -110,9 +110,20 @@ final class AppleDockController {
         var document = model.document
         document.settings.importsAppleDockApps = imports
         if imports {
-            document.importApps(preferences.pinnedApps())
+            document.importApps(preferences.pinnedApps(), to: document.settings.appleDockImportTarget)
         } else {
             document.removeImportedApps()
+        }
+        model.document = document
+    }
+
+    /// Ändert, wohin die Apps kommen; schon übernommene wandern mit.
+    func setImportTarget(_ target: BarTarget) {
+        var document = model.document
+        document.settings.appleDockImportTarget = target
+        if document.settings.importsAppleDockApps {
+            document.removeImportedApps()
+            document.importApps(preferences.pinnedApps(), to: target)
         }
         model.document = document
     }

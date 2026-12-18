@@ -5,7 +5,7 @@ import IOKit.ps
 import Network
 import Observation
 
-/// Beobachtet das System, solange es Hinweise gibt, und reicht sie nacheinander an die Notch.
+/// Beobachtet das System, solange es Hinweise gibt, und reicht sie nacheinander weiter.
 /// Alles über öffentliche Schnittstellen.
 @MainActor @Observable
 final class NoticeCenter {
@@ -31,7 +31,7 @@ final class NoticeCenter {
     }
 
     var current: Notice? { queue.current }
-    private var settings: NoticeSettings { model.document.settings.notch.notices }
+    private var settings: NoticeSettings { model.document.settings.notices }
     private var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
 
     func post(_ notice: Notice) {
@@ -56,17 +56,33 @@ final class NoticeCenter {
         }
         if !wanted.contains(.downloads) { knownDownloads = nil }
         if wanted.isEmpty {
-            timer?.invalidate()
-            timer = nil
             queue = NoticeQueue()
-        } else if timer == nil {
-            let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
-                MainActor.assumeIsolated { self?.tick() }
-            }
-            timer.tolerance = 0.3
-            RunLoop.main.add(timer, forMode: .common)
-            self.timer = timer
+            stopTimerIfIdle()
+        } else {
+            startTimer()
         }
+    }
+
+    /// Zeigt einen Beispielhinweis, auch wenn die Art ausgeschaltet ist; nichts wird beobachtet.
+    func preview(_ message: Notice.Message, kind: NoticeKind) {
+        queue.add(Notice(kind, message), now: now, duration: settings.duration)
+        startTimer()
+    }
+
+    private func startTimer() {
+        guard timer == nil else { return }
+        let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tick() }
+        }
+        timer.tolerance = 0.3
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+    }
+
+    private func stopTimerIfIdle() {
+        guard kinds.isEmpty, queue.current == nil else { return }
+        timer?.invalidate()
+        timer = nil
     }
 
     private func tick() {
@@ -74,6 +90,7 @@ final class NoticeCenter {
         var next = queue
         next.advance(now: now, duration: settings.duration)
         if next != queue { queue = next }
+        stopTimerIfIdle()
         if kinds.contains(.downloads), ticks % 3 == 0 {
             if let listing = try? DownloadsListing.load(SystemActions.downloadsURL, limit: .max) {
                 NoticeRules.downloads(listing.files, known: &knownDownloads).forEach(post)

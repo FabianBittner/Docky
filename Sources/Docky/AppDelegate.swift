@@ -7,7 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) lazy var widgets = WidgetWindows(model: model)
     private var docks: DockManager?
     private var launcher: LauncherController?
-    private var notch: NotchController?
+    private var notices: NoticeController?
     private var player: PlayerController?
     private var appleDock: AppleDockController?
     private var signalSources: [any DispatchSourceSignal] = []
@@ -26,14 +26,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             appleDock: appleDock,
             showSettings: { [weak self] in self?.settings.show() },
             widgets: widgets,
-            showLauncher: { [weak self] in self?.launcher?.toggle() },
-            notchExpandedFrames: { [weak self] in self?.notch?.expandedFrames ?? [] }
+            showLauncher: { [weak self] in self?.launcher?.toggle() }
         )
         launcher = LauncherController(model: model)
         let player = PlayerController(model: model)
         self.player = player
         model.showPlayer = { [weak player] in player?.open() }
-        notch = NotchController(model: model)
+        notices = NoticeController(model: model)
         terminateOnSignals()
         model.updates.start()
     }

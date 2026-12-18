@@ -53,24 +53,13 @@ final class AppModel {
     @ObservationIgnored let tickerEditor = TickerEditorState()
     /// Die gewählte Seite der Einstellungen, damit sich eine bestimmte öffnen lässt.
     var settingsTab = SettingsTab.general
-    @ObservationIgnored let notchPlaceSearch = PlaceSearch()
     /// Pegel des Systemtons für Leuchtrand und Player.
     @ObservationIgnored let audioMeter = AudioMeter()
     /// Vom `AppDelegate` gesetzt.
     @ObservationIgnored var showPlayer: () -> Void = {}
 
-    /// Hinweise in der Notch.
+    /// Hinweise oben auf dem Bildschirm.
     @ObservationIgnored private(set) lazy var notices = NoticeCenter(model: self)
-
-    /// Der Timer der Notch.
-    @ObservationIgnored private(set) lazy var countdown = CountdownService(
-        fileURL: store.fileURL.deletingLastPathComponent().appending(path: "countdown.json")
-    )
-
-    /// Die Ablage der Notch.
-    @ObservationIgnored private(set) lazy var shelf = ShelfService(
-        fileURL: store.fileURL.deletingLastPathComponent().appending(path: "shelf.json")
-    )
 
     /// Selbst gewählte Hintergrundbilder.
     var backgrounds: IconStore {

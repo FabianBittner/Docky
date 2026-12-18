@@ -234,6 +234,24 @@ private final class FakePreferences: AppleDockPreferences {
         #expect(document.folderApps(document.items[0].id).map(\.id) == [own.id, inFolder.id])
     }
 
+    @Test func importGoesToTheChosenBars() {
+        func app(_ name: String) -> DockItem {
+            DockItem(kind: .app(bundleID: "com.example.\(name)", path: "/Applications/\(name).app"))
+        }
+        var document = DockyDocument(items: [])
+        let second = document.addBar(after: nil)
+        document.importApps([app("a")], to: .bar(second))
+        #expect(document.primaryBar.items.isEmpty)
+        #expect(document.bar(id: second)?.items.count == 1)
+        document.importApps([app("a")], to: .all)
+        #expect(document.primaryBar.items.count == 1)
+        #expect(document.bar(id: second)?.items.count == 1)
+        // Eine gelöschte Leiste fällt auf die erste zurück.
+        var other = DockyDocument(items: [])
+        other.importApps([app("b")], to: .bar(UUID()))
+        #expect(other.primaryBar.items.count == 1)
+    }
+
     /// Übernommene Apps dürfen in eine andere Leiste gewandert sein.
     @Test func removingImportedCoversEveryBar() {
         func app(_ name: String) -> DockItem {

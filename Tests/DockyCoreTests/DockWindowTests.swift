@@ -92,45 +92,6 @@ import Testing
         #expect(!triggers(low - tolerance - 1) && !triggers(high + tolerance + 1))
     }
 
-    @Test func topTriggerSparesNotchAndIsland() throws {
-        let cutout = CGRect(x: 410, y: 768, width: 180, height: 32)
-        for placed in [
-            NotchGeometry.placement(
-                screenID: "A", screen: screen, cutout: cutout, menuBarHeight: 32, settings: NotchSettings()
-            ),
-            NotchGeometry.placement(
-                screenID: "A", screen: screen, cutout: nil, menuBarHeight: 24, settings: NotchSettings()
-            ),
-        ] {
-            let frame = try #require(placed).frame
-            let excluded = NotchGeometry.collapsed(cutout: frame, showsWings: true)
-            func triggers(_ x: CGFloat) -> Bool {
-                DockGeometry.isAtEdge(
-                    CGPoint(x: x, y: 800), screen: screen, position: .top, excluding: [excluded]
-                )
-            }
-            for x in stride(from: excluded.minX, through: excluded.maxX, by: 1) { #expect(!triggers(x)) }
-            #expect(triggers(excluded.minX - 1) && triggers(excluded.maxX + 1))
-        }
-        // Unter der Menüleiste ist nicht die Kante.
-        #expect(!DockGeometry.isAtEdge(CGPoint(x: 50, y: 776), screen: screen, position: .top))
-    }
-
-    @Test func topKeepAreaReachesThroughTheMenuBar() {
-        let panel = CGRect(x: 300, y: 708, width: 400, height: 60)
-        let notch = CGRect(x: 420, y: 640, width: 160, height: 160)
-        func keeps(_ x: CGFloat, _ y: CGFloat) -> Bool {
-            DockGeometry.isInKeepArea(
-                CGPoint(x: x, y: y), panel: panel, screen: screen, position: .top, excluding: [notch]
-            )
-        }
-        #expect(keeps(320, 800))
-        #expect(!keeps(500, 795))
-        // Das Dock selbst zählt immer.
-        #expect(keeps(500, 730))
-        #expect(!keeps(320, 650))
-    }
-
     @Test func topPopupsOpenDownwards() {
         let size = CGSize(width: 200, height: 100)
         let atTop = CGRect(x: 400, y: 700, width: 50, height: 70)

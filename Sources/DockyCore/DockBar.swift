@@ -61,6 +61,8 @@ public struct DockBarSettings: Codable, Equatable, Sendable {
     public var autoFit: Bool
     /// Namen unter den Symbolen.
     public var showLabels: Bool
+    /// Wie laufende Apps in dieser Leiste erscheinen.
+    public var runningApps: RunningAppsDisplay
     public var mode: DockMode
     /// Stelle des schwebenden Docks je Bildschirm.
     public var floatingPositions: [String: DockAnchor]
@@ -95,7 +97,7 @@ public struct DockBarSettings: Codable, Equatable, Sendable {
     /// `enabled` behält in der Datei seinen bisherigen Namen.
     private enum CodingKeys: String, CodingKey {
         case enabled = "dockEnabled"
-        case position, iconSize, maxLength, bottomMargin, autoFit, showLabels, mode
+        case position, iconSize, maxLength, bottomMargin, autoFit, showLabels, runningApps, mode
         case floatingPositions, floatingScreen, hotKey, hotKeyEnabled, screen, appearance, alignment, missingScreen
         case alwaysVisible, style, slimThickness
     }
@@ -110,6 +112,7 @@ public struct DockBarSettings: Codable, Equatable, Sendable {
         hotKey: HotKey = .defaultToggleDock,
         hotKeyEnabled: Bool = true,
         showLabels: Bool = false,
+        runningApps: RunningAppsDisplay = .inDock,
         mode: DockMode = .edge,
         floatingPositions: [String: DockAnchor] = [:],
         floatingScreen: String? = nil,
@@ -130,6 +133,7 @@ public struct DockBarSettings: Codable, Equatable, Sendable {
         self.hotKey = hotKey
         self.hotKeyEnabled = hotKeyEnabled
         self.showLabels = showLabels
+        self.runningApps = runningApps
         self.mode = mode
         self.floatingPositions = floatingPositions
         self.floatingScreen = floatingScreen
@@ -157,6 +161,7 @@ public struct DockBarSettings: Codable, Equatable, Sendable {
             hotKey: hotKey.isValid ? hotKey : defaults.hotKey,
             hotKeyEnabled: container.tolerant(.hotKeyEnabled, defaults.hotKeyEnabled),
             showLabels: container.tolerant(.showLabels, defaults.showLabels),
+            runningApps: container.tolerant(.runningApps, defaults.runningApps),
             mode: container.tolerant(.mode, defaults.mode),
             floatingPositions: container.tolerant(.floatingPositions, defaults.floatingPositions),
             floatingScreen: container.tolerant(.floatingScreen, defaults.floatingScreen),
@@ -178,6 +183,7 @@ public struct DockBarSettings: Codable, Equatable, Sendable {
             position: template.position,
             bottomMargin: template.bottomMargin,
             hotKeyEnabled: false,
+            runningApps: .off,
             mode: template.mode,
             screen: screen,
             alignment: template.alignment,

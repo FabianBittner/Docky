@@ -172,6 +172,18 @@ public struct ColorPalette: Equatable, Identifiable, Sendable {
     ]
 }
 
+extension ColorPalette {
+    /// Ob die Hintergründe gerade genau die Farben dieser Palette haben.
+    public func isApplied(to settings: DockySettings) -> Bool {
+        func same(_ surface: SurfaceBackground, _ color: RGBA, opacity: Double) -> Bool {
+            surface.kind == .color && abs(surface.opacity - opacity) < 0.005
+                && abs(surface.color.red - color.red) < 0.005 && abs(surface.color.green - color.green) < 0.005
+                && abs(surface.color.blue - color.blue) < 0.005
+        }
+        return same(settings.appearance.dock, dock, opacity: 0.9) && same(settings.appearance.widgets, widget, opacity: 0.95)
+    }
+}
+
 extension DockySettings {
     /// Setzt beide Hintergründe auf die Farben der Palette; Bilder bleiben für später gemerkt.
     public mutating func apply(_ palette: ColorPalette) {

@@ -13,7 +13,6 @@ final class WidgetHub {
     let calendar = CalendarService()
     /// Läuft unabhängig davon, ob das Dock zu sehen ist.
     let pomodoro: PomodoroService
-    let wallpaper: WallpaperService
     let controls = SystemControls()
     let battery = BatteryService()
     let shortcuts = ShortcutService()
@@ -23,14 +22,13 @@ final class WidgetHub {
     init(directory: URL) {
         clipboard = ClipboardService(directory: directory.appending(path: "Clipboard"))
         pomodoro = PomodoroService(fileURL: directory.appending(path: "pomodoro.json"))
-        wallpaper = WallpaperService(directory: directory)
         weather = WeatherService(cacheURL: directory.appending(path: "weather.json"))
         transit = TransitService(cacheURL: directory.appending(path: "transit.json"))
         ticker = TickerService(cacheURL: directory.appending(path: "ticker.json"))
         dispatch = DispatchService(cacheURL: directory.appending(path: "dispatch.json"))
     }
 
-    /// Was Leisten, Launcher und Notch gerade zeigen.
+    /// Was Leisten und Launcher gerade zeigen.
     private var demand = WidgetDemand()
 
     /// Wird bei sichtbarer Oberfläche regelmäßig aufgerufen; jede Quelle entscheidet selbst, ob
@@ -47,7 +45,7 @@ final class WidgetHub {
         let tickers = widgets.compactMap { widget -> TickerOptions? in
             if case let .ticker(options) = widget { options } else { nil }
         }
-        // Nur sichtbare Leisten fragen das Depot ab, nicht Launcher oder Notch.
+        // Nur sichtbare Leisten fragen das Depot ab, nicht den Launcher.
         let portfolio = Set(demand.barWidgets.compactMap { widget -> TickerCurrency? in
             if case let .ticker(options) = widget, options.showsPortfolio { options.currency } else { nil }
         })
@@ -75,7 +73,7 @@ final class WidgetHub {
             if case let .toolbar(options) = widget { return options.actions.contains(where: \.isMedia) }
             return widget.kind == .music
         }
-        // Abgefragt wird nur für sichtbare Leisten, nicht für Launcher oder Notch.
+        // Abgefragt wird nur für sichtbare Leisten, nicht für den Launcher.
         let repos = demand.barWidgets.flatMap { widget -> [DispatchRepo] in
             if case let .dispatch(options) = widget { options.repos } else { [] }
         }

@@ -244,7 +244,7 @@ final class DockState {
             let item = items.remove(at: from)
             items.insert(item, at: min(drag.index, items.count))
         }
-        let display = model.document.settings.runningApps
+        let display = settings.runningApps
         entries = DockEntry.entries(items: items, running: runningApps, display: display)
         // Die Karte zeigt jedes Widget ausführlich.
         if isSlim { entries = entries.map(\.detailed) }
@@ -323,9 +323,11 @@ final class DockState {
 
     // MARK: - Verschieben
 
-    /// Nur gespeicherte Einträge lassen sich verschieben.
+    /// Nur gespeicherte Einträge lassen sich verschieben, Apps nicht: Ein versehentliches Ziehen
+    /// soll weder umsortieren noch zu einem Ordner zusammenlegen.
     func beginDrag(_ id: DockEntry.ID, at position: CGFloat) -> Bool {
-        guard case let .item(itemID) = id, let index = entries.firstIndex(where: { $0.id == id })
+        guard case let .item(itemID) = id, let index = entries.firstIndex(where: { $0.id == id }),
+              items.first(where: { $0.id == itemID })?.isApp != true
         else { return false }
         let grabOffset = contentPosition(position) - layout.along(layout.frames[index]).minX
         drag = Drag(id: itemID, grabOffset: grabOffset, position: position, index: index, origin: index)

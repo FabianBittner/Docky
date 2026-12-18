@@ -31,7 +31,8 @@ final class GitHubTokenForm {
     }
 }
 
-struct GitHubTab: View {
+/// Der GitHub-Zugang im Bearbeiten-Fenster des Dispatch-Widgets.
+struct GitHubAccountSections: View {
     let model: AppModel
     @Bindable var form: GitHubTokenForm
 
@@ -42,7 +43,7 @@ struct GitHubTab: View {
 
     var body: some View {
         let service = model.widgets.dispatch
-        SettingsPage(tab: .gitHub) {
+        Group {
             Section {
                 LabeledContent {
                     Text(verbatim: status(service))

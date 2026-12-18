@@ -9,7 +9,7 @@ import Testing
         #expect(DockWidget.transit(options).options(as: TransitOptions.self) == options)
         #expect(DockWidget.clock(ClockOptions(style: .flip)).options(as: ClockOptions.self)?.style == .flip)
         #expect(DockWidget.transit(options).options(as: ClockOptions.self) == nil)
-        #expect(DockWidget.wallpaper.options(as: ClockOptions.self) == nil)
+        #expect(DockWidget.toolbar(ToolBarOptions()).options(as: ClockOptions.self) == nil)
     }
 }
 
@@ -41,7 +41,7 @@ struct WidgetDesignTests {
             + PomodoroStyle.allCases.map { .pomodoro(PomodoroOptions(style: $0)) }
             + GIFFormat.allCases.map { .gif(GIFOptions(format: $0)) }
             + TransitStyle.allCases.map { .transit(TransitOptions(style: $0)) }
-            + [.wallpaper, .toolbar(ToolBarOptions())]
+            + [.toolbar(ToolBarOptions())]
         for widget in widgets {
             #expect([WidgetWidth.square, WidgetWidth.wide].contains(widget.widthFactor), "\(widget)")
         }

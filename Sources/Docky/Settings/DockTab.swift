@@ -149,7 +149,7 @@ struct DockTab: View {
 
     private func appsSection(_ bar: DockBar) -> some View {
         Section {
-            Picker(selection: $model.document.settings.runningApps) {
+            Picker(selection: binding(bar.id, \.runningApps)) {
                 ForEach(RunningAppsDisplay.allCases, id: \.self) { display in
                     title(for: display).tag(display)
                 }

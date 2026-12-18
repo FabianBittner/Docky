@@ -67,18 +67,19 @@ api.github.com, auch nach Weiterleitungen). Was abgefragt werden darf, entscheid
 
 **GIF-Suche.** Das GIF-Widget sucht bei Giphy (`GiphyAPI` in `DockyCore`: nur `GET`, nur giphy.com; `GifSearch` im Editor). Der API-Schlüssel liegt wie der GitHub-Token nur im Schlüsselbund (eigener Service) und wird nur auf Klick gelesen. Ein gewähltes GIF wird geladen, geprüft (`GIFLimits`) und als lokale Datei abgelegt; danach läuft alles wie bei einer eigenen Datei.
 
-**Geheimnisse** wie der GitHub-Token liegen nur im Schlüsselbund (`TokenStore`,
+**Geheimnisse** wie der GitHub-Token (Eingabe im Bearbeiten-Fenster des Dispatch-Widgets, `GitHubAccountSections`, keine eigene Einstellungsseite) liegen nur im Schlüsselbund (`TokenStore`,
 `KeychainTokenStore`), nie im Dokument, in Dateien oder Logs. Von selbst wird höchstens einmal je
 Start und ohne Systemdialog gelesen; einen Dialog darf nur ein Klick auslösen (nach einem Neubau
 mit Ad-hoc-Signatur fragt macOS erneut). Zum Ausprobieren einen Ersatz-`TokenStore` oder einen
 eigenen Service-Namen verwenden.
 
-**Einstellungen.** `SettingsView`: Seitenleiste nach `SettingsTab.groups`, je Seite eine `SettingsPage` (Kopf mit Symbol und Zweck). Bausteine in `SettingsKit.swift`: `Footnote`, `RowHint`, `WarningRow`, `ValueSlider` (zeigt immer den Wert), `ChoiceCards` mit Bildern aus `Illustrations.swift`. Keine eigenen Schriften oder Abstände je Seite; Kürzel nur auf der Seite „Tastenkürzel“. Screenshots aller Seiten mit `--render-settings <Ordner>`.
+**Einstellungen.** `SettingsView`: Seitenleiste nach `SettingsTab.groups`, je Seite eine `SettingsPage` (Kopf mit Symbol und Zweck). Bausteine in `SettingsKit.swift`: `Footnote`, `RowHint`, `WarningRow`, `ValueSlider` (zeigt immer den Wert), `ChoiceCards` mit Bildern aus `Illustrations.swift`. Keine eigenen Schriften oder Abstände je Seite; Kürzel nur auf der Seite „Tastenkürzel“. Screenshots aller Seiten mit `--render-settings <Ordner>`. Was auf der Seite „Leisten“ steht, gilt für die gewählte Leiste (auch „Laufende Apps“, `DockBarSettings.runningApps`); die Apps des Apple-Docks gehen in die Leisten nach `appleDockImportTarget`.
 
 **Weitere Oberflächen.** `LauncherController` (Anordnung in `launcher.json`, nicht im Dokument),
-`NotchController` (je Bildschirm ein `NotchWindow`) und `PlayerController` hängen wie das Dock an
-`AppModel.observe`. `WidgetView` zeigt Widgets in allen dreien; ihre Daten kommen aus dem
-`WidgetContext`.
+`NoticeController` (kleine Pille unter der Menüleiste für kurze Hinweise; `NoticeCenter` beobachtet das
+System, `preview` zeigt Beispiele) und `PlayerController` hängen wie das Dock an `AppModel.observe`.
+`WidgetView` zeigt Widgets im Dock und im Launcher; ihre Daten kommen aus dem `WidgetContext`.
+Eine Notch und ein Schreibtischbild gibt es nicht mehr und sollen es nicht geben.
 
 **Aktualisieren.** `UpdateService` (`model.updates`) hält den Zustand und den Zeitplan. `Updater`
 vergleicht den ins Info.plist geschriebenen Commit (`DockyCommit`) mit `origin/main`, spult im
@@ -86,9 +87,8 @@ Quellordner (`DockySourcePath`) vor und baut nach `build/update/Docky.app`; Befe
 `CommandRunner`. `BundleReplacer` startet ein Shell-Skript, das auf das Ende von Docky wartet und
 das Bundle tauscht. Beendet wird nur über `NSApp.terminate`, damit das Apple-Dock zurückgesetzt wird.
 
-**Systemzustand** ändern außer dem Apple-Dock nur `WallpaperManager` (sichert vorher das
-Schreibtischbild), die Tool-Bar und das Aktualisieren (Quellordner und laufendes Bundle). Zum Ausprobieren `WallpaperService(directory:desktop:)` mit
-einem Ersatz verwenden.
+**Systemzustand** ändern außer dem Apple-Dock nur die Tool-Bar und das Aktualisieren (Quellordner
+und laufendes Bundle).
 
 **Berechtigungen.** Neue brauchen einen Begründungstext in `scripts/build-app.sh`; der Code fragt
 nur, wenn der Eintrag im Info.plist steht, und nur auf Wunsch des Benutzers.

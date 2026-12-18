@@ -40,6 +40,21 @@ struct AppleDockTab: View {
                     Text("appleDock.import.hint", bundle: .docky)
                 }
 
+                if model.document.bars.count > 1 {
+                    Picker(selection: Binding(
+                        get: { importTarget },
+                        set: { model.appleDock?.setImportTarget($0) }
+                    )) {
+                        Text("appleDock.import.allBars", bundle: .docky).tag(BarTarget.all)
+                        ForEach(Array(model.document.bars.enumerated()), id: \.element.id) { index, bar in
+                            BarName(bar: bar, index: index).tag(BarTarget.bar(bar.id))
+                        }
+                    } label: {
+                        Text("appleDock.import.target", bundle: .docky)
+                    }
+                    .disabled(!settings.importsAppleDockApps)
+                }
+
                 if let error = model.appleDockError {
                     WarningRow(verbatim: error)
                     Button {
@@ -52,6 +67,15 @@ struct AppleDockTab: View {
                 Text("appleDock.section.together", bundle: .docky)
             }
         }
+    }
+
+    /// Eine gelöschte Leiste fällt auf „alle“ zurück.
+    private var importTarget: BarTarget {
+        if case let .bar(id) = model.document.settings.appleDockImportTarget,
+           model.document.bars.contains(where: { $0.id == id }) {
+            return .bar(id)
+        }
+        return .all
     }
 
     private func title(for mode: AppleDockMode) -> Text {

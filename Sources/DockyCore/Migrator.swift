@@ -25,10 +25,12 @@ public struct Migrator {
     /// Docky-Version Neues beim Speichern verwirft.
     /// Version 5 ersetzt die eine Leiste durch eine Liste: Einträge und Leisten-Einstellungen
     /// wandern in die erste Leiste.
+    /// Version 6 macht die Anzeige laufender Apps zur Einstellung jeder Leiste: Die erste behält den
+    /// bisherigen Wert, alle übrigen zeigen keine.
     public static var defaultSteps: [Step] {
         [
             Step(from: 1) { $0 }, Step(from: 2) { $0 }, Step(from: 3) { $0 },
-            Step(from: 4, apply: moveIntoFirstBar),
+            Step(from: 4, apply: moveIntoFirstBar), Step(from: 5, apply: moveRunningAppsIntoBars),
         ]
     }
 
@@ -55,6 +57,25 @@ public struct Migrator {
             result["settings"] = settings
         }
         result["bars"] = [bar]
+        return result
+    }
+
+    private static func moveRunningAppsIntoBars(_ json: [String: Any]) throws -> [String: Any] {
+        var result = json
+        var settings = result["settings"] as? [String: Any]
+        let legacy = settings?.removeValue(forKey: "runningApps")
+        if let settings { result["settings"] = settings }
+        guard var bars = result["bars"] as? [[String: Any]] else { return result }
+        for index in bars.indices {
+            var barSettings = bars[index]["settings"] as? [String: Any] ?? [:]
+            if index > 0 {
+                barSettings["runningApps"] = "off"
+            } else if let legacy, !(legacy is NSNull) {
+                barSettings["runningApps"] = legacy
+            }
+            bars[index]["settings"] = barSettings
+        }
+        result["bars"] = bars
         return result
     }
 

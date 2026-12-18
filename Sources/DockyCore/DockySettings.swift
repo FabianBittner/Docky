@@ -56,21 +56,21 @@ public enum DockTheme: String, Codable, CaseIterable, Sendable {
 
 /// Was für ganz Docky gilt. Die Einstellungen einer Leiste stehen in `DockBarSettings`.
 public struct DockySettings: Codable, Equatable, Sendable {
-    public var runningApps: RunningAppsDisplay
     public var appleDock: AppleDockMode
     /// Das schwebende Dock erscheint nur zusammen mit dem ausgeblendeten Apple-Dock.
     public var showWithAppleDock: Bool
     /// Angeheftete Apps des Apple-Docks sind übernommen.
     public var importsAppleDockApps: Bool
+    /// In welche Leisten die übernommenen Apps kommen.
+    public var appleDockImportTarget: BarTarget
     public var theme: DockTheme
     /// Gilt für alle Widgets, wo immer sie gezeigt werden.
     public var widgetDesign: WidgetDesign
     public var clipboard: ClipboardSettings
     public var appearance: AppearanceSettings
     public var pomodoro: PomodoroSettings
-    public var wallpaper: WallpaperSettings
     public var launcher: LauncherSettings
-    public var notch: NotchSettings
+    public var notices: NoticeSettings
     public var player: PlayerSettings
     /// Blendet alle eingeschalteten Leisten zusammen ein und aus.
     public var allBarsHotKey: HotKey
@@ -80,56 +80,75 @@ public struct DockySettings: Codable, Equatable, Sendable {
     public static let defaultAllBarsHotKey = HotKey(keyCode: 11, modifiers: [.control, .option, .command])
 
     public init(
-        runningApps: RunningAppsDisplay = .inDock,
         appleDock: AppleDockMode = .parallel,
         showWithAppleDock: Bool = false,
         importsAppleDockApps: Bool = false,
+        appleDockImportTarget: BarTarget = .all,
         theme: DockTheme = .dark,
         widgetDesign: WidgetDesign = .classic,
         clipboard: ClipboardSettings = ClipboardSettings(),
         appearance: AppearanceSettings = AppearanceSettings(),
         pomodoro: PomodoroSettings = PomodoroSettings(),
-        wallpaper: WallpaperSettings = WallpaperSettings(),
         launcher: LauncherSettings = LauncherSettings(),
-        notch: NotchSettings = NotchSettings(),
+        notices: NoticeSettings = NoticeSettings(),
         player: PlayerSettings = PlayerSettings(),
         allBarsHotKey: HotKey = DockySettings.defaultAllBarsHotKey,
         allBarsHotKeyEnabled: Bool = false
     ) {
-        self.runningApps = runningApps
         self.appleDock = appleDock
         self.showWithAppleDock = showWithAppleDock
         self.importsAppleDockApps = importsAppleDockApps
+        self.appleDockImportTarget = appleDockImportTarget
         self.theme = theme
         self.widgetDesign = widgetDesign
         self.clipboard = clipboard
         self.appearance = appearance
         self.pomodoro = pomodoro
-        self.wallpaper = wallpaper
         self.launcher = launcher
-        self.notch = notch
+        self.notices = notices
         self.player = player
         self.allBarsHotKey = allBarsHotKey.isValid ? allBarsHotKey : Self.defaultAllBarsHotKey
         self.allBarsHotKeyEnabled = allBarsHotKeyEnabled
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case appleDock, showWithAppleDock, importsAppleDockApps, appleDockImportTarget, theme, widgetDesign, clipboard
+        case appearance, pomodoro, launcher, notices, player, allBarsHotKey, allBarsHotKeyEnabled
+    }
+
+    /// Nur zum Lesen: Die Hinweise lagen früher in den Einstellungen der Notch.
+    private enum LegacyKeys: String, CodingKey { case notch }
+
+    private struct LegacyNotch: Decodable {
+        var notices = NoticeSettings()
+
+        init() {}
+
+        init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: Keys.self)
+            notices = container.tolerant(.notices, NoticeSettings())
+        }
+
+        private enum Keys: String, CodingKey { case notices }
     }
 
     /// Fehlende oder unbrauchbare Felder fallen auf die Defaults zurück.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let defaults = DockySettings()
+        let legacy = (try? decoder.container(keyedBy: LegacyKeys.self))?.tolerant(.notch, LegacyNotch()) ?? LegacyNotch()
         self.init(
-            runningApps: container.tolerant(.runningApps, defaults.runningApps),
             appleDock: container.tolerant(.appleDock, defaults.appleDock),
             showWithAppleDock: container.tolerant(.showWithAppleDock, defaults.showWithAppleDock),
             importsAppleDockApps: container.tolerant(.importsAppleDockApps, defaults.importsAppleDockApps),
+            appleDockImportTarget: container.tolerant(.appleDockImportTarget, defaults.appleDockImportTarget),
             theme: container.tolerant(.theme, defaults.theme),
             widgetDesign: container.tolerant(.widgetDesign, defaults.widgetDesign),
             clipboard: container.tolerant(.clipboard, defaults.clipboard),
             appearance: container.tolerant(.appearance, defaults.appearance),
             pomodoro: container.tolerant(.pomodoro, defaults.pomodoro),
-            wallpaper: container.tolerant(.wallpaper, defaults.wallpaper),
             launcher: container.tolerant(.launcher, defaults.launcher),
-            notch: container.tolerant(.notch, defaults.notch),
+            notices: container.tolerant(.notices, legacy.notices),
             player: container.tolerant(.player, defaults.player),
             allBarsHotKey: container.tolerant(.allBarsHotKey, defaults.allBarsHotKey),
             allBarsHotKeyEnabled: container.tolerant(.allBarsHotKeyEnabled, defaults.allBarsHotKeyEnabled)

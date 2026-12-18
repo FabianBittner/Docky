@@ -98,5 +98,6 @@ struct DispatchEditor: View {
                 }
             }
         }
+        GitHubAccountSections(model: model)
     }
 }

@@ -31,14 +31,8 @@ struct GeneralTab: View {
                 FeatureRow(tab: .launcher, isOn: $model.document.settings.launcher.isEnabled) {
                     model.settingsTab = .launcher
                 }
-                FeatureRow(tab: .notch, isOn: $model.document.settings.notch.isEnabled) {
-                    model.settingsTab = .notch
-                }
                 FeatureRow(tab: .clipboard, isOn: $model.document.settings.clipboard.isEnabled) {
                     model.settingsTab = .clipboard
-                }
-                FeatureRow(tab: .wallpaper, isOn: $model.document.settings.wallpaper.isActive) {
-                    model.settingsTab = .wallpaper
                 }
             } header: {
                 Text("general.section.features", bundle: .docky)

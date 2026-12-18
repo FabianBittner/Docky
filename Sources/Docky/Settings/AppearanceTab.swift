@@ -11,7 +11,7 @@ final class AppearanceState {
     var selected: String?
     var photoFailed = false
     var pendingPreset: Preset?
-    var presetTarget = PresetTarget.all
+    var presetTarget = BarTarget.all
 }
 
 struct AppearanceTab: View {
@@ -27,6 +27,15 @@ struct AppearanceTab: View {
                         .init(value: theme, title: themeTitle(theme), detail: nil, picture: AnyView(ThemeSketch(theme: theme)))
                     }
                 )
+                // Nur der Standard-Hintergrund richtet sich nach dem Thema.
+                if model.document.settings.appearance.dock.kind != .standard {
+                    RowHint("appearance.theme.ignored")
+                    Button {
+                        model.document.settings.appearance.dock.kind = .standard
+                    } label: {
+                        Text("appearance.theme.useStandard", bundle: .docky)
+                    }
+                }
             } header: {
                 Text("dock.theme", bundle: .docky)
             } footer: {
@@ -56,7 +65,10 @@ struct AppearanceTab: View {
                 Text("appearance.widgetBackground", bundle: .docky)
             }
             Section {
-                swatches(ColorPalette.builtIn, selected: nil) { model.document.settings.apply($0) }
+                swatches(
+                    ColorPalette.builtIn,
+                    selected: ColorPalette.builtIn.first { $0.isApplied(to: model.document.settings) }?.id
+                ) { model.document.settings.apply($0) }
                 LabeledContent {
                     Button { choosePhoto() } label: { Text("appearance.fromPhoto", bundle: .docky) }
                 } label: {
@@ -127,7 +139,7 @@ struct AppearanceTab: View {
     }
 
     /// Die Wahl gilt nur, solange es mehrere Leisten gibt und die gewählte noch dabei ist.
-    private var presetTarget: PresetTarget {
+    private var presetTarget: BarTarget {
         let bars = model.document.bars
         guard bars.count > 1, case let .bar(id) = model.appearanceState.presetTarget,
               bars.contains(where: { $0.id == id })
@@ -140,9 +152,9 @@ struct AppearanceTab: View {
             get: { presetTarget },
             set: { model.appearanceState.presetTarget = $0 }
         )) {
-            Text("preset.target.all", bundle: .docky).tag(PresetTarget.all)
+            Text("preset.target.all", bundle: .docky).tag(BarTarget.all)
             ForEach(Array(model.document.bars.enumerated()), id: \.element.id) { index, bar in
-                BarName(bar: bar, index: index).tag(PresetTarget.bar(bar.id))
+                BarName(bar: bar, index: index).tag(BarTarget.bar(bar.id))
             }
         } label: {
             Text("preset.target", bundle: .docky)
@@ -179,7 +191,17 @@ struct AppearanceTab: View {
                                         lineWidth: selected == palette.id ? 3 : 1
                                     )
                             }
-                        Text(verbatim: Self.name("palette.\(palette.id)")).font(.caption)
+                            .overlay(alignment: .topTrailing) {
+                                if selected == palette.id {
+                                    Image(systemName: "checkmark.circle.fill")
+                                        .symbolRenderingMode(.palette)
+                                        .foregroundStyle(.white, Color.accentColor)
+                                        .padding(3)
+                                }
+                            }
+                        Text(verbatim: Self.name("palette.\(palette.id)"))
+                            .font(.caption)
+                            .fontWeight(selected == palette.id ? .semibold : .regular)
                     }
                 }
                 .buttonStyle(.plain)

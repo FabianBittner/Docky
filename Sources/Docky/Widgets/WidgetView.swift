@@ -124,7 +124,7 @@ struct WidgetView: View {
         case let .battery(options):
             BatteryWidgetView(
                 options: options, size: size, service: hub?.battery,
-                settings: context?.model.document.settings.notch.notices ?? NoticeSettings(),
+                settings: context?.model.document.settings.notices ?? NoticeSettings(),
                 design: design
             )
         case let .ticker(options):
@@ -143,10 +143,6 @@ struct WidgetView: View {
             )
         case let .shortcut(options):
             ShortcutWidgetView(options: options, size: size, service: hub?.shortcuts, design: design)
-        case .wallpaper:
-            WallpaperWidgetView(
-                size: size, settings: context?.model.document.settings.wallpaper ?? WallpaperSettings()
-            )
         }
     }
 
@@ -159,7 +155,6 @@ struct WidgetView: View {
         case .calendar: String(localized: "widget.calendar", bundle: .docky)
         case .pomodoro: String(localized: "widget.pomodoro", bundle: .docky)
         case .gif: String(localized: "widget.gif", bundle: .docky)
-        case .wallpaper: String(localized: "widget.wallpaper", bundle: .docky)
         case .toolbar: String(localized: "widget.toolbar", bundle: .docky)
         case .transit: String(localized: "widget.transit", bundle: .docky)
         case .dispatch: String(localized: "widget.dispatch", bundle: .docky)

@@ -19,6 +19,8 @@ extension DockyDocument {
     public mutating func addBar(after barID: DockBar.ID?, settings: DockBarSettings = DockBarSettings()) -> DockBar.ID {
         var settings = settings
         settings.hotKeyEnabled = false
+        // Laufende Apps zeigt höchstens eine Leiste; eine neue beginnt ohne.
+        settings.runningApps = .off
         let bar = DockBar(items: [], settings: settings)
         let index = barID.flatMap { id in bars.firstIndex { $0.id == id } }.map { $0 + 1 } ?? bars.count
         bars.insert(bar, at: index)
@@ -34,6 +36,7 @@ extension DockyDocument {
         copy.name = name
         copy.items = copy.items.map { $0.withNewIDs() }
         copy.settings.hotKeyEnabled = false
+        copy.settings.runningApps = .off
         copy.settings.enabled = true
         bars.insert(copy, at: index + 1)
         return copy.id
