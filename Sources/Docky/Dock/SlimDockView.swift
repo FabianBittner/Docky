@@ -191,6 +191,8 @@ struct SlimDockView: View {
                 keepsWidth: true,
                 isFlat: true
             )
+        } else if entry.id == .runningFolder, !state.runningApps.isEmpty {
+            RunningAppsGrid(apps: state.runningApps)
         } else {
             label(entry)
         }

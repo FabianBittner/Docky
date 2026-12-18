@@ -154,6 +154,15 @@ struct SlimBarTests {
         #expect(bottom.contains(CGPoint(x: 190, y: 147)))
     }
 
+    @Test func appGridWrapsAfterFiveColumns() {
+        #expect(SlimBar.appGrid(count: 0) == (1, 1))
+        #expect(SlimBar.appGrid(count: 3) == (3, 1))
+        #expect(SlimBar.appGrid(count: 6) == (5, 2))
+        #expect(SlimBar.appGrid(count: 99) == (5, 4))
+        let card = SlimBar.card(.apps(columns: 5, rows: 2), tile: 50, isVertical: false)
+        #expect(card.along == 5 * SlimBar.appCell.width + 4 * SlimBar.appCellGap + 2 * SlimBar.cardPadding)
+    }
+
     @Test func closedOutlineIsOnlyTheStrip() {
         let outline = SlimOutline(start: 0, end: 300, cardStart: 100, cardEnd: 200, depth: 30, thickness: 30)
         let box = outline.path(position: .bottom, in: CGSize(width: 300, height: 200)).boundingBoxOfPath

@@ -53,12 +53,27 @@ public enum SlimBar {
         case widget(widthFactor: CGFloat)
         /// Symbol mit Namen; `textWidth` ist die Breite der längeren Zeile.
         case label(textWidth: CGFloat)
+        /// Raster der laufenden Apps.
+        case apps(columns: Int, rows: Int)
     }
 
     public static func labelIcon(tile: CGFloat) -> CGFloat { min((tile * 0.6).rounded(), 48) }
     public static let labelGap: CGFloat = 10
     /// Höhe der zwei Zeilen neben oder unter dem Symbol.
     public static let labelHeight: CGFloat = 32
+
+    /// Zelle eines Raster-Eintrags: Symbol mit Namen darunter.
+    public static let appCell = CGSize(width: 68, height: 66)
+    public static let appCellGap: CGFloat = 4
+    public static let maxApps = 20
+    public static let appColumns = 5
+
+    /// Spalten und Zeilen für so viele Apps (mindestens eine Zelle, höchstens `maxApps`).
+    public static func appGrid(count: Int) -> (columns: Int, rows: Int) {
+        let shown = min(max(count, 1), maxApps)
+        let columns = min(shown, appColumns)
+        return (columns, (shown + columns - 1) / columns)
+    }
 
     /// Größe der Karte entlang und quer zur Leiste.
     public static func card(_ content: Content, tile: CGFloat, isVertical: Bool) -> (along: CGFloat, across: CGFloat) {
@@ -67,6 +82,9 @@ public enum SlimBar {
         case let .widget(factor):
             width = (tile * factor).rounded()
             height = tile
+        case let .apps(columns, rows):
+            width = CGFloat(columns) * appCell.width + CGFloat(columns - 1) * appCellGap
+            height = CGFloat(rows) * appCell.height + CGFloat(rows - 1) * appCellGap
         case let .label(text):
             let icon = labelIcon(tile: tile)
             if isVertical {

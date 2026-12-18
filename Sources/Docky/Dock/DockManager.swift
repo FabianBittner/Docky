@@ -561,6 +561,7 @@ final class DockManager {
 
     /// Einzelheiten über dem Eintrag unter dem Zeiger; `nil` blendet sie aus.
     func showDetails(for entry: DockEntry?, of source: DockController) {
+        if let entry, entry.id == .runningFolder, showRunningApps(of: source, entry: entry) { return }
         if let entry, entry.widget == nil, showWindowPreview(for: entry, of: source) { return }
         guard source.isShown, !source.isHeld, let screen = source.screen, let entry,
               let widget = entry.widget, hasDetails(widget), let anchor = source.anchor(of: entry.id)
@@ -604,6 +605,26 @@ final class DockManager {
                 nil
             }
         }
+    }
+
+    /// Die laufenden Apps als Raster über dem Eintrag „Laufende Apps“. Die flache Leiste zeigt sie auf der Karte.
+    private func showRunningApps(of source: DockController, entry: DockEntry) -> Bool {
+        guard !source.state.isSlim else { return false }
+        let apps = runningApps
+        guard source.isShown, !source.isHeld, let screen = source.screen, !apps.isEmpty,
+              let anchor = source.anchor(of: entry.id)
+        else {
+            hideHover(of: source.barID)
+            return true
+        }
+        hoverBar = source.barID
+        hover.schedule(
+            HoverID(bar: source.barID, entry: entry.id), anchor: anchor,
+            visible: screen.visibleFrame, theme: model.document.settings.theme, side: source.position
+        ) {
+            AnyView(RunningAppsGrid(apps: apps).padding(12))
+        }
+        return true
     }
 
     /// Vorschaubilder der Fenster über einer laufenden App. `false`, wenn der Eintrag keine ist.

@@ -111,9 +111,15 @@ final class DockState {
     }
 
     func card(of entry: DockEntry) -> (along: CGFloat, across: CGFloat) {
-        let content: SlimBar.Content = entry.widget == nil
-            ? .label(textWidth: SlimLabel(entry: entry, state: self).width)
-            : .widget(widthFactor: entry.widthFactor(hasTrack: true, isVertical: true) ?? 1)
+        let content: SlimBar.Content
+        if entry.id == .runningFolder, !runningApps.isEmpty {
+            let grid = SlimBar.appGrid(count: runningApps.count)
+            content = .apps(columns: grid.columns, rows: grid.rows)
+        } else if entry.widget == nil {
+            content = .label(textWidth: SlimLabel(entry: entry, state: self).width)
+        } else {
+            content = .widget(widthFactor: entry.widthFactor(hasTrack: true, isVertical: true) ?? 1)
+        }
         return SlimBar.card(content, tile: tileSize, isVertical: isVertical)
     }
 
