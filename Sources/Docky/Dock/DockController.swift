@@ -529,9 +529,7 @@ final class DockController {
         case .top: (pointer.x - strip.minX, strip.maxY - pointer.y)
         case .bottom: (pointer.x - strip.minX, pointer.y - strip.minY)
         }
-        // Gepinnt bleibt die Zunge offen, wenn der Zeiger sonst nichts öffnet.
-        let pinned = state.pinned.flatMap { id in state.entries.contains { $0.id == id } ? id : nil }
-        let target = isDragging ? nil : (state.slimTarget(along: along, across: across) ?? pinned)
+        let target = isDragging ? nil : (state.slimTarget(along: along, across: across))
         if isSlimOpen {
             // Neben der Karte ist das Fenster durchsichtig; Klicks gehören dort der App darunter.
             let ignores = !isDragging && !slimFrames(on: screen).contains { $0.insetBy(dx: -1, dy: -1).contains(pointer) }
@@ -598,7 +596,6 @@ final class DockController {
         slimWish = nil
         isSlimOpen = false
         panel.ignoresMouseEvents = false
-        state.pinned = nil
         state.hovered = nil
         if isShown { layoutPanel() }
     }

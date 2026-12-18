@@ -154,15 +154,6 @@ struct SlimBarTests {
         #expect(bottom.contains(CGPoint(x: 190, y: 147)))
     }
 
-    @Test func pinSitsInTheOuterCornerOfTheCard() {
-        let horizontal = SlimBar.pinRect(card: 100...300, depth: 120, isVertical: false)
-        #expect(horizontal.along.upperBound == 300 - SlimBar.pinInset)
-        #expect(horizontal.across.upperBound == 120 - SlimBar.pinInset)
-        #expect(horizontal.along.upperBound - horizontal.along.lowerBound == SlimBar.pinSize)
-        let vertical = SlimBar.pinRect(card: 100...300, depth: 120, isVertical: true)
-        #expect(vertical.along.lowerBound == 100 + SlimBar.pinInset)
-    }
-
     @Test func closedOutlineIsOnlyTheStrip() {
         let outline = SlimOutline(start: 0, end: 300, cardStart: 100, cardEnd: 200, depth: 30, thickness: 30)
         let box = outline.path(position: .bottom, in: CGSize(width: 300, height: 200)).boundingBoxOfPath

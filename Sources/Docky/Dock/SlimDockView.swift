@@ -57,7 +57,6 @@ struct SlimDockView: View {
                         insertion: .opacity.animation(.easeOut(duration: 0.18).delay(0.22)),
                         removal: .opacity.animation(.easeIn(duration: 0.07))
                     ))
-                pin(expanded, card: card, margin: reach.along, size: size)
             }
         }
         .frame(width: size.width, height: size.height)
@@ -67,28 +66,6 @@ struct SlimDockView: View {
             background: state.model.document.dockBackground(for: bar), images: state.model.backgrounds
         )
         .animation(reducesMotion ? nil : .spring(duration: 0.55, bounce: 0.26), value: expansion)
-    }
-
-    /// Das Pin-Symbol in der Ecke der Zunge; gepinnt in der Akzentfarbe. Geklickt wird im `DockContainerView`.
-    private func pin(_ entry: DockEntry, card: ClosedRange<CGFloat>, margin: CGFloat, size: CGSize) -> some View {
-        let rect = SlimBar.pinRect(card: card, depth: state.depth, isVertical: state.isVertical)
-        let isPinned = state.pinned == entry.id
-        return Image(systemName: isPinned ? "pin.fill" : "pin")
-            .font(.system(size: 12, weight: .light))
-            .foregroundStyle(isPinned ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.secondary))
-            .rotationEffect(.degrees(isPinned ? 0 : 45))
-            .frame(width: SlimBar.pinSize, height: SlimBar.pinSize)
-            .position(point(
-                (rect.along.lowerBound + rect.along.upperBound) / 2 + margin,
-                (rect.across.lowerBound + rect.across.upperBound) / 2, in: size
-            ))
-            .id(entry.id)
-            .animation(.easeOut(duration: 0.2), value: isPinned)
-            .transition(.asymmetric(
-                insertion: .opacity.animation(.easeOut(duration: 0.18).delay(0.22)),
-                removal: .opacity.animation(.easeIn(duration: 0.07))
-            ))
-            .accessibilityLabel(Text(verbatim: String(localized: "slim.pin", bundle: .docky)))
     }
 
     /// Die Karte wächst aus dem Streifen, nicht aus ihrer Mitte.

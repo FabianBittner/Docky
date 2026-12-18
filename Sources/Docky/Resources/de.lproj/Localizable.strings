@@ -956,7 +956,6 @@
 "appearance.theme.useStandard" = "Standard-Hintergrund verwenden";
 "summary.notices" = "Kurze Meldungen oben auf dem Bildschirm, etwa zu Akku, Netzwerk oder Terminen.";
 "battery.thresholds.hint" = "Die Schwellen gelten auch für die Hinweise. Der Mac warnt nur ohne Netzteil.";
-"slim.pin" = "Anheften";
 
 "preview.noAccess" = "Für Fenstervorschauen braucht Docky die Berechtigung „Bildschirmaufnahme“ (Systemeinstellungen → Datenschutz & Sicherheit).";
 "preview.noWindows" = "Keine Fenster geöffnet.";
