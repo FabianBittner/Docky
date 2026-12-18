@@ -561,11 +561,14 @@ final class DockController {
             DispatchQueue.main.async { [weak self] in
                 guard let self, isSlimOpen, isShown, state.isSlim, !isRemoved else { return }
                 state.hovered = id
+                panel.orderFrontRegardless()
                 updateSlim()
             }
             return
         }
         state.hovered = id
+        // Die Leiste liegt auf normaler Ebene; die offene Karte soll nicht hinter einem Fenster stecken.
+        if id != nil { panel.orderFrontRegardless() }
         if id == nil {
             manager.hideHover(of: barID)
             scheduleSlim(after: Self.collapseTime)
